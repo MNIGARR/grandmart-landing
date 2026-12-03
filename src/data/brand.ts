@@ -16,3 +16,6 @@ export const OZIO = {
   android: 'https://play.google.com/store/apps/details?id=com.cinbala',
   ios: 'https://apps.apple.com/az/app/ozio-market-cashback-card/id1490864879'
 } as const;
+
+/** Rəqəmsal broşur (endirim flayeri) səhifəsi – hazırda demo */
+export const FLYER_URL = 'https://reqemsal-flayer-demo.vercel.app/f/ms-nerimanov';

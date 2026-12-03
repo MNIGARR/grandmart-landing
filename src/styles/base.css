@@ -7,7 +7,6 @@ body {
   font-weight: 400;
   color: var(--c-text);
   background: var(--c-bg);
-  padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 28px);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility; font-size: 16px; line-height: 1.6;
 }

@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
 import { BRAND } from '@/data/brand';
 import { TEXT } from '@/data/text';
+import { navUrl } from '@/lib/nav';
 
 export function Footer() {
   return (
-    <footer className="footer">
+    <footer className="footer" id="elaqe">
       <div className="container">
         <div className="footer__grid">
           <div>
@@ -31,7 +32,7 @@ export function Footer() {
             <h4>{TEXT.footer.linksTitle}</h4>
             <ul>
               {TEXT.nav.map((n) => (
-                <li key={n.href}><Link href={`/${n.href}`}>{n.label}</Link></li>
+                <li key={n.href}><Link href={navUrl(n.href)}>{n.label}</Link></li>
               ))}
               <li><Link href="/partnyor">{TEXT.partner.button}</Link></li>
             </ul>

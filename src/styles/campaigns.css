@@ -18,51 +18,13 @@
 .deal__price b { font-size: 18px; font-weight: 700; }
 .deal__price s { font-size: 12.5px; margin-left: 4px; }
 .deal__add { position: absolute; right: 10px; bottom: 10px; }
-.brochure { background: var(--c-surface); border: 1px solid var(--c-border); }
-.brochure__head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.brochure__head h3 { font-size: 22px; }
-.brochure__head p { color: var(--c-muted); font-size: 14px; margin-top: 2px; }
-.brochure__book { perspective: 1800px; border-radius: 14px; outline-offset: 4px; touch-action: pan-y; }
-.page {
-  min-height: 360px; border-radius: 14px; padding: 24px; position: relative; overflow: hidden;
-  background: linear-gradient(90deg, rgb(0 0 0 / .05), transparent 5%), var(--c-surface-2);
-  border: 1px solid var(--c-border); transform-origin: 0 50%;
-}
-.page.flip-next { animation: flip-next .6s var(--ease-out); }
-.page.flip-prev { animation: flip-prev .6s var(--ease-out); transform-origin: 100% 50%; }
-@keyframes flip-next { from { transform: rotateY(-70deg); opacity: .2; } to { transform: none; opacity: 1; } }
-@keyframes flip-prev { from { transform: rotateY(70deg); opacity: .2; } to { transform: none; opacity: 1; } }
-.page__band { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-.page__band .emoji { font-size: 34px; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 16px; background: var(--c-surface); }
-.page__band h4 { font-size: 24px; }
-.page__band small { display: block; color: var(--c-muted); font-weight: 600; }
-.page__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-.page__item {
-  display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; position: relative;
-  background: var(--c-surface); border: 1px solid var(--c-border); text-align: left; cursor: pointer; transition: transform .2s var(--ease-out), border-color .2s;
-}
-.page__item:hover { transform: translateY(-2px); border-color: var(--c-primary); }
-.page__item .emoji { font-size: 40px; }
-.page__item b { display: block; font-weight: 700; font-size: 14px; line-height: 1.25; }
-.page__item span { font-weight: 700; }
-.page__item s { color: var(--c-muted); font-size: 12px; margin-left: 4px; }
-.page__item .stamp { top: -8px; right: -6px; width: 38px; height: 38px; font-size: 11px; }
-.page--cover { display: grid; place-content: center; text-align: center; gap: 10px; color: #fff; background: radial-gradient(circle at 20% 20%, rgb(255 255 255 / .18), transparent 45%), linear-gradient(135deg, #d71920, #b3161d 70%, #8a2a08); border: 0; }
-.page--cover h4 { font-size: clamp(28px, 4vw, 42px); }
-.page--cover p { font-weight: 600; opacity: .95; }
-.page__collage { font-size: 52px; display: flex; justify-content: center; gap: 8px; margin-bottom: 6px; }
-.brochure__nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
-.brochure__count { min-width: 120px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 860px) { .deals { grid-template-columns: 1fr; padding: 22px; }
 }
 @media (max-width: 420px) {
   .countdown { gap: 6px; } .countdown__cell { min-width: 0; flex: 1; } .countdown__cell b { font-size: 24px; } .countdown__cell span { font-size: 10px; }
   .deal-grid { grid-template-columns: 1fr; }
-  .brochure { padding: 16px; } .page { padding: 16px; }
-  .page__grid { grid-template-columns: 1fr; }
 }
 .page__collage .pimg, .line .pimg, .deal .pimg, .search__opt .pimg, .mega__item .pimg { object-fit: cover; border-radius: 8px; }
-.page__collage .pimg { width: 1.4em; height: 1.4em; }
 .camp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 22px; }
 .camp-head h3 { font-size: 22px; }
 /* kartlar: rəngli, yumşaq künclü; "Hamısı" görünüşündə həftəlik kampaniya iri göstərilir */
@@ -125,7 +87,6 @@
 .deal .emoji { width: 56px; height: 56px; border-radius: 10px; overflow: hidden; font-size: 34px; display: grid; place-items: center; background: var(--c-surface-2); }
 .deal .pimg { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; border-radius: 0; }
 .deal .stamp { top: 10px; right: 10px; width: auto; height: auto; padding: 2px 7px; border-radius: 6px; font-size: 12px; transform: none; }
-.brochure { margin-top: 24px; border-radius: var(--r-lg); box-shadow: none; padding: clamp(20px, 3vw, 32px); }
 @media (max-width: 899px) {
   .deals, .kart { grid-template-columns: minmax(0, 1fr); }
 }
@@ -133,3 +94,10 @@
 .deal__size { color: var(--c-muted); font-weight: 500; }
 .deal__price s { color: var(--c-muted); }
 
+/* Rəqəmsal broşur: flayer səhifəsinə keçid */
+.brochure { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding: clamp(22px, 3.5vw, 36px); border-radius: var(--r-lg); color: #fff;
+  background: radial-gradient(circle at 90% 0%, rgb(255 212 0 / .45), transparent 45%), linear-gradient(135deg, #d71920, #a80f16); }
+.brochure h3 { font-size: clamp(22px, 2.6vw, 30px); }
+.brochure p { margin-top: 6px; max-width: 52ch; font-weight: 600; line-height: 1.5; }
+.brochure a { display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 99px; background: #ffd400; color: #2a0a0a; font-weight: 800; text-decoration: none; transition: transform .2s var(--ease-out); }
+.brochure a:hover { transform: translateY(-2px); }

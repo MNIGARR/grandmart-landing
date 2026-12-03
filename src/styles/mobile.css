@@ -1,0 +1,68 @@
+/* Telefon ölçüləri üçün düzəlişlər (komponent stillərindən sonra yüklənir) */
+@media (max-width: 640px) {
+  /* Marti kiçik olur ki, yazıların üstünü örtməsin */
+  .marti { width: 70px; right: -10px; }
+  .marti__bubble { max-width: 180px; font-size: 12px; }
+
+  .partner__head h1 { font-size: clamp(23px, 7.4vw, 34px); }
+
+  /* süzgəc bir sətirdə, yana sürüşür */
+  .camp-head .chips { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; border-radius: 999px; scrollbar-width: none; }
+  .camp-head .chip { flex: none; }
+
+  .countdown { gap: 6px; }
+  .countdown__cell { flex: 1; min-width: 0; padding-inline: 2px; }
+
+  .crumbs { flex-wrap: nowrap; }
+  .crumbs li { flex: none; white-space: nowrap; }
+  .crumbs li:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  .cartbar__sub { white-space: normal; line-height: 1.25; font-size: 12px; }
+
+  /* footer yığcam: əlaqə tam sətir, saatlar və bölmələr yan-yana */
+  .footer { padding-top: 36px; }
+  .footer__grid { grid-template-columns: 1fr 1fr; gap: 28px 18px; }
+  .footer__grid > div:nth-child(-n+2) { grid-column: 1 / -1; }
+  .footer #footerContacts a { overflow-wrap: anywhere; }
+}
+
+/* kiçik telefonlar (320–360px) */
+@media (max-width: 359px) {
+  .header__row { gap: 8px 4px; padding-inline: 12px; }
+  .brand .logo { height: 32px; gap: 4px; }
+  .brand .logo__name { font-size: 14px; }
+  .tools { gap: 0; }
+  .tools .icon-btn { min-width: 36px; width: 36px; }
+
+  .cartbar .cart-art { width: 40px; height: 40px; }
+  .cartbar__count { white-space: normal; line-height: 1.2; font-size: 13px; }
+  .cartbar .btn, .cartbar button { padding-inline: 10px; font-size: 12.5px; }
+}
+@media (max-width: 400px) {
+  /* rəf kartı: qiymət və düymələr alt-alta */
+  .carousel .tag { grid-template-columns: minmax(0, 1fr); }
+  .carousel .tag__actions { justify-content: flex-end; }
+}
+
+@media (max-width: 640px) {
+  /* oyun dəvəti: yalnız iki dairəvi şəkil qalır, siyahı kartının künclərində */
+  .quest__item:nth-child(n+3) { display: none; }
+  .quest__item:nth-child(-n+2) { width: 64px !important; height: 64px !important; z-index: 1; }
+  .quest__item:nth-child(1) { left: 0 !important; top: 0 !important; }
+  .quest__item:nth-child(2) { left: auto !important; right: 0; top: auto !important; bottom: 0; }
+  .quest__note { width: min(210px, 68%); }
+
+  /* Ozio: az mətn, ortada düzülüş, tam enli mağaza düymələri */
+  .ozio { padding: 28px 18px 18px; border-radius: 28px; }
+  .ozio__text { align-items: center; text-align: center; gap: 14px; }
+  .ozio h2 { font-size: 28px; line-height: 1.15; text-wrap: balance; }
+  .ozio__text p.ozio__lead { display: none; }
+  .ozio__text p { font-size: 15px; text-wrap: balance; }
+  .ozio__stores { flex-direction: column; align-self: stretch; gap: 10px; }
+  .ozio__stores a { justify-content: center; width: 100%; min-height: 58px; border-radius: 16px; }
+  .ozio h3 { text-align: center; }
+}
+@media (max-width: 359px) {
+  .quest__item:nth-child(-n+2) { width: 44px !important; height: 44px !important; }
+  .quest__note { width: 64%; }
+}

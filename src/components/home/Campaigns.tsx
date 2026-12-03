@@ -84,25 +84,25 @@ function CampaignModal({ campaign, onClose }: { campaign: Campaign | null; onClo
   );
 }
 
-/** Kampaniyalar bölməsi: süzgəc, kartlar, ətraflı dialoq, həftənin təklifləri və broşur */
-export function Campaigns() {
+/** Kampaniya kartları və ətraflı dialoq; limit verilərsə yalnız ilk bir neçəsi, süzgəcsiz */
+export function CampaignList({ limit }: { limit?: number }) {
   const [kind, setKind] = useState<CampaignKind | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
-  const list = CAMPAIGNS.filter((c) => kind === 'all' || c.kind === kind);
+  const list = CAMPAIGNS.filter((c) => kind === 'all' || c.kind === kind).slice(0, limit);
   const opened = CAMPAIGNS.find((c) => c.id === openId) ?? null;
 
   return (
-    <Section id="kampaniyalar" titleId="dealsTitle" eyebrow={TEXT.deals.eyebrow} title={TEXT.deals.title} lead={TEXT.deals.lead}>
-      <div className="camp-head">
+    <>
+      {!limit && <div className="camp-head">
         <h3>{TEXT.campaigns.title}</h3>
         <div className="chips" role="group" aria-label={TEXT.campaigns.filterLabel}>
           {CAMPAIGN_FILTERS.map((f) => (
             <button key={f.kind} className="chip" type="button" aria-pressed={kind === f.kind} onClick={() => setKind(f.kind)}>{f.label}</button>
           ))}
         </div>
-      </div>
+      </div>}
 
-      <div className={`camp-grid${kind === 'all' ? ' is-bento' : ''}`}>
+      <div className={`camp-grid${!limit && kind === 'all' ? ' is-bento' : ''}`}>
         {list.map((c) => {
           const products = c.products();
           const cover = PRODUCT_BY_ID[c.cover] ?? products[0];
@@ -136,6 +136,15 @@ export function Campaigns() {
       </div>
 
       <CampaignModal campaign={opened} onClose={() => setOpenId(null)} />
+    </>
+  );
+}
+
+/** Ana səhifə bölməsi: üç kampaniya, həftənin təklifləri və jurnal */
+export function Campaigns() {
+  return (
+    <Section id="kampaniyalar" titleId="dealsTitle" eyebrow={TEXT.deals.eyebrow} title={TEXT.deals.title} lead={TEXT.deals.lead}>
+      <CampaignList limit={3} />
       <WeeklyDeals />
       <Brochure />
     </Section>

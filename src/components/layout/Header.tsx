@@ -27,6 +27,14 @@ export function Header() {
   const toast = useToast();
   const pathname = usePathname();
 
+  // səhifə dəyişəndə açıq menyular avtomatik bağlanır
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+    setMegaOpen(false);
+  }
+
   // Başlığın hündürlüyü CSS dəyişəni kimi: sticky elementlər (rəf paneli, 3D mağaza) ondan istifadə edir
   useEffect(() => {
     const el = headerRef.current;
@@ -101,7 +109,7 @@ export function Header() {
           type="button"
           aria-expanded={megaOpen}
           aria-controls="megaMenu"
-          onClick={() => setMegaOpen((v) => !v)}
+          onClick={() => { setMenuOpen(false); setMegaOpen((v) => !v); }}
         >
           <svg className="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />

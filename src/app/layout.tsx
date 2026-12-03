@@ -37,6 +37,9 @@ export const viewport: Viewport = {
   ]
 };
 
+/** Səhifə yenilənəndə (refresh) əvvəlki yerə yox, başa qayıdır; digər keçidlərə toxunmur */
+const TOP_SCRIPT = `(function(){try{history.scrollRestoration='manual';var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='reload'&&location.hash)history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}})();`;
+
 /** Tema və "js" sinfi səhifə çəkilməmişdən əvvəl qoyulur – işıq/qaranlıq flaşı olmasın */
 const INIT_SCRIPT = `(function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t==='light'||t==='dark')d.setAttribute('data-theme',t)}catch(e){}})();`;
 
@@ -44,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="az" className={manrope.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT + TOP_SCRIPT }} />
       </head>
       <body>
         <Providers>

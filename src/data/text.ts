@@ -13,9 +13,17 @@ export const TEXT = {
   nav: [
     { href: '#virtual', label: 'Oyun' },
     { href: '#katalog', label: 'Endirimlər' },
-    { href: '#kampaniyalar', label: 'Kampaniyalar' },
-    { href: '#loyalliq', label: 'Ozio' }
+    { href: '/kampaniyalar', label: 'Kampaniyalar' },
+    { href: '#loyalliq', label: 'Ozio' },
+    { href: '/xeberler', label: 'Xəbərlər' },
+    { href: '#elaqe', label: 'Əlaqə' }
   ],
+  news: {
+    title: 'Xəbərlər',
+    lead: 'Megastore-dan yeniliklər və elanlar.',
+    more: 'Ətraflı oxu',
+    back: 'Bütün xəbərlər'
+  },
   mega: {
     button: 'Məhsullar',
     label: 'Məhsul kateqoriyaları',
@@ -90,14 +98,10 @@ export const TEXT = {
     timerLabel: (d: number, h: number, m: number) => `Kampaniyanın bitməsinə ${d} gün ${h} saat ${m} dəqiqə qalıb`
   },
   brochure: {
-    title: 'Rəqəmsal broşur',
-    range: (r: string) => `Kataloq ${r} tarixləri üçün keçərlidir`,
-    prev: 'Əvvəlki',
-    next: 'Növbəti',
-    page: (i: number, n: number) => `Səhifə ${i} / ${n}`,
-    coverTitle: 'Həftəlik broşur',
-    coverText: 'Kateqoriyalar üzrə qiymətlər və endirimlər. Səhifələri vərəqləyin.',
-    items: (n: number) => `${n} məhsul`
+    title: 'Rəqəmsal endirim jurnalı',
+    text: 'Filialın endirim flayeri onlayn: məhsullar və endirimli qiymətlər bir səhifədə.',
+    cta: 'Jurnalı aç',
+    newTab: '(yeni pəncərədə açılır)'
   },
   campaigns: {
     title: 'Aktiv kampaniyalar',
