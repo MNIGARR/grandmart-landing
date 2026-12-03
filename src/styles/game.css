@@ -2,12 +2,12 @@
 .quest {
   position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px;
   padding: clamp(22px, 3.4vw, 48px); border-radius: var(--r-lg); color: #fff;
-  background: radial-gradient(70% 90% at 78% 30%, #2c2a7a 0%, transparent 70%), linear-gradient(135deg, #0b1020, #141a3a 60%, #0d2b2a);
+  background: radial-gradient(70% 90% at 78% 30%, #8a1218 0%, transparent 70%), linear-gradient(135deg, #1c0708, #3a0b0e 60%, #4a2205);
 }
 /* perspektivli "mağaza döşəməsi" */
 .quest__floor {
   position: absolute; z-index: -1; left: -30%; right: -30%; bottom: -10%; height: 62%;
-  background: linear-gradient(rgb(120 230 190 / .22) 1px, transparent 1px) 0 0 / 100% 38px, linear-gradient(90deg, rgb(120 230 190 / .22) 1px, transparent 1px) 0 0 / 56px 100%;
+  background: linear-gradient(rgb(255 200 60 / .22) 1px, transparent 1px) 0 0 / 100% 38px, linear-gradient(90deg, rgb(255 200 60 / .22) 1px, transparent 1px) 0 0 / 56px 100%;
   transform: perspective(420px) rotateX(58deg); transform-origin: 50% 100%;
   mask-image: linear-gradient(transparent, #000 75%);
   animation: quest-floor 3s linear infinite;
@@ -17,7 +17,7 @@
 .quest__badge { display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .2); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .quest h2 { margin-top: 16px; font-size: clamp(32px, 4.4vw, 60px); line-height: 1.05; }
 .quest h2 em { font-style: normal; color: #ffd23f; }
-.quest__intro p { margin-top: 14px; max-width: 46ch; font-size: 16.5px; color: #c6cdea; }
+.quest__intro p { margin-top: 14px; max-width: 46ch; font-size: 16.5px; color: #f3d3cf; }
 .quest__play {
   display: inline-flex; align-items: center; gap: 12px; margin-top: 24px; padding: 10px 28px 10px 10px; border-radius: 999px;
   background: #ffd23f; color: #1d1600; font-weight: 800; font-size: 17px; text-decoration: none;
@@ -39,20 +39,20 @@
 .quest__note ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
 .quest__note li { display: flex; align-items: center; gap: 9px; }
 /* qutular növbə ilə "işarələnir" */
-.quest__note i { position: relative; flex: none; width: 18px; height: 18px; border-radius: 6px; background: #2fae4e; animation: quest-box 6s calc(var(--i) * .8s) infinite both; }
+.quest__note i { position: relative; flex: none; width: 18px; height: 18px; border-radius: 6px; background: #e52329; animation: quest-box 6s calc(var(--i) * .8s) infinite both; }
 .quest__note i::after { content: ""; position: absolute; left: 6px; top: 3px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; rotate: 45deg; animation: quest-tick 6s calc(var(--i) * .8s) infinite both; }
-@keyframes quest-box { 0%, 12% { background: #e5e2d3; } 18%, 88% { background: #2fae4e; } 100% { background: #e5e2d3; } }
+@keyframes quest-box { 0%, 12% { background: #e5e2d3; } 18%, 88% { background: #e52329; } 100% { background: #e5e2d3; } }
 @keyframes quest-tick { 0%, 12% { opacity: 0; } 18%, 88% { opacity: 1; } 100% { opacity: 0; } }
 .quest__stars { display: block; margin-top: 12px; text-align: right; color: #f2b200; letter-spacing: 3px; }
 
 .quest__path { grid-column: 1 / -1; list-style: none; margin: 0; padding: 16px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; border-top: 1px solid rgb(255 255 255 / .14); }
 .quest__path li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-md); background: rgb(255 255 255 / .07); border: 1px solid transparent; }
 .quest__path b { display: block; font-size: 14.5px; line-height: 1.3; }
-.quest__path small { color: #aab3d6; font-size: 12.5px; }
+.quest__path small { color: #e0b9b4; font-size: 12.5px; }
 .quest__node { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .12); font-weight: 800; }
 .quest__path .is-current { border-color: #ffd23f; background: rgb(255 210 63 / .12); }
 .quest__path .is-current .quest__node { background: #ffd23f; color: #1d1600; }
-.quest__path .is-done .quest__node { background: #2fae4e; }
+.quest__path .is-done .quest__node { background: #e52329; }
 .quest__path .is-locked { opacity: .65; }
 @media (max-width: 899px) {
   .quest { grid-template-columns: minmax(0, 1fr); }
@@ -65,11 +65,11 @@
 }
 
 /* ---------- Oyun ekranı ---------- */
-.game { position: fixed; inset: 0; z-index: 90; background: #d9ddda; color: #eef6f1; user-select: none; -webkit-user-select: none; }
+.game { position: fixed; inset: 0; z-index: 90; background: #d9ddda; color: #fff1ee; user-select: none; -webkit-user-select: none; }
 .game canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-.game__list, .game__top > *, .game__basket, .game__msg:not(:empty), .game__tip, .game__pad button { background: rgb(11 21 18 / .82); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(10px); }
+.game__list, .game__top > *, .game__basket, .game__msg:not(:empty), .game__tip, .game__pad button { background: rgb(28 12 11 / .82); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(10px); }
 .game__list { position: absolute; top: 14px; left: 14px; width: min(300px, 62vw); padding: 14px 16px; border-radius: var(--r-md); }
-.game__list p { font-size: 12.5px; color: #a9bdb2; font-weight: 600; }
+.game__list p { font-size: 12.5px; color: #c4ada9; font-weight: 600; }
 .game__list h1 { font-size: 20px; color: #fff; margin: 2px 0 10px; }
 .game__list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 14px; }
 .game__list li { display: flex; justify-content: space-between; gap: 10px; }
@@ -85,13 +85,13 @@
 .game__basket button { position: relative; display: block; width: 54px; height: 54px; padding: 0; border: 0; border-radius: var(--r-sm); overflow: hidden; background: #fff; }
 .game__basket .pimg { width: 54px; height: 54px; object-fit: cover; }
 .game__basket i { position: absolute; right: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #d62828; color: #fff; font-style: normal; line-height: 17px; font-size: 14px; }
-.game__empty { color: #a9bdb2; font-size: 14px; }
-.game__pay { flex: none; height: 52px; padding: 0 20px; border: 0; border-radius: var(--r-md); background: #43c06c; color: #06210f; font-weight: 800; }
-.game__pay:disabled { background: rgb(11 21 18 / .82); color: #a9bdb2; cursor: default; }
+.game__empty { color: #c4ada9; font-size: 14px; }
+.game__pay { flex: none; height: 52px; padding: 0 20px; border: 0; border-radius: var(--r-md); background: #ffd23f; color: #2a1500; font-weight: 800; }
+.game__pay:disabled { background: rgb(28 12 11 / .82); color: #c4ada9; cursor: default; }
 .game__pad { position: absolute; right: 14px; bottom: 104px; display: grid; grid-template-columns: repeat(3, 48px); gap: 6px; }
 .game__pad button { height: 48px; border-radius: var(--r-sm); color: #fff; font-size: 18px; touch-action: none; }
-.game__pad button:active { background: #43c06c; color: #06210f; }
-.game__overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: rgb(6 12 9 / .6); backdrop-filter: blur(4px); }
+.game__pad button:active { background: #ffd23f; color: #2a1500; }
+.game__overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: rgb(20 8 7 / .6); backdrop-filter: blur(4px); }
 .game__card { width: min(480px, 100%); max-height: 100%; overflow: auto; padding: 28px; border-radius: var(--r-lg); background: var(--c-surface); color: var(--c-text); text-align: center; box-shadow: var(--shadow-2); }
 .game__card small { color: var(--c-primary); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .game__card h2 { font-size: 28px; margin: 4px 0 10px; }

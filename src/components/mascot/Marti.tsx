@@ -16,14 +16,14 @@ const HELLO = [
   'Salam! Mən Martiyəm – sizin alış-veriş qoruyucunuz.',
   'Endirimləri qaçırmayın – mən gözləyirəm!',
   'Oyunu oynamısınız? Siyahını mənim kimi sürətli yığın!',
-  'Grandmart Kart ilə hər alışdan 3% geri!',
+  'Megastore Kart ilə hər alışdan 3% geri!',
   'Bir şey axtarırsınız? Menyuya klikləyin – yolu göstərim.'
 ];
 
 interface Beam { x: number; y: number; eyes: [number, number][] }
 
 /**
- * Grandmart maskotu "Marti": səhifə ilə birlikdə uçaraq aşağı enir, hover/toxunuşa reaksiya verir,
+ * Megastore maskotu "Marti": səhifə ilə birlikdə uçaraq aşağı enir, hover/toxunuşa reaksiya verir,
  * menyu keçidinə klikləyəndə gözlərindən hədəfə işıq göndərir və keçidi açır (~0,4 san).
  */
 export function Marti() {
@@ -127,7 +127,7 @@ export function Marti() {
         <button
           type="button"
           className="marti__btn"
-          aria-label="Marti – Grandmart maskotu ilə salamlaşın"
+          aria-label="Marti – Megastore maskotu ilə salamlaşın"
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') react(); }}
           onClick={react}
         >

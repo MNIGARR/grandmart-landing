@@ -60,11 +60,11 @@ export function CartBar() {
 
   const sum = money(cartTotal);
   const headline = dragHint === 'drop' ? TEXT.cart.drop : dragHint === 'dragging' ? TEXT.cart.dragging : n ? TEXT.cart.count(n) : TEXT.cart.empty;
-  const units = cart.slice(-10);
+  const units = cart.slice(-3);
 
   return (
     <div className={`cartbar${visible ? '' : ' is-hidden'}`} id="cartBar" role="region" aria-label={TEXT.cart.regionLabel}>
-      <div className="container cartbar__inner">
+      <div className="cartbar__inner">
         <div className="cart-art" aria-hidden="true">
           <div className="cart-art__body" ref={bodyRef}>
             <div className="cart-load" id="cartLoad">
@@ -78,18 +78,12 @@ export function CartBar() {
                 );
               })}
             </div>
-            <svg viewBox="0 0 120 96" fill="none" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9 H15" stroke="#e8590c" strokeWidth="7" />
-              <path d="M15 9 L21 21" stroke="var(--cart-frame, #6b7780)" strokeWidth="4.5" />
-              <path d="M20 20 H116 L106 62 H30 Z" fill="color-mix(in srgb, var(--c-primary) 16%, transparent)" stroke="var(--cart-frame, #6b7780)" strokeWidth="4.5" />
-              <g stroke="var(--cart-frame, #6b7780)" strokeWidth="2.2" opacity=".85">
-                <path d="M39.2 20 L45.2 62 M58.4 20 L60.4 62 M77.6 20 L75.6 62 M96.8 20 L90.8 62" />
-                <path d="M23.3 34 H112.7 M26.7 48 H109.3" />
-              </g>
-              <path d="M30 62 L26 74 H110" stroke="var(--cart-frame, #6b7780)" strokeWidth="4.5" />
-              <circle cx="40" cy="84" r="8.5" fill="#2b3237" /><circle cx="40" cy="84" r="3" fill="#cfd6db" />
-              <circle cx="98" cy="84" r="8.5" fill="#2b3237" /><circle cx="98" cy="84" r="3" fill="#cfd6db" />
-            </svg>
+            <span className="cart-tile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2.5 3.5h2.2l2.1 10.6a1.8 1.8 0 0 0 1.8 1.4h8.5a1.8 1.8 0 0 0 1.8-1.4L20.5 7H5.4" />
+                <circle cx="9.2" cy="20" r="1.4" /><circle cx="17.4" cy="20" r="1.4" />
+              </svg>
+            </span>
           </div>
           <span className="cart-badge" data-zero={n === 0}>{n}</span>
         </div>
@@ -111,6 +105,7 @@ export function CartBar() {
           onClick={openCart}
         >
           {TEXT.cart.view}
+          <span aria-hidden="true">›</span>
         </button>
       </div>
     </div>

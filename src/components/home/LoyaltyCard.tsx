@@ -11,7 +11,7 @@ import { money } from '@/lib/format';
 const L = TEXT.loyalty;
 const SPEND = { min: 50, max: 2000, step: 10, initial: 400 } as const;
 
-/** Grandmart Kart: kart görünüşü, üstünlüklər, keşbek kalkulyatoru, addımlar, FAQ və çağırış */
+/** Megastore Kart: kart görünüşü, üstünlüklər, keşbek kalkulyatoru, addımlar, FAQ və çağırış */
 export function LoyaltyCard() {
   const toast = useToast();
   const [spend, setSpend] = useState<number>(SPEND.initial);

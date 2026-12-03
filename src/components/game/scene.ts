@@ -45,7 +45,7 @@ const SPEC: Record<string, { shape: Shape; w: number; h: number; d: number; colo
   pasta: { shape: 'carton', w: 0.2, h: 0.42, d: 0.09, color: '#c2410c' },
   honey: { shape: 'jar', w: 0.2, h: 0.26, d: 0.2, color: '#d98e04' },
   chocolate: { shape: 'carton', w: 0.22, h: 0.34, d: 0.05, color: '#6b2f12' },
-  tea: { shape: 'carton', w: 0.22, h: 0.3, d: 0.14, color: '#166534' },
+  tea: { shape: 'carton', w: 0.22, h: 0.3, d: 0.14, color: '#a50f15' },
   coffee: { shape: 'carton', w: 0.2, h: 0.34, d: 0.12, color: '#4a2c1a' },
   water: { shape: 'bottle', w: 0.15, h: 0.46, d: 0.15, color: '#bfe3f5' },
   juice: { shape: 'carton', w: 0.18, h: 0.4, d: 0.14, color: '#ea580c' },
@@ -160,7 +160,7 @@ export function createGame(o: GameOptions): GameController {
     });
     return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map }));
   };
-  add(textPlane('GRANDMART', 6, 0.9, '#1c7c3b'), 0, 3.3, 11.8).rotation.y = Math.PI;
+  add(textPlane('MEGASTORE', 6, 0.9, '#d71920'), 0, 3.3, 11.8).rotation.y = Math.PI;
 
   /* ---------- məhsul modelləri ---------- */
   const prototypes = new Map<string, THREE.Group>();
@@ -174,9 +174,9 @@ export function createGame(o: GameOptions): GameController {
       c.fillStyle = s.color; c.fillRect(0, 0, w, h);
       if (img) cover(c, img, w * 0.06, h * 0.3, w * 0.88, h * 0.64);
       c.fillStyle = '#fffffff2'; c.fillRect(w * 0.06, h * 0.05, w * 0.88, h * 0.22);
-      c.fillStyle = '#16201a'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#221716'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `800 ${h * 0.085}px ${FONT}`; c.fillText(name, w / 2, h * 0.13, w * 0.82);
-      c.fillStyle = '#1c7c3b'; c.font = `700 ${h * 0.055}px ${FONT}`; c.fillText('GRANDMART', w / 2, h * 0.22);
+      c.fillStyle = '#d71920'; c.font = `700 ${h * 0.055}px ${FONT}`; c.fillText('MEGASTORE', w / 2, h * 0.22);
     });
     const cast = (m: THREE.Mesh) => { m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
     if (s.shape === 'carton') {
@@ -201,7 +201,7 @@ export function createGame(o: GameOptions): GameController {
           c.fillStyle = '#d9c9b8'; c.fillRect(0, 0, 320, 240);
           if (img) cover(c, img, 0, 0, 320, 240);
           c.fillStyle = '#fffffff0'; c.fillRect(16, 180, 190, 46);
-          c.fillStyle = '#16201a'; c.font = `800 24px ${FONT}`; c.textBaseline = 'middle'; c.fillText(name, 26, 204, 170);
+          c.fillStyle = '#221716'; c.font = `800 24px ${FONT}`; c.textBaseline = 'middle'; c.fillText(name, 26, 204, 170);
         })
       }));
       film.rotation.x = -Math.PI / 2;

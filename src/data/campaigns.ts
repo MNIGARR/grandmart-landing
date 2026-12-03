@@ -41,12 +41,12 @@ export const CAMPAIGNS: readonly Campaign[] = [
       'Endirimli qiymətlər həftənin son günü, bazar günü saat 23:59-dək keçərlidir.',
       'Qiymət həm filialda, həm də onlayn sifarişdə eyni tətbiq olunur.',
       'Məhsul qalığı filiallara görə fərqlənə bilər; kampaniya qalıq bitənədək davam edir.',
-      'Endirimlər Grandmart Kart keşbeki ilə birləşir.'
+      'Endirimlər Megastore Kart keşbeki ilə birləşir.'
     ],
     cta: { label: 'Bütün endirimli məhsullar', action: 'sale' }
   },
   {
-    id: 'newyear', kind: 'seasonal', tone: '#166534', badge: 'Mövsümi', cover: 'orange',
+    id: 'newyear', kind: 'seasonal', tone: '#a50f15', badge: 'Mövsümi', cover: 'orange',
     title: 'Bayram süfrəsi',
     text: 'Meyvə, şirniyyat, bal və içkilərdə bayram qiymətləri.',
     period: () => '1 – 31 dekabr',
@@ -61,7 +61,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
   {
     id: 'card', kind: 'card', tone: '#1d4ed8', badge: 'Kart sahiblərinə', cover: 'tea', big: '3% keşbek',
     title: 'Hər alışdan 3% keşbek',
-    text: 'Grandmart Kartı ilə hər ödənişdən bonus qazanın, növbəti alışda xərcləyin.',
+    text: 'Megastore Kartı ilə hər ödənişdən bonus qazanın, növbəti alışda xərcləyin.',
     period: () => 'Daimi',
     products: () => productsOf(['coffee', 'tea', 'honey', 'chocolate']),
     terms: [
@@ -73,7 +73,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Kart haqqında', action: 'loyalty' }
   },
   {
-    id: 'fresh', kind: 'seasonal', tone: '#15803d', badge: 'Hər gün', cover: 'tomato', big: 'Hər gün təzə',
+    id: 'fresh', kind: 'seasonal', tone: '#c8161d', badge: 'Hər gün', cover: 'tomato', big: 'Hər gün təzə',
     title: 'Təzə meyvə və tərəvəz',
     text: 'Qış vitaminləri: Lənkəran portağalı, Quba alması və istixana tərəvəzləri hər gün təzə partiya ilə.',
     period: () => 'Dekabr boyu',

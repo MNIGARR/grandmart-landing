@@ -2,7 +2,7 @@
 export const TEXT = {
   ui: {
     skip: 'Əsas məzmuna keç',
-    homeLabel: 'Grandmart – ana səhifə',
+    homeLabel: 'Megastore – ana səhifə',
     navLabel: 'Əsas menyu',
     close: 'Bağla',
     menuOpen: 'Menyunu aç', menuClose: 'Menyunu bağla',
@@ -14,13 +14,11 @@ export const TEXT = {
     { href: '#virtual', label: 'Oyun' },
     { href: '#katalog', label: 'Endirimlər' },
     { href: '#kampaniyalar', label: 'Kampaniyalar' },
-    { href: '#loyalliq', label: 'Grandmart Kart' }
+    { href: '#loyalliq', label: 'Megastore Kart' }
   ],
   mega: {
     button: 'Məhsullar',
     label: 'Məhsul kateqoriyaları',
-    allIn: (n: string) => `“${n}” – bütün məhsullar`,
-    allSub: (n: string) => `“${n}” rəfinə keç`,
     count: (n: number) => `${n} məhsul`
   },
   search: {
@@ -42,7 +40,7 @@ export const TEXT = {
       { label: 'Alış-veriş oyunu', action: 'virtual' },
       { label: 'Endirimlər', action: 'sale' },
       { label: 'Kampaniyalar', action: 'deals' },
-      { label: 'Grandmart Kart', action: 'loyalty' },
+      { label: 'Megastore Kart', action: 'loyalty' },
       { label: 'Korporativ sifariş', action: 'b2b' }
     ]
   },
@@ -112,11 +110,11 @@ export const TEXT = {
   },
   loyalty: {
     eyebrow: 'Sadiqlik proqramı',
-    title: 'Grandmart Kart',
+    title: 'Megastore Kart',
     lead: 'Hər alışdan keşbek qazanın, bonusları istənilən filialda ödənişdə istifadə edin. Kart pulsuzdur.',
     stepsTitle: 'Kartı necə əldə etmək olar',
     steps: [
-      { t: 'Kassaya yaxınlaşın', d: 'İstənilən Grandmart filialında kassirə kart istədiyinizi bildirin.' },
+      { t: 'Kassaya yaxınlaşın', d: 'İstənilən Megastore filialında kassirə kart istədiyinizi bildirin.' },
       { t: 'Qeydiyyatdan keçin', d: 'Şəxsiyyət vəsiqəsi və mobil nömrə ilə 1 dəqiqəyə anketi doldurun.' },
       { t: 'Bonus qazanın', d: 'Növbəti alışdan etibarən hər ödənişdən 3% bonus balansınıza yazılır.' }
     ],
@@ -129,7 +127,7 @@ export const TEXT = {
     ],
     ctaTitle: 'Kartı bu gün əldə edin',
     ctaLead: 'Növbəti alışdan etibarən keşbek qazanmağa başlayın.',
-    cardHolder: 'Grandmart Kart',
+    cardHolder: 'Megastore Kart',
     cardCashback: 'keşbek',
     calcTitle: 'Nə qədər qənaət edəcəksiniz?',
     calcLead: 'Aylıq alış-veriş xərcinizi seçin – keşbek avtomatik hesablanacaq.',
@@ -138,7 +136,7 @@ export const TEXT = {
     yearly: 'İllik qənaət',
     note: 'Hesablama 3% keşbek dərəcəsi ilə aparılır. Kampaniya məhsullarında əlavə bonuslar verilə bilər.',
     cta: 'Kartı əldə et',
-    ctaToast: 'Bonus kartını istənilən Grandmart kassasında şəxsiyyət vəsiqəsi ilə pulsuz əldə edə bilərsiniz.',
+    ctaToast: 'Bonus kartını istənilən Megastore kassasında şəxsiyyət vəsiqəsi ilə pulsuz əldə edə bilərsiniz.',
     benefits: [
       { icon: 'cash', title: 'Hər alışdan 3% keşbek', text: 'Bonuslar dərhal balansınıza yazılır.' },
       { icon: 'tag', title: 'Yalnız kart sahiblərinə qiymətlər', text: 'Hər həftə seçilmiş məhsullarda xüsusi endirim.' },
@@ -188,12 +186,12 @@ export const TEXT = {
     sent: 'Müraciətiniz qəbul olundu.'
   },
   footer: {
-    about: 'Grandmart – hər gün təzə məhsullar, sərfəli qiymətlər və rahat alış-veriş.',
+    about: 'Megastore – hər gün təzə məhsullar, sərfəli qiymətlər və rahat alış-veriş.',
     contactTitle: 'Əlaqə',
     hoursTitle: 'İş saatları',
     linksTitle: 'Bölmələr',
     note: 'Saytdakı qiymətlər, məhsul qalığı, ünvanlar və əlaqə məlumatları nümunəvidir.',
-    copy: (y: number) => `© ${y} Grandmart. Bütün hüquqlar qorunur.`
+    copy: (y: number) => `© ${y} Megastore. Bütün hüquqlar qorunur.`
   },
   toast: {
     added: (n: string) => `${n} səbətə əlavə olundu`,

@@ -2,13 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { useUI } from '@/components/providers/UIProvider';
-import { ProductImage } from '@/components/ui/ProductImage';
 import { CATEGORIES, CATEGORY_BY_ID } from '@/data/categories';
-import { PRODUCTS } from '@/data/products';
 import { TEXT } from '@/data/text';
 import { categoryHref, subsOf } from '@/lib/catalog';
-import { money } from '@/lib/format';
 import type { CategoryId } from '@/types';
 
 interface Props {
@@ -17,13 +13,12 @@ interface Props {
   buttonRef: RefObject<HTMLButtonElement | null>;
 }
 
-/** Mobil/toxunuşlu cihazda ilk klik seçir, ikinci klik səhifəyə keçir; siçanda hover seçir, klik keçir */
+/** Toxunuşlu cihazda kateqoriyaya klik alt kateqoriyaları açır; siçanda hover açır, klik səhifəyə keçir */
 const touchLike = () => window.matchMedia('(hover: none)').matches || window.innerWidth < 900;
 
-/** "Məhsullar" mega menyusu: kateqoriya → alt kateqoriya → məhsullar (3 səviyyə) */
+/** "Məhsullar" mega menyusu: kateqoriya → alt kateqoriya (2 səviyyə) */
 export function MegaMenu({ open, onClose, buttonRef }: Props) {
   const router = useRouter();
-  const { openProduct } = useUI();
   const panelRef = useRef<HTMLDivElement>(null);
   const [cat, setCat] = useState<CategoryId>(CATEGORIES[0].id);
   const [subSlug, setSubSlug] = useState<string>(() => subsOf(CATEGORIES[0].id)[0].slug);
@@ -31,7 +26,6 @@ export function MegaMenu({ open, onClose, buttonRef }: Props) {
   const subs = subsOf(cat);
   const sub = subs.find((s) => s.slug === subSlug) ?? subs[0];
   const category = CATEGORY_BY_ID[cat];
-  const leaf = PRODUCTS.filter((p) => p.cat === cat && p.sub === sub.name);
 
   // Kənara klik bağlayır
   useEffect(() => {
@@ -60,12 +54,12 @@ export function MegaMenu({ open, onClose, buttonRef }: Props) {
       next.focus();
       if (col === 'cat') selectCat(next.dataset.id as CategoryId);
       if (col === 'sub') setSubSlug(next.dataset.id as string);
-    } else if (e.key === 'ArrowRight') {
+    } else if (e.key === 'ArrowRight' && col === 'cat') {
       e.preventDefault();
-      focusLater(`[data-col="${col === 'cat' ? 'sub' : 'prod'}"]`);
-    } else if (e.key === 'ArrowLeft') {
+      focusLater('[data-col="sub"]');
+    } else if (e.key === 'ArrowLeft' && col === 'sub') {
       e.preventDefault();
-      focusLater(col === 'sub' ? `[data-col="cat"][data-id="${cat}"]` : `[data-col="sub"][data-id="${sub.slug}"]`);
+      focusLater(`[data-col="cat"][data-id="${cat}"]`);
     }
   };
 
@@ -84,7 +78,8 @@ export function MegaMenu({ open, onClose, buttonRef }: Props) {
                   aria-current={c.id === cat}
                   onMouseEnter={() => { if (!touchLike()) selectCat(c.id); }}
                   onClick={() => {
-                    if (touchLike()) { selectCat(c.id); focusLater(`[data-col="cat"][data-id="${c.id}"]`); } else go(c.id);
+                    // toxunuşda: birinci toxunuş alt kateqoriyaları açır, seçilmişə ikinci toxunuş bütün kateqoriyanı
+                    if (touchLike() && c.id !== cat) { selectCat(c.id); focusLater(`[data-col="cat"][data-id="${c.id}"]`); } else go(c.id);
                   }}
                 >
                   <span>{c.name}</span>
@@ -96,7 +91,6 @@ export function MegaMenu({ open, onClose, buttonRef }: Props) {
 
         <div className="mega__col">
           <h2 className="mega__title">{category.name}</h2>
-          <button className="mega__all" type="button" onClick={() => go(cat)}>{TEXT.mega.allIn(category.name)} →</button>
           <ul className="mega__list">
             {subs.map((s) => (
               <li key={s.slug}>
@@ -107,9 +101,7 @@ export function MegaMenu({ open, onClose, buttonRef }: Props) {
                   data-id={s.slug}
                   aria-current={s.slug === sub.slug}
                   onMouseEnter={() => { if (!touchLike()) setSubSlug(s.slug); }}
-                  onClick={() => {
-                    if (touchLike()) { setSubSlug(s.slug); focusLater(`[data-col="sub"][data-id="${s.slug}"]`); } else go(cat, s.slug);
-                  }}
+                  onClick={() => go(cat, s.slug)}
                 >
                   <span>{s.name}</span>
                   <small>{TEXT.mega.count(s.count)}</small>
@@ -119,20 +111,6 @@ export function MegaMenu({ open, onClose, buttonRef }: Props) {
           </ul>
         </div>
 
-        <div className="mega__col">
-          <button className="mega__all" type="button" onClick={() => go(cat, sub.slug)}>{TEXT.mega.allSub(sub.name)} →</button>
-          <ul className="mega__list">
-            {leaf.map((p) => (
-              <li key={p.id}>
-                <button className="mega__item mega__item--leaf" type="button" data-col="prod" data-id={p.id} onClick={() => { onClose(); openProduct(p.id); }}>
-                  <span className="emoji" aria-hidden="true"><ProductImage product={p} size={80} /></span>
-                  <span>{p.name} <small>{p.size}</small></span>
-                  <span className="mega__price">{money(p.price)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
     </div>
   );

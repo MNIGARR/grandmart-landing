@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { PartnerArt } from '@/data/partners';
 
-const G = '#2fae4e';
-const GD = '#1c7c3b';
+const G = '#e52329';
+const GD = '#d71920';
 const O = '#ff9a2e';
 const OD = '#d9740f';
 const W = '#f4f6f2';
@@ -89,7 +89,7 @@ const ART: Record<PartnerArt, ReactNode> = {
       <rect x="16" y="48" width="108" height="14" rx="4" fill={GD} />
       <path d="M16 62h108v8q-9 12-18 0-9 12-18 0-9 12-18 0-9 12-18 0-9 12-18 0-9 12-18 0z" fill={W} />
       <rect x="36" y="88" width="28" height="44" rx="3" fill={GD} />
-      <rect x="76" y="88" width="30" height="24" rx="3" fill="#bfe9cb" />
+      <rect x="76" y="88" width="30" height="24" rx="3" fill="#ffe3a3" />
     </>
   )
 };

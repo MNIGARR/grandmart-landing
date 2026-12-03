@@ -3,12 +3,12 @@ import type { Slide } from '@/types';
 export const SLIDES: readonly Slide[] = [
   {
     tag: 'Yeni il kampaniyası',
-    title: 'Bayram süfrəsi Grandmart-dan',
+    title: 'Bayram süfrəsi Megastore-dan',
     text: 'Meyvə, şirniyyat, bal və içkilərdə 21%-dək endirim. Təklif 31 dekabradək keçərlidir.',
     photos: ['orange', 'chocolate', 'honey'],
     cta: { label: 'Kampaniyalara bax', action: 'deals' },
     cta2: { label: 'Oyun oyna', action: 'virtual' },
-    gradient: 'linear-gradient(120deg, #145c2b 0%, #1c7c3b 45%, #2f9e44 100%)'
+    gradient: 'linear-gradient(120deg, #8f0b10 0%, #d71920 45%, #ee3a2b 100%)'
   },
   {
     tag: 'Qış vitaminləri',
@@ -22,10 +22,10 @@ export const SLIDES: readonly Slide[] = [
   {
     tag: 'Ev qayğısı',
     title: 'Evdə isti, təmiz və rahat qış',
-    text: 'Ev və təmizlik məhsullarında həftəlik endirimlər. Grandmart Kart ilə hər alışdan 3% keşbek qazanın.',
+    text: 'Ev və təmizlik məhsullarında həftəlik endirimlər. Megastore Kart ilə hər alışdan 3% keşbek qazanın.',
     photos: ['towel', 'sponge', 'detergent'],
     cta: { label: 'Ev və Təmizlik', action: 'cat:home' },
-    cta2: { label: 'Grandmart Kart', action: 'loyalty' },
-    gradient: 'linear-gradient(120deg, #0b4f6c 0%, #0b6e75 50%, #1d5fae 100%)'
+    cta2: { label: 'Megastore Kart', action: 'loyalty' },
+    gradient: 'linear-gradient(120deg, #6e0f1f 0%, #b3161d 50%, #d9480f 100%)'
   }
 ];

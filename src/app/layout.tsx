@@ -23,7 +23,7 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — onlayn supermarket`, template: `%s — ${BRAND.name}` },
   description: `${BRAND.name}: onlayn kataloq, həftəlik kampaniyalar, ${BRAND.name} Kart və virtual mağaza.`,
-  icons: { icon: '/brand/grandmart-logo.png' },
+  icons: { icon: '/brand/megastore-logo.png' },
   openGraph: { title: `${BRAND.name} — onlayn supermarket`, siteName: BRAND.name, locale: 'az_AZ', type: 'website' }
 };
 
@@ -32,8 +32,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f8f8f5' },
-    { media: '(prefers-color-scheme: dark)', color: '#0d1210' }
+    { media: '(prefers-color-scheme: light)', color: '#fffaf5' },
+    { media: '(prefers-color-scheme: dark)', color: '#140f0e' }
   ]
 };
 

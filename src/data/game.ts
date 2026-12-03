@@ -29,11 +29,11 @@ export interface ShelfFace {
 }
 
 export const SHELF_FACES: readonly ShelfFace[] = [
-  { kind: 'produce', x: -10.4, z: -2, facing: '+x', length: 14, sign: 'MEYVƏ-TƏRƏVƏZ', color: '#1e8f4e', ids: ['apple', 'banana', 'tomato', 'orange'] },
+  { kind: 'produce', x: -10.4, z: -2, facing: '+x', length: 14, sign: 'MEYVƏ-TƏRƏVƏZ', color: '#d71920', ids: ['apple', 'banana', 'tomato', 'orange'] },
   { kind: 'fridge', x: 0, z: -12.9, facing: '+z', length: 16, sign: 'ƏT VƏ SÜD', color: '#2368b5', ids: ['milk', 'cheese', 'beef', 'chicken'] },
   { kind: 'shelf', x: -5.6, z: -2, facing: '-x', length: 12, sign: 'DÜYÜ & MAKARON', color: '#b45309', ids: ['rice', 'pasta'] },
   { kind: 'shelf', x: -4.4, z: -2, facing: '+x', length: 12, sign: 'ŞİRNİYYAT', color: '#9d174d', ids: ['honey', 'chocolate'] },
-  { kind: 'shelf', x: -0.6, z: -2, facing: '-x', length: 12, sign: 'ÇAY & QƏHVƏ', color: '#166534', ids: ['tea', 'coffee'] },
+  { kind: 'shelf', x: -0.6, z: -2, facing: '-x', length: 12, sign: 'ÇAY & QƏHVƏ', color: '#a50f15', ids: ['tea', 'coffee'] },
   { kind: 'shelf', x: 0.6, z: -2, facing: '+x', length: 12, sign: 'İÇKİLƏR', color: '#c2410c', ids: ['water', 'juice'] },
   { kind: 'shelf', x: 4.4, z: -2, facing: '-x', length: 12, sign: 'TƏMİZLİK', color: '#0e7490', ids: ['dishsoap', 'detergent', 'towel', 'sponge'] },
   { kind: 'shelf', x: 5.6, z: -2, facing: '+x', length: 12, sign: 'ŞƏXSİ BAXIM', color: '#6d28d9', ids: ['shampoo', 'toothpaste', 'soap', 'razor'] }

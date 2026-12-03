@@ -2,7 +2,7 @@
   "name": "grandmart",
   "version": "1.0.0",
   "private": true,
-  "description": "Grandmart supermarket – onlayn kataloq, kampaniyalar, Grandmart Kart və virtual mağaza",
+  "description": "Megastore supermarket – onlayn kataloq, kampaniyalar, Megastore Kart və virtual mağaza",
   "engines": {
     "node": ">=20.9.0"
   },
@@ -11,8 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "logo:split": "node scripts/split-logo.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "^16.5.0",
