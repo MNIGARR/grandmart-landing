@@ -1,0 +1,18 @@
+/* Sıra vacibdir: tokenlər → baza → komponentlər → hərəkəti azalt (ən sonda) */
+@import '../styles/tokens.css';
+@import '../styles/base.css';
+@import '../styles/header.css';
+@import '../styles/hero.css';
+@import '../styles/shelf.css';
+@import '../styles/cart.css';
+@import '../styles/dialog.css';
+@import '../styles/toast.css';
+@import '../styles/campaigns.css';
+@import '../styles/loyalty.css';
+@import '../styles/b2b.css';
+@import '../styles/footer.css';
+@import '../styles/listing.css';
+@import '../styles/game.css';
+@import '../styles/partner.css';
+@import '../styles/mascot.css';
+@import '../styles/motion.css';

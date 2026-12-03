@@ -1,0 +1,32 @@
+/* B2B bölməsi və forma */
+.b2b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; align-items: start; }
+.adv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.adv { padding: 18px; border-radius: 14px; background: var(--c-surface); border: 1px solid var(--c-border); }
+.adv .emoji { font-size: 28px; }
+.adv b { display: block; margin-top: 10px; font-size: 16px; }
+.adv p { color: var(--c-muted); font-size: 14.5px; margin-top: 4px; }
+.form { display: grid; gap: 14px; margin-top: 18px; }
+.form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field label { font-weight: 700; font-size: 14.5px; }
+.field label small { color: var(--c-muted); font-weight: 600; }
+.field input, .field select, .field textarea {
+  width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 14px;
+  border: 1.5px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text);
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+.field textarea { min-height: 110px; resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--c-primary); background: var(--c-surface); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 18%, transparent); }
+.field [aria-invalid="true"] { border-color: var(--c-red); }
+.field__error { color: var(--c-red); font-size: 13.5px; font-weight: 600; min-height: 0; }
+.success { text-align: center; padding: 20px 6px; }
+.success .emoji { font-size: 56px; display: block; margin-bottom: 10px; animation: pop .6s var(--ease-out); }
+.success h3 { font-size: 24px; }
+.success p { color: var(--c-muted); margin: 10px auto 18px; max-width: 46ch; }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@media (max-width: 860px) { .b2b { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) { .form__row, .adv-grid { grid-template-columns: 1fr; }
+}
+.b2b, .form, .adv { border-radius: var(--r-lg); }
+.adv .ico { margin-bottom: 4px; }

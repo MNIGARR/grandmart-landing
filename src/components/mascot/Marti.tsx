@@ -1,0 +1,158 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@/hooks/useReducedMotion';
+import { MARTI_EYES, MartiPlayer, type MartiAction } from './MartiPlayer';
+
+/** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, hero və bölmə düymələri */
+const TARGETS = '.nav__links a, .mega-btn, .partner-btn, .quick__btn, .slide__actions button, .shelf-more a, .quest__play, .deals .btn--dark';
+/** Toxunuşda növbə ilə göstərilən hərəkətlər */
+const TRICKS: MartiAction[] = ['talk', 'thumbs', 'flip'];
+/** Göz şüasının çəkildiyi və hədəfin "işıqlandığı" vaxt (ms) – qısa saxlanılıb */
+const BEAM_MS = 420;
+
+const HELLO = [
+  'Salam! Mən Martiyəm – sizin alış-veriş qoruyucunuz.',
+  'Endirimləri qaçırmayın – mən gözləyirəm!',
+  'Oyunu oynamısınız? Siyahını mənim kimi sürətli yığın!',
+  'Grandmart Kart ilə hər alışdan 3% geri!',
+  'Bir şey axtarırsınız? Menyuya klikləyin – yolu göstərim.'
+];
+
+interface Beam { x: number; y: number; eyes: [number, number][] }
+
+/**
+ * Grandmart maskotu "Marti": səhifə ilə birlikdə uçaraq aşağı enir, hover/toxunuşa reaksiya verir,
+ * menyu keçidinə klikləyəndə gözlərindən hədəfə işıq göndərir və keçidi açır (~0,4 san).
+ */
+export function Marti() {
+  const pathname = usePathname();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [bubble, setBubble] = useState<string | null>(null);
+  const [move, setMove] = useState<{ action: MartiAction; run: number }>({ action: 'idle', run: 0 });
+  const [beam, setBeam] = useState<Beam | null>(null);
+  const trick = useRef(0);
+  const hello = useRef(0);
+  const bubbleTimer = useRef(0);
+
+  const say = useCallback((text: string, ms = 2600) => {
+    setBubble(text);
+    window.clearTimeout(bubbleTimer.current);
+    bubbleTimer.current = window.setTimeout(() => setBubble(null), ms);
+  }, []);
+
+  const play = useCallback((action: MartiAction) => setMove((m) => ({ action, run: m.run + 1 })), []);
+
+  /* ---------- scroll ilə uçuş: yuxarıdan aşağı enir, sürətə görə əyilir ---------- */
+  useEffect(() => {
+    const root = rootRef.current, body = bodyRef.current;
+    if (!root || !body) return;
+    let y = -1, lastScroll = window.scrollY, velocity = 0, raf = 0, flying = false, movedAt = 0;
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      const doc = document.documentElement;
+      const progress = Math.min(1, window.scrollY / Math.max(1, doc.scrollHeight - innerHeight));
+      const header = parseFloat(getComputedStyle(doc).getPropertyValue('--header-h')) || 120;
+      const free = innerHeight - header - root.offsetHeight - 110;
+      const target = header + 14 + free * (0.08 + progress * 0.84);
+      const reduced = prefersReducedMotion();
+      y = y < 0 || reduced ? target : y + (target - y) * 0.08;
+      const d = window.scrollY - lastScroll;
+      lastScroll = window.scrollY;
+      velocity += (Math.max(-60, Math.min(60, d)) - velocity) * 0.15;
+      root.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      if (!reduced) body.style.transform = `rotate(${(velocity * 0.35).toFixed(2)}deg) scaleY(${(1 + Math.abs(velocity) * 0.0025).toFixed(3)})`;
+      // sürüşəndə havaya qalxıb uçur, dayananda bir az sonra yerə "qonur"
+      const moving = Math.abs(velocity) > 5 && !reduced;
+      if (moving) movedAt = performance.now();
+      if (moving && !flying) { flying = true; play('fly'); }
+      if (flying && performance.now() - movedAt > 500) { flying = false; play('idle'); }
+      root.classList.toggle('is-flying', flying);
+    };
+    frame();
+    return () => cancelAnimationFrame(raf);
+  }, [pathname, play]);
+
+  /* ---------- klik: göz şüası hədəfə, sonra keçid ---------- */
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as Element | null)?.closest<HTMLElement>(TARGETS);
+      const view = bodyRef.current?.querySelector('canvas');
+      if (!el || !view || prefersReducedMotion()) return;
+      if (el.dataset.martiGo) { delete el.dataset.martiGo; return; }
+      if (el.getAttribute('aria-expanded') === 'true') return; // açıq menyunu bağlamaq gecikməsin
+      e.preventDefault();
+      e.stopPropagation();
+      const t = el.getBoundingClientRect();
+      const tx = t.left + t.width / 2, ty = t.top + t.height / 2;
+      const v = view.getBoundingClientRect();
+      setBeam({ x: tx, y: ty, eyes: MARTI_EYES.map(([x, y]) => [v.left + x * v.width, v.top + y * v.height]) });
+      play('talk');
+      say(`${(el.textContent || '').trim() || 'Gedirik'}!`, 1400);
+      window.setTimeout(() => {
+        setBeam(null);
+        el.dataset.martiGo = '1';
+        el.click();
+      }, BEAM_MS);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [say, play]);
+
+  /* ---------- salam: ilk dəfə bir neçə saniyədən sonra; boş qalanda arabir hərəkət edir ---------- */
+  useEffect(() => {
+    const hi = window.setTimeout(() => { play('talk'); say(HELLO[0], 3800); }, 2600);
+    const idle = window.setInterval(() => {
+      if (document.hidden || prefersReducedMotion() || rootRef.current?.classList.contains('is-flying')) return;
+      play(TRICKS[(trick.current += 1) % TRICKS.length]);
+    }, 14000);
+    return () => { window.clearTimeout(hi); window.clearInterval(idle); };
+  }, [say, play]);
+
+  if (pathname === '/oyun') return null;
+
+  const react = () => {
+    if (move.action !== 'idle' && move.action !== 'fly') return; // başlanmış hərəkət yarımçıq kəsilməsin
+    play(TRICKS[trick.current++ % TRICKS.length]);
+    hello.current = (hello.current + 1) % HELLO.length;
+    say(HELLO[hello.current]);
+  };
+
+  return (
+    <>
+      <div ref={rootRef} className="marti">
+        {bubble && <p className="marti__bubble" role="status">{bubble}</p>}
+        <button
+          type="button"
+          className="marti__btn"
+          aria-label="Marti – Grandmart maskotu ilə salamlaşın"
+          onPointerEnter={(e) => { if (e.pointerType === 'mouse') react(); }}
+          onClick={react}
+        >
+          <span className="marti__trail" aria-hidden="true" />
+          <div ref={bodyRef} className="marti__body">
+            <div className="marti__bob">
+              <MartiPlayer action={move.action} run={move.run} onDone={() => play('idle')} />
+            </div>
+          </div>
+        </button>
+      </div>
+      {beam && (
+        <svg className="marti-beam" aria-hidden="true">
+          <defs>
+            <linearGradient id="martiBeam" gradientUnits="userSpaceOnUse" x1={beam.eyes[0][0]} y1={beam.eyes[0][1]} x2={beam.x} y2={beam.y}>
+              <stop offset="0" stopColor="#bdf4ff" />
+              <stop offset="1" stopColor="#ffd23f" />
+            </linearGradient>
+          </defs>
+          {beam.eyes.map(([x, y], i) => (
+            <line key={i} x1={x} y1={y} x2={beam.x} y2={beam.y} pathLength={1} />
+          ))}
+          <circle cx={beam.x} cy={beam.y} r="10" />
+        </svg>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,101 @@
+/* Virtual mağaza (3D tur) */
+.vs { padding-bottom: 0; }
+.vs__track { height: 440vh; margin-top: 4px; }
+.vs__stage {
+  position: sticky; top: calc(var(--header-h) + 12px);
+  height: clamp(420px, calc(100dvh - var(--header-h) - var(--bar-h) - 40px), 780px);
+  border-radius: var(--r-lg); overflow: hidden; isolation: isolate; background: #07100d; color: #eef6f1;
+  box-shadow: 0 30px 70px -34px rgb(0 0 0 / .55);
+}
+.vs__stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; outline-offset: -4px; }
+.vs__loading { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 14px; background: radial-gradient(60% 60% at 50% 40%, #12261e, #07100d); color: #a9bdb2; font-weight: 600; transition: opacity .5s; }
+.vs__loading.is-done { opacity: 0; pointer-events: none; }
+.vs__spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .15); border-top-color: #43c06c; animation: vs-spin .9s linear infinite; }
+@keyframes vs-spin { to { rotate: 360deg; } }
+.vs__top { position: absolute; z-index: 2; left: 14px; right: 14px; top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
+.vs__top > * { pointer-events: auto; }
+.vs__stops { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.vs__stops::-webkit-scrollbar { display: none; }
+.vs__stops button, .vs__skip {
+  white-space: nowrap; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: #eef6f1; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px; background: rgb(11 21 18 / .72); border: 1px solid rgb(255 255 255 / .16); backdrop-filter: blur(10px);
+  transition: background-color .2s, border-color .2s, color .2s; cursor: pointer;
+}
+.vs__stops button:hover, .vs__skip:hover { background: rgb(255 255 255 / .16); }
+.vs__stops button[aria-current="true"] { background: #43c06c; border-color: #43c06c; color: #06210f; font-weight: 700; }
+.vs__skip { flex: none; }
+.vs__cap {
+  position: absolute; z-index: 2; left: 14px; bottom: 16px; width: min(420px, calc(100% - 28px)); padding: 18px 18px 16px; border-radius: 16px;
+  background: rgb(11 21 18 / .84); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(14px);
+}
+.vs__cap h3 { font-size: 19px; color: #fff; }
+.vs__cap p { margin-top: 6px; font-size: 14px; line-height: 1.5; color: #a9bdb2; }
+.vs__chips { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.vs__chips button { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 10px; border-radius: 9px; font-size: 13px; color: #eef6f1; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .14); transition: background-color .2s, border-color .2s; }
+.vs__chips button:hover { background: rgb(67 192 108 / .22); border-color: #43c06c; }
+.vs__chips b { font-weight: 700; color: #ffb066; }
+.vs__chips i { font-style: normal; font-weight: 800; color: #43c06c; }
+.vs__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.vs__acts .btn { min-height: 38px; padding: 6px 14px; font-size: 14px; }
+.vs__acts .btn--ghost { color: #eef6f1; border-color: rgb(255 255 255 / .28); }
+.vs__hint { position: absolute; z-index: 2; right: 18px; bottom: 20px; display: inline-flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #cfe3d6; transition: opacity .4s; pointer-events: none; }
+.vs__hint.is-gone { opacity: 0; }
+.vs__hint i { width: 22px; height: 34px; border: 2px solid rgb(255 255 255 / .5); border-radius: 12px; position: relative; }
+.vs__hint i::after { content: ""; position: absolute; left: 50%; top: 6px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: #fff; animation: vs-wheel 1.6s ease-in-out infinite; }
+@keyframes vs-wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(10px); opacity: 0; } 100% { opacity: 0; } }
+.vs__bar { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .1); }
+.vs__bar i { display: block; height: 100%; background: linear-gradient(90deg, #43c06c, #ff8a1f); transform-origin: 0 50%; transform: scaleX(0); }
+.vs__tip { position: absolute; z-index: 4; pointer-events: none; padding: 9px 12px; border-radius: 12px; font-size: 13px; background: rgb(11 21 18 / .94); border: 1px solid #43c06c; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; max-width: 220px; }
+.vs__tip.on { opacity: 1; transform: none; }
+.vs__tip b { display: block; color: #ffb066; font-size: 15px; margin-top: 2px; }
+.vs__tip i { font-style: normal; color: #43c06c; font-weight: 700; display: block; margin-top: 2px; }
+.vs--off .vs__track { height: auto; }
+.vs--off .vs__stage { position: relative; top: 0; height: 280px; }
+.vs--off .vs__top, .vs--off .vs__hint, .vs--off .vs__bar, .vs--off .vs__cap { display: none; }
+.vs--off .vs__loading { opacity: 1; padding: 24px; text-align: center; }
+.vs--off .vs__spin { display: none; }
+@media (max-width: 700px) {
+  .vs__track { height: 380vh; }
+  .vs__cap { left: 10px; right: 10px; bottom: 12px; width: auto; padding: 14px; }
+  .vs__cap p { display: none; }
+  .vs__cap h3 { font-size: 17px; }
+  .vs__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 10px; margin-inline: -2px; padding-bottom: 2px; }
+  .vs__chips::-webkit-scrollbar { display: none; }
+  .vs__chips button { white-space: nowrap; }
+  .vs__acts { margin-top: 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .vs__acts .btn { white-space: nowrap; }
+  .vs__top { left: 10px; right: 10px; top: 10px; }
+  .vs__skip { display: none; }
+  .vs__hint { display: none; }
+}
+
+/* ---- Səhifəyə qarışan tam en görünüşü: kənarlar fonla birləşir, scroll ilə "açılır" ---- */
+.vs__track { view-timeline: --vs-track block; margin-top: 0; }
+.vs__stage {
+  top: var(--header-h); height: clamp(440px, calc(100dvh - var(--header-h)), 960px);
+  border-radius: 0; box-shadow: none; background: #dfe3df;
+}
+.vs__stage::before, .vs__stage::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 56px; pointer-events: none; }
+.vs__stage::before { top: 0; background: linear-gradient(var(--c-bg), transparent); }
+.vs__stage::after { bottom: 0; background: linear-gradient(transparent, var(--c-bg)); }
+.vs__loading { background: var(--c-surface-2); color: var(--c-muted); }
+.vs__spin { border-color: var(--c-border); border-top-color: var(--c-primary); }
+.vs__top, .vs__cap { left: max(16px, 4vw); }
+.vs__top { right: max(16px, 4vw); top: 22px; }
+.vs__cap { bottom: 30px; }
+.vs__hint { right: max(18px, 4vw); bottom: 34px; color: #16201a; }
+.vs__hint i { border-color: #16201a88; }
+.vs__hint i::after { background: #16201a; }
+html[data-theme="dark"] .vs__stage canvas { filter: brightness(.82); }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .vs__stage canvas { filter: brightness(.82); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .vs__stage { animation: vs-open linear both; animation-timeline: --vs-track; animation-range: entry 10% entry 100%; }
+    .vs--off .vs__stage { animation: none; }
+  }
+}
+@keyframes vs-open { from { clip-path: inset(0 6% round 36px); } to { clip-path: inset(0 0 round 0); } }
+@media (max-width: 700px) { .vs__top { left: 10px; right: 10px; top: 12px; } .vs__cap { left: 10px; bottom: 16px; } }
+.vs__hint { padding: 10px 14px; border-radius: 14px; background: rgb(11 21 18 / .72); color: #fff; }
+.vs__hint i { border-color: rgb(255 255 255 / .6); }
+.vs__hint i::after { background: #fff; }

@@ -1,0 +1,82 @@
+/* Endirimli məhsullar: məhsul xanaları, etiketlər və sürüşdürmə elementləri */
+
+.shelf { position: relative; padding: 18px 14px 6px; border-radius: 16px; border: 1px solid var(--c-border); background: var(--c-surface); box-shadow: var(--shadow-1); }
+.shelf__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); column-gap: 14px; row-gap: 18px; }
+.shelf-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+
+/* ---- Məhsul xanası: foto + etiket ---- */
+.slot { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.slot.enter { animation: slot-in .5s var(--ease-out) both; animation-delay: calc(var(--n) * 35ms); }
+@keyframes slot-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.slot__stage { position: relative; height: 108px; border-radius: 12px 12px 0 0; background: var(--c-surface-2); }
+.slot__stage .stamp { top: 8px; right: 8px; }
+.slot__lip { position: relative; z-index: 3; height: 1px; background: var(--c-border); }
+
+/* Foto düyməsi (siçanla/barmaqla tutulub arabaya sürüşdürülür) */
+.item {
+  position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: grab;
+  display: flex; align-items: center; justify-content: center;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.item:focus-visible { outline-offset: -2px; }
+.item__front { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: transform .3s var(--ease-out), opacity .25s; }
+.item__front .pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 12px 12px 0 0; }
+.item:hover .item__front, .item:focus-visible .item__front { transform: translateY(-3px) scale(1.04); }
+.item.is-pressing .item__front { animation: press .35s linear; }
+.slot.is-lifted .item__front { opacity: .22; transform: scale(.9); filter: grayscale(1); }
+@keyframes press { to { transform: translateY(-4px) scale(1.06); } }
+
+/* Qiymət etiketi */
+.tag {
+  position: relative; display: grid; grid-template-columns: 1fr auto; gap: 4px 6px; align-items: end; padding: 10px 12px;
+  border: 1px solid var(--c-border); border-top: 0; border-radius: 0 0 12px 12px; background: var(--c-surface); color: var(--c-text);
+}
+.tag--sale { border-color: color-mix(in srgb, var(--c-red) 35%, var(--c-border)); }
+.tag__name { grid-column: 1 / -1; min-height: 2.6em; font-weight: 600; font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tag__size { color: var(--c-muted); font-weight: 400; font-size: 12px; }
+.tag__price { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; white-space: nowrap; }
+.tag__price strong { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.tag__price s { font-size: 12.5px; color: var(--c-muted); }
+.tag--sale .tag__price strong { color: var(--c-red); }
+.tag__actions { display: flex; gap: 5px; }
+.tag__btn {
+  width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 8px;
+  border: 1.5px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-size: 15px; font-weight: 700; line-height: 1;
+  transition: transform .2s var(--ease-out), background-color .2s, color .2s, border-color .2s;
+}
+.tag__btn:hover { transform: scale(1.1); }
+.tag__btn--add { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-primary-ink); }
+.tag__btn--fav[aria-pressed="true"] { color: #fff; background: #e64980; border-color: #e64980; }
+
+/* Endirim nişanı (rəf, broşur, modal və kampaniya kartlarında ortaq) */
+.stamp {
+  position: absolute; z-index: 4; display: grid; place-items: center; padding: 2px 7px; border-radius: 6px;
+  background: var(--c-red-solid); color: #fff; font-weight: 700; font-size: 12px; letter-spacing: -0.02em;
+}
+
+/* ---- Sürüşdürmə zamanı ---- */
+body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; will-change: transform; }
+.drag-ghost > span {
+  display: block; font-size: 104px; line-height: 1;
+  transform: translate(-50%, -62%) rotate(-12deg);
+  filter: drop-shadow(0 22px 18px rgb(0 0 0 / .35));
+}
+.fly { position: fixed; left: 0; top: 0; z-index: 1001; pointer-events: none; line-height: 1; will-change: transform; }
+.fly .pimg { width: 1.3em; height: 1.3em; }
+.drag-ghost .pimg, .fly .pimg { object-fit: cover; border-radius: 10px; box-shadow: 0 8px 20px rgb(0 0 0 / .3); }
+
+@media (max-width: 640px) {
+  .shelf { padding: 12px 10px 2px; }
+  .shelf__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; row-gap: 12px; }
+  .slot__stage { height: 92px; }
+  .tag { padding: 8px; }
+}
+
+@media (min-width: 641px) {
+  .shelf__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .shelf__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .slot__stage { height: clamp(108px, 9vw, 170px); }
+}
