@@ -16,7 +16,7 @@ const HELLO = [
   'Salam! Mən Martiyəm – sizin alış-veriş qoruyucunuz.',
   'Endirimləri qaçırmayın – mən gözləyirəm!',
   'Oyunu oynamısınız? Siyahını mənim kimi sürətli yığın!',
-  'Megastore Kart ilə hər alışdan 3% geri!',
+  'Megastore-da kartınız Ozio-dur!',
   'Bir şey axtarırsınız? Menyuya klikləyin – yolu göstərim.'
 ];
 

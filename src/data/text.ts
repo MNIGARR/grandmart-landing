@@ -14,7 +14,7 @@ export const TEXT = {
     { href: '#virtual', label: 'Oyun' },
     { href: '#katalog', label: 'Endirimlər' },
     { href: '#kampaniyalar', label: 'Kampaniyalar' },
-    { href: '#loyalliq', label: 'Megastore Kart' }
+    { href: '#loyalliq', label: 'Ozio' }
   ],
   mega: {
     button: 'Məhsullar',
@@ -40,7 +40,7 @@ export const TEXT = {
       { label: 'Alış-veriş oyunu', action: 'virtual' },
       { label: 'Endirimlər', action: 'sale' },
       { label: 'Kampaniyalar', action: 'deals' },
-      { label: 'Megastore Kart', action: 'loyalty' },
+      { label: 'Ozio', action: 'loyalty' },
       { label: 'Korporativ sifariş', action: 'b2b' }
     ]
   },
@@ -48,7 +48,6 @@ export const TEXT = {
     eyebrow: 'Bu həftə',
     title: 'Endirimli məhsullar',
     lead: 'Məhsulu aşağıdakı arabaya sürüşdürün və ya “+” düyməsinə basın.',
-    allSale: (n: number) => `Bütün endirimlər (${n})`,
     allProducts: 'Bütün məhsullar',
     details: (n: string, p: string) => `${n}, ${p} – ətraflı bax və ya arabaya sürüşdür`,
     addTo: (n: string) => `${n} – səbətə at`,
@@ -83,7 +82,7 @@ export const TEXT = {
   deals: {
     eyebrow: 'Təkliflər',
     title: 'Kampaniyalar',
-    lead: 'Həftəlik endirimlər, mövsümi təkliflər və kart sahibləri üçün xüsusi şərtlər. Hər kampaniyanın şərtlərini ətraflı oxuyun.',
+    lead: 'Həftəlik endirimlər, mövsümi təkliflər və Ozio istifadəçiləri üçün şərtlər. Hər kampaniyanın şərtlərini ətraflı oxuyun.',
     boxTitle: 'Həftənin ən sərfəli təklifləri',
     boxLead: 'Kampaniyanın bitməsinə qalan vaxt:',
     days: 'gün', hours: 'saat', minutes: 'dəq', seconds: 'san',
@@ -109,39 +108,15 @@ export const TEXT = {
     products: 'Kampaniya məhsulları'
   },
   loyalty: {
-    eyebrow: 'Sadiqlik proqramı',
-    title: 'Megastore Kart',
-    lead: 'Hər alışdan keşbek qazanın, bonusları istənilən filialda ödənişdə istifadə edin. Kart pulsuzdur.',
-    stepsTitle: 'Kartı necə əldə etmək olar',
+    eyebrow: 'Kart proqramı',
+    title: 'Megastore-da kartınız – Ozio',
+    lead: 'Ayrıca mağaza kartı daşımağa ehtiyac yoxdur: Megastore-da kart kimi Ozio tətbiqi işləyir.',
+    cardText: 'Keşbek kartınız telefonunuzda. Tətbiqi yükləyin və kassada Ozio-nu təqdim edin.',
+    stepsTitle: 'Necə istifadə etmək olar',
     steps: [
-      { t: 'Kassaya yaxınlaşın', d: 'İstənilən Megastore filialında kassirə kart istədiyinizi bildirin.' },
-      { t: 'Qeydiyyatdan keçin', d: 'Şəxsiyyət vəsiqəsi və mobil nömrə ilə 1 dəqiqəyə anketi doldurun.' },
-      { t: 'Bonus qazanın', d: 'Növbəti alışdan etibarən hər ödənişdən 3% bonus balansınıza yazılır.' }
-    ],
-    faqTitle: 'Tez-tez verilən suallar',
-    faq: [
-      { q: 'Kartın qiyməti nədir?', a: 'Kart pulsuzdur, illik və ya aylıq ödəniş yoxdur.' },
-      { q: 'Bonusları necə xərcləyə bilərəm?', a: 'Kassada ödəniş zamanı bonus balansınızın istənilən hissəsini ödənişə yönəltmək olar.' },
-      { q: 'Bonusun müddəti varmı?', a: 'Bonuslar son alışdan sonra 12 ay ərzində keçərlidir.' },
-      { q: 'Kartı itirsəm nə etməliyəm?', a: 'Qaynar xəttə zəng edin; kart bloklanır, balans yeni karta köçürülür.' }
-    ],
-    ctaTitle: 'Kartı bu gün əldə edin',
-    ctaLead: 'Növbəti alışdan etibarən keşbek qazanmağa başlayın.',
-    cardHolder: 'Megastore Kart',
-    cardCashback: 'keşbek',
-    calcTitle: 'Nə qədər qənaət edəcəksiniz?',
-    calcLead: 'Aylıq alış-veriş xərcinizi seçin – keşbek avtomatik hesablanacaq.',
-    spendLabel: 'Aylıq xərc',
-    monthly: 'Aylıq keşbek',
-    yearly: 'İllik qənaət',
-    note: 'Hesablama 3% keşbek dərəcəsi ilə aparılır. Kampaniya məhsullarında əlavə bonuslar verilə bilər.',
-    cta: 'Kartı əldə et',
-    ctaToast: 'Bonus kartını istənilən Megastore kassasında şəxsiyyət vəsiqəsi ilə pulsuz əldə edə bilərsiniz.',
-    benefits: [
-      { icon: 'cash', title: 'Hər alışdan 3% keşbek', text: 'Bonuslar dərhal balansınıza yazılır.' },
-      { icon: 'tag', title: 'Yalnız kart sahiblərinə qiymətlər', text: 'Hər həftə seçilmiş məhsullarda xüsusi endirim.' },
-      { icon: 'gift', title: 'Ad günü hədiyyəsi', text: 'Ad gününüz ərəfəsində əlavə bonus ballar.' },
-      { icon: 'store', title: 'Bütün filiallarda keçərli', text: 'Bakı, Sumqayıt və Gəncədə bonusla ödəniş.' }
+      { t: 'Ozio-nu yükləyin', d: 'Tətbiq Google Play və App Store-da mövcuddur.' },
+      { t: 'Qeydiyyatdan keçin', d: 'Mobil nömrənizlə Ozio hesabı yaradın.' },
+      { t: 'Kassada təqdim edin', d: 'Ödənişdən əvvəl kassirə Ozio-nu göstərin.' }
     ]
   },
   b2b: {

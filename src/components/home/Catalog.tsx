@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShop } from '@/components/providers/ShopProvider';
 import { useUI } from '@/components/providers/UIProvider';
 import { ProductImage } from '@/components/ui/ProductImage';
@@ -8,13 +8,12 @@ import { Section } from '@/components/ui/Section';
 import { PRODUCTS } from '@/data/products';
 import { TEXT } from '@/data/text';
 import { useCartActions } from '@/hooks/useCartActions';
+import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { consumeDragClick } from '@/lib/dragState';
 import { discountPct, money } from '@/lib/format';
 import type { Product } from '@/types';
 
 const DISCOUNTED = PRODUCTS.filter((p) => p.old).sort((a, b) => discountPct(b) - discountPct(a));
-/** Ana səhifədə yalnız ən böyük endirimlər (masaüstündə bir sıra) */
-const VISIBLE = DISCOUNTED.slice(0, 6);
 
 function Slot({ p, index }: { p: Product; index: number }) {
   const { favIds } = useShop();
@@ -59,18 +58,36 @@ function Slot({ p, index }: { p: Product; index: number }) {
   );
 }
 
+/** Bir sıralı karusel: ox düymələri ekrana sığan qədər məhsul irəli/geri sürüşdürür */
+function useCarousel() {
+  const ref = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (el) setEdge({ start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(update); // ilk ölçmə də buradan gəlir
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [update]);
+  const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  return { ref, edge, go, update };
+}
+
 /** Endirimli məhsullar. Məhsulu siçanla tutub arabaya sürüşdürmək olar (bax: DragToCart) */
 export function Catalog() {
+  const { ref, edge, go, update } = useCarousel();
   return (
     <Section id="katalog" titleId="catalogTitle" eyebrow={TEXT.catalog.eyebrow} title={TEXT.catalog.title} lead={TEXT.catalog.lead}>
-      <div className="shelf">
-        <ul className="shelf__grid" id="shelfGrid">
-          {VISIBLE.map((p, i) => <Slot key={p.id} p={p} index={i} />)}
+      <div className="shelf carousel">
+        <button className="carousel__arrow carousel__arrow--prev" type="button" aria-label="Əvvəlki məhsullar" disabled={edge.start} onClick={() => go(-1)}>‹</button>
+        <ul className="shelf__grid" id="shelfGrid" ref={ref} onScroll={update}>
+          {DISCOUNTED.map((p, i) => <Slot key={p.id} p={p} index={Math.min(i, 6)} />)}
         </ul>
-      </div>
-      <div className="shelf-more">
-        <Link className="btn btn--primary" href="/endirimler">{TEXT.catalog.allSale(DISCOUNTED.length)}</Link>
-        <Link className="btn btn--ghost" href="/k/all">{TEXT.catalog.allProducts}</Link>
+        <button className="carousel__arrow carousel__arrow--next" type="button" aria-label="Növbəti məhsullar" disabled={edge.end} onClick={() => go(1)}>›</button>
       </div>
     </Section>
   );

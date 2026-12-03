@@ -27,12 +27,12 @@ export const CAMPAIGN_FILTERS: readonly { kind: CampaignKind | 'all'; label: str
   { kind: 'all', label: 'Hamısı' },
   { kind: 'discount', label: 'Endirimlər' },
   { kind: 'seasonal', label: 'Mövsümi' },
-  { kind: 'card', label: 'Kart və biznes' }
+  { kind: 'card', label: 'Ozio və biznes' }
 ];
 
 export const CAMPAIGNS: readonly Campaign[] = [
   {
-    id: 'weekly', kind: 'discount', tone: '#c2410c', badge: 'Həftəlik', cover: 'coffee',
+    id: 'weekly', kind: 'discount', tone: '#d71920', badge: 'Həftəlik', cover: 'coffee',
     title: 'Həftənin endirimləri',
     text: 'Hər həftə yenilənən qiymətlər: seçilmiş məhsullarda 21%-dək endirim.',
     period: weekRange,
@@ -40,13 +40,12 @@ export const CAMPAIGNS: readonly Campaign[] = [
     terms: [
       'Endirimli qiymətlər həftənin son günü, bazar günü saat 23:59-dək keçərlidir.',
       'Qiymət həm filialda, həm də onlayn sifarişdə eyni tətbiq olunur.',
-      'Məhsul qalığı filiallara görə fərqlənə bilər; kampaniya qalıq bitənədək davam edir.',
-      'Endirimlər Megastore Kart keşbeki ilə birləşir.'
+      'Məhsul qalığı filiallara görə fərqlənə bilər; kampaniya qalıq bitənədək davam edir.'
     ],
     cta: { label: 'Bütün endirimli məhsullar', action: 'sale' }
   },
   {
-    id: 'newyear', kind: 'seasonal', tone: '#a50f15', badge: 'Mövsümi', cover: 'orange',
+    id: 'newyear', kind: 'seasonal', tone: '#8f0f1c', badge: 'Mövsümi', cover: 'orange',
     title: 'Bayram süfrəsi',
     text: 'Meyvə, şirniyyat, bal və içkilərdə bayram qiymətləri.',
     period: () => '1 – 31 dekabr',
@@ -59,21 +58,20 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Bayram məhsullarına bax', action: 'cat:grocery' }
   },
   {
-    id: 'card', kind: 'card', tone: '#1d4ed8', badge: 'Kart sahiblərinə', cover: 'tea', big: '3% keşbek',
-    title: 'Hər alışdan 3% keşbek',
-    text: 'Megastore Kartı ilə hər ödənişdən bonus qazanın, növbəti alışda xərcləyin.',
+    id: 'card', kind: 'card', tone: '#d81b57', badge: 'Ozio', cover: 'tea', big: 'Ozio',
+    title: 'Kartınız – Ozio',
+    text: 'Megastore-da kart kimi Ozio tətbiqi işləyir.',
     period: () => 'Daimi',
     products: () => productsOf(['coffee', 'tea', 'honey', 'chocolate']),
     terms: [
-      'Keşbek ödənişdən dərhal sonra bonus balansına yazılır.',
-      '1 bonus = 1 qəpik; balans kassada ödənişin istənilən hissəsinə sərf edilə bilər.',
-      'Siqaret, alkoqol və kampaniyadan kənar məhsullarda keşbek verilmir.',
-      'Kart pulsuzdur və istənilən kassada şəxsiyyət vəsiqəsi ilə verilir.'
+      'Megastore-un ayrıca mağaza kartı yoxdur.',
+      'Kassada Ozio tətbiqini təqdim edin.',
+      'Keşbek şərtləri Ozio tətbiqində göstərilir.'
     ],
-    cta: { label: 'Kart haqqında', action: 'loyalty' }
+    cta: { label: 'Ozio haqqında', action: 'loyalty' }
   },
   {
-    id: 'fresh', kind: 'seasonal', tone: '#c8161d', badge: 'Hər gün', cover: 'tomato', big: 'Hər gün təzə',
+    id: 'fresh', kind: 'seasonal', tone: '#c2300f', badge: 'Hər gün', cover: 'tomato', big: 'Hər gün təzə',
     title: 'Təzə meyvə və tərəvəz',
     text: 'Qış vitaminləri: Lənkəran portağalı, Quba alması və istixana tərəvəzləri hər gün təzə partiya ilə.',
     period: () => 'Dekabr boyu',
@@ -86,7 +84,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Meyvə-Tərəvəz rəfinə keç', action: 'cat:produce' }
   },
   {
-    id: 'home', kind: 'discount', tone: '#0e7490', badge: 'Ev qayğısı', cover: 'sponge',
+    id: 'home', kind: 'discount', tone: '#a8154a', badge: 'Ev qayğısı', cover: 'sponge',
     title: 'Ev və şəxsi baxım',
     text: 'Təmizlik və gigiyena məhsullarında həftəlik endirimlər.',
     period: () => 'Dekabr boyu',

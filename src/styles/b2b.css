@@ -1,5 +1,7 @@
 /* B2B bölməsi və forma */
-.b2b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; align-items: start; }
+.b2b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; align-items: stretch; }
+.b2b__intro { display: flex; flex-direction: column; min-width: 0; }
+.b2b__intro .adv-grid { flex: 1; grid-auto-rows: 1fr; }
 .adv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .adv { padding: 18px; border-radius: 14px; background: var(--c-surface); border: 1px solid var(--c-border); }
 .adv .emoji { font-size: 28px; }
@@ -28,5 +30,5 @@
 }
 @media (max-width: 520px) { .form__row, .adv-grid { grid-template-columns: 1fr; }
 }
-.b2b, .form, .adv { border-radius: var(--r-lg); }
+.form, .adv { border-radius: var(--r-lg); }
 .adv .ico { margin-bottom: 4px; }

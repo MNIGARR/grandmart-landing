@@ -8,7 +8,7 @@ export interface PartnerOffer {
 
 export const PARTNER_OFFERS: readonly PartnerOffer[] = [
   { id: 'sign', title: 'Reklam yerlərinin icarəsi', text: 'Filiallarımızdakı reklam sahələrindən brendinizi tanıtmaq üçün istifadə edin.' },
-  { id: 'gift', title: 'Korporativ hədiyyə', text: 'Əməkdaşlarınıza hədiyyə etmək üçün Megastore Kart balansını artırın.' },
+  { id: 'gift', title: 'Korporativ hədiyyə', text: 'Əməkdaşlarınız üçün hədiyyə təklifləri barədə bizə yazın.' },
   { id: 'media', title: 'Media', text: 'KİV nümayəndələri üçün müsahibə, açıqlama və birgə layihə təklifləri.' },
   { id: 'supply', title: 'Təchizat', text: 'Məhsullarınızı Megastore rəflərində sərgiləmək üçün müraciət edin.' },
   { id: 'supplier', title: 'Tədarükçü müraciət forması', text: 'Megastore tədarükçüləri sırasına qoşulmaq istəyirsinizsə, bizə yazın.' },

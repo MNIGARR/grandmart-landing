@@ -22,7 +22,7 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — onlayn supermarket`, template: `%s — ${BRAND.name}` },
-  description: `${BRAND.name}: onlayn kataloq, həftəlik kampaniyalar, ${BRAND.name} Kart və virtual mağaza.`,
+  description: `${BRAND.name}: onlayn kataloq, həftəlik kampaniyalar, Ozio və virtual mağaza.`,
   icons: { icon: '/brand/megastore-logo.png' },
   openGraph: { title: `${BRAND.name} — onlayn supermarket`, siteName: BRAND.name, locale: 'az_AZ', type: 'website' }
 };

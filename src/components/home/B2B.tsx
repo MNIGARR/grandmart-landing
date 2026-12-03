@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Icon } from '@/components/ui/Icon';
-import { Section } from '@/components/ui/Section';
+import { Reveal } from '@/components/ui/Reveal';
 import { TEXT } from '@/data/text';
 
 const B = TEXT.b2b;
@@ -59,16 +59,26 @@ export function B2B() {
   const error = (name: FieldName) => <span className="field__error" id={`b2b-${name}-err`}>{errors[name]}</span>;
 
   return (
-    <Section id="b2b" titleId="b2bTitle" eyebrow={B.eyebrow} title={B.title} lead={B.lead}>
-      <div className="b2b">
-        <div className="adv-grid">
-          {B.advantages.map((a) => (
-            <div className="adv" key={a.title}>
-              <Icon name={a.icon} />
-              <b>{a.title}</b>
-              <p>{a.text}</p>
+    <Reveal as="section" className="section" id="b2b" aria-labelledby="b2bTitle">
+      <div className="container b2b">
+        {/* sol sütun: başlıq + üstünlüklər; sağda forma başlıqla eyni hündürlükdən başlayır */}
+        <div className="b2b__intro">
+          <div className="section__head">
+            <div>
+              <span className="eyebrow">{B.eyebrow}</span>
+              <h2 id="b2bTitle">{B.title}</h2>
+              <p>{B.lead}</p>
             </div>
-          ))}
+          </div>
+          <div className="adv-grid">
+            {B.advantages.map((a) => (
+              <div className="adv" key={a.title}>
+                <Icon name={a.icon} />
+                <b>{a.title}</b>
+                <p>{a.text}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="panel">
@@ -114,6 +124,6 @@ export function B2B() {
           )}
         </div>
       </div>
-    </Section>
+    </Reveal>
   );
 }

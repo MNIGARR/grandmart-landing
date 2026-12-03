@@ -22,10 +22,10 @@ export const SLIDES: readonly Slide[] = [
   {
     tag: 'Ev qayğısı',
     title: 'Evdə isti, təmiz və rahat qış',
-    text: 'Ev və təmizlik məhsullarında həftəlik endirimlər. Megastore Kart ilə hər alışdan 3% keşbek qazanın.',
+    text: 'Ev və təmizlik məhsullarında həftəlik endirimlər. Kart kimi Ozio tətbiqindən istifadə edin.',
     photos: ['towel', 'sponge', 'detergent'],
     cta: { label: 'Ev və Təmizlik', action: 'cat:home' },
-    cta2: { label: 'Megastore Kart', action: 'loyalty' },
+    cta2: { label: 'Ozio', action: 'loyalty' },
     gradient: 'linear-gradient(120deg, #6e0f1f 0%, #b3161d 50%, #d9480f 100%)'
   }
 ];

@@ -102,7 +102,7 @@ export function Campaigns() {
         </div>
       </div>
 
-      <div className="camp-grid">
+      <div className={`camp-grid${kind === 'all' ? ' is-bento' : ''}`}>
         {list.map((c) => {
           const products = c.products();
           const cover = PRODUCT_BY_ID[c.cover] ?? products[0];
@@ -110,18 +110,24 @@ export function Campaigns() {
           return (
             <article className="camp" key={c.id} style={{ '--tone': c.tone } as CSSProperties}>
               <button className="camp__btn" type="button" aria-haspopup="dialog" aria-label={`${c.title} – ${TEXT.campaigns.more}`} onClick={() => setOpenId(c.id)}>
-                <span className="camp__media">
-                  <Image src={cover.img} alt="" fill sizes="(max-width: 700px) 100vw, 380px" />
-                  <span className="camp__badge">{c.badge}</span>
-                  {headline && <span className="camp__disc">{headline}</span>}
+                <span className="camp__media" aria-hidden="true">
+                  <Image src={cover.img} alt="" fill sizes="(max-width: 700px) 50vw, 420px" />
                 </span>
-                <span className="camp__body">
+                <span className="camp__top">
+                  <span className="camp__badge">{c.badge}</span>
+                  <span className="camp__period"><Period campaign={c} /></span>
+                </span>
+                <span className="camp__main">
+                  {headline && <span className="camp__disc">{headline}</span>}
                   <span className="camp__title">{c.title}</span>
                   <span className="camp__text">{c.text}</span>
-                  <span className="camp__meta">
-                    <span><Period campaign={c} /></span>
-                    <span className="camp__more">{TEXT.campaigns.more} <i aria-hidden="true">→</i></span>
+                </span>
+                <span className="camp__foot">
+                  <span className="camp__stack" aria-hidden="true">
+                    {products.slice(0, 4).map((p) => <span key={p.id}><ProductImage product={p} size={40} /></span>)}
+                    {products.length > 4 && <em>+{products.length - 4}</em>}
                   </span>
+                  <span className="camp__more">{TEXT.campaigns.more} <i aria-hidden="true">→</i></span>
                 </span>
               </button>
             </article>
