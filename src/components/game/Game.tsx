@@ -99,6 +99,17 @@ export function Game() {
     document.documentElement.style.overflow = 'hidden';
     return () => { document.documentElement.style.overflow = prev; };
   }, []);
+  // oyun gedərkən təsadüfi "geri" (jest və ya düymə) oyundan atmır: çıxış yalnız "Çıxış" ilə
+  const guarded = useRef(false);
+  useEffect(() => {
+    if (phase === 'loading' || phase === 'failed' || (phase === 'intro' && !guarded.current)) return;
+    const push = () => window.history.pushState(window.history.state, '', window.location.href);
+    if (!guarded.current) { guarded.current = true; push(); }
+    const back = () => { push(); flash('Oyundan çıxmaq üçün “Çıxış” düyməsinə basın'); };
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, [phase, flash]);
+
   useEffect(() => {
     if (phase !== 'play') return;
     const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -148,7 +159,7 @@ export function Game() {
 
       <div className="game__top">
         <span className="game__time" aria-label="Vaxt">⏱ {clock(seconds)}</span>
-        <Link className="game__btn" href="/">Çıxış</Link>
+        <Link className="game__btn" href="/" replace>Çıxış</Link>
       </div>
 
       <p className="game__msg" role="status">{message}</p>

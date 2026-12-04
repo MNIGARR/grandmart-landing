@@ -131,6 +131,7 @@ export function Marti() {
       const view = bodyRef.current?.querySelector('canvas');
       if (!el || !view || prefersReducedMotion()) return;
       if (el.getAttribute('target') === '_blank') return; // yeni pəncərə gecikdirilsə, brauzer onu bloklaya bilər
+      if (!view.dataset.frame) return; // maskotun şəkli hələ yüklənməyib
       if (document.querySelector('.intro')) return; // maskot hələ yığından çıxmayıb – işıq da yoxdur
       if (el.dataset.martiGo) { delete el.dataset.martiGo; return; }
       if (el.getAttribute('aria-expanded') === 'true') return; // açıq menyunu bağlamaq gecikməsin
@@ -207,6 +208,9 @@ export function Marti() {
     setBubble(null);
     if (prefersReducedMotion()) { arrive(); greet(); return; }
     setSwapping(true);
+    // o biri maskotun şəkli fırlanma zamanı yüklənsin
+    const other = Object.values(MASCOTS).find((m) => m !== MASCOTS[getMascot()]);
+    if (other) new Image().src = `${other.sheets}/thumbs.webp`;
     swapTimers.current = [window.setTimeout(arrive, SWAP_MS / 2), window.setTimeout(greet, SWAP_MS)];
   };
 

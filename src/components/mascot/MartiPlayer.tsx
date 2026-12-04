@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { getMascot, MASCOTS } from '@/lib/mascot';
 
@@ -47,27 +47,34 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
   const done = useRef(onDone);
   useEffect(() => { done.current = onDone; });
 
-  // hər iki maskotun dəstləri əvvəlcədən yüklənir ki, hərəkət və əvəzlənmə gecikməsin
-  useEffect(() => {
-    for (const { sheets: folder } of [MASCOTS[getMascot()], ...Object.values(MASCOTS)]) {
-      for (const id of Object.keys(CLIPS)) {
-        const src = `${folder}/${id}.webp`;
-        if (sheets.current[src]) continue;
-        const img = new Image();
-        img.src = src;
-        sheets.current[src] = img;
-      }
+  /** kadr dəsti: bir dəfə yüklənir, yüklənmə alınmasa yenidən cəhd edilir */
+  const sheet = useCallback((src: string) => {
+    let img = sheets.current[src];
+    if (!img || (img.complete && !img.naturalWidth)) {
+      img = new Image();
+      img.src = src;
+      sheets.current[src] = img;
     }
+    return img;
   }, []);
+
+  // yalnız görünən maskotun dəstləri əvvəlcədən yüklənir (telefonda hər iki dəst ağırdır)
+  useEffect(() => {
+    for (const id of Object.keys(CLIPS)) sheet(`${MASCOTS[getMascot()].sheets}/${id}.webp`);
+  }, [who, sheet]);
 
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
-    const img = sheets.current[`${MASCOTS[getMascot()].sheets}/${action}.webp`];
+    let img = sheet(`${MASCOTS[getMascot()].sheets}/${action}.webp`);
     if (!ctx || !img) return;
     let raf = 0, start = 0, last = -1;
     const still = prefersReducedMotion();
     const tick = (now: number) => {
-      if (!img.complete || !img.naturalWidth) { raf = requestAnimationFrame(tick); return; }
+      if (!img.complete || !img.naturalWidth) {
+        if (img.complete) img = sheet(img.getAttribute('src')!);
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       if (!start) start = now;
       const f = still ? 0 : frameAt(action, Math.floor(((now - start) * FPS) / 1000));
       if (f === null) { done.current(); return; }
@@ -82,7 +89,7 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [action, run, who]);
+  }, [action, run, who, sheet]);
 
   return <canvas ref={ref} className="marti__canvas" width={CELL.w} height={CELL.h} aria-hidden="true" />;
 }

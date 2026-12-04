@@ -69,9 +69,11 @@ const SPEC: Record<string, { shape: Shape; w: number; h: number; d: number; colo
 
 export function createGame(o: GameOptions): GameController {
   const { canvas } = o;
-  const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
-  R.shadowMap.enabled = true;
+  // telefonda yüngül rejim: kölgəsiz, hamarlamasız və daha az piksellə
+  const lite = window.matchMedia('(pointer: coarse)').matches;
+  const R = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: 'high-performance' });
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1.15 : 1.6));
+  R.shadowMap.enabled = !lite;
   R.shadowMap.type = THREE.PCFSoftShadowMap;
   R.shadowMap.autoUpdate = false; // səhnə statikdir – kölgə bir dəfə hesablanır
   const S = new THREE.Scene();
@@ -83,7 +85,7 @@ export function createGame(o: GameOptions): GameController {
   S.add(new THREE.HemisphereLight(0xffffff, 0x8a857a, 0.72));
   const sun = new THREE.DirectionalLight(0xfff3df, 0.42);
   sun.position.set(5, 11, 6);
-  sun.castShadow = true;
+  sun.castShadow = !lite;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -17, near: 1, far: 32 });
   sun.shadow.bias = -0.0006;
@@ -582,6 +584,9 @@ export function createGame(o: GameOptions): GameController {
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', () => { drag = null; });
   canvas.addEventListener('pointerleave', leave);
+  // ekran kənarından sürüşdürmə brauzerin "geri" jestinə çevrilməsin
+  const hold = (e: TouchEvent) => e.preventDefault();
+  canvas.addEventListener('touchstart', hold, { passive: false });
   window.addEventListener('keydown', keyDown);
   window.addEventListener('keyup', keyUp);
   window.addEventListener('blur', clearMoves);
@@ -681,6 +686,7 @@ export function createGame(o: GameOptions): GameController {
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointerleave', leave);
+      canvas.removeEventListener('touchstart', hold);
       S.traverse((obj) => {
         const m = obj as THREE.Mesh;
         m.geometry?.dispose();

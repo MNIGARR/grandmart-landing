@@ -36,6 +36,9 @@ const WHEEL_FULL = 900;     // tam çıxış üçün lazım olan sürüşdürmə
 const HERO = { x: 644.5, y: 251, w: 401, h: 452 }; // LIFT anında qəhrəmanın xanası (video pikseli)
 const FLY = { cell: { w: 320, h: 360 }, cols: 8, frames: 23, fps: 24 };
 
+/** yükləmə bu müddətdə (ms) bitməsə giriş göstərilmir – səhifə örtülü qalmasın */
+const LOAD_MS = 7000;
+
 let played = false;         // sayt daxilində ana səhifəyə qayıdanda təkrar oynamır
 
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
@@ -139,7 +142,10 @@ export function HeroIntro() {
     };
     const gfx = setup(stage);
     const ctx = hero.getContext('2d');
-    if (!gfx || !ctx || prefersReducedMotion() || window.scrollY > 40) {
+    const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const slow = !!net && (net.saveData || /2g|3g/.test(net.effectiveType ?? ''));
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    if (!gfx || !ctx || slow || prefersReducedMotion() || window.scrollY > 40) {
       timeout = window.setTimeout(end, 0);
       return () => window.clearTimeout(timeout);
     }
@@ -192,7 +198,7 @@ export function HeroIntro() {
       const k = width / VIDEO.w;
       box = { left: (w - width) / 2, top: h - FLOOR * k, k };
       // ekranın həqiqi piksel ölçüsündə çəkilir
-      const ratio = Math.min(window.devicePixelRatio, 2560 / w);
+      const ratio = Math.min(window.devicePixelRatio, 2560 / w, touch ? 1.5 : 3);
       stage.width = Math.round(w * ratio);
       stage.height = Math.round(h * ratio);
       aim(1);
@@ -218,6 +224,8 @@ export function HeroIntro() {
       if (!started) {
         if (pour.readyState < 3 || video.readyState < 3 || pour.seeking || video.seeking || (girl && !sheet.complete) || ![...morph, lowPile].every((img) => img.complete && img.naturalWidth)) return;
         started = true;
+        window.clearTimeout(timeout);
+        timeout = window.setTimeout(end, 20000);
         gfx.setPlate(pour); // ilk kadr boş fondur
         pour.currentTime = POUR_FROM;
         pour.play().catch(end);
@@ -301,12 +309,14 @@ export function HeroIntro() {
     let touchY = 0;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return; // böyütmə
+      if (!started) { end(); return; }
       e.preventDefault();
       push((e.deltaY * (e.deltaMode === 1 ? 33 : 1)) / WHEEL_FULL);
     };
     const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0].clientY; };
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length > 1 || (e.target as Element).closest('.marti')) return;
+      if (!started) { end(); return; }
       e.preventDefault();
       const y = e.touches[0].clientY;
       push((touchY - y) / (window.innerHeight * 0.5));
@@ -329,9 +339,17 @@ export function HeroIntro() {
       el.addEventListener('error', end);
       el.muted = true;
       el.currentTime = from;
+      // iPhone videonu oynatmayınca yükləmir: səssiz qısa oynatma yüklənməni başladır
+      if (touch) {
+        el.play().then(() => {
+          if (started) return;
+          el.pause();
+          el.currentTime = from;
+        }).catch(() => {});
+      }
     }
     // video yüklənməsə səhifə örtülü qalmasın
-    timeout = window.setTimeout(end, 20000);
+    timeout = window.setTimeout(end, LOAD_MS);
     raf = requestAnimationFrame(frame);
 
     return () => {
