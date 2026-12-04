@@ -18,6 +18,8 @@ const POUR_FROM = 0.1;      // tökülmə videosu: ilk boş kadr buraxılır
  * hərəkət kompensasiyalı aralıq kadrlar (public/brand/morph) – hər məhsul öz yerinə sürüşür, kəsik görünmür.
  */
 const POUR_TO = 76 / 24;
+/** dar/hündür ekranda tökülmə yaxın plandan göstərilir; yalnız tökülmə bitəndən sonra bu müddətdə (ms) uzaqlaşır */
+const ZOOM_OUT_MS = 2200;
 const MORPH = { frames: 17, ms: 700, blendMs: 140 };
 const SHARPEN = [2.2, 3.05] as const; // yığın oturduqca tökülmə kadrı tədricən itilənir ki, kəskinlik sıçramasın
 /** tökülmə videosunun yığını əsas videodakı ilə üst-üstə düşsün: miqyas və sürüşmə (video pikseli) */
@@ -49,7 +51,8 @@ return vec4(f,a)*op*smoothstep(0.,.08,u.y*step(.5,plate)+1.-step(.5,plate));}
 // səhnə ekranın tam enindədir: video kənarlara doğru tədricən enləndirilir (mərkəz dəyişmir, təkrar yoxdur)
 void main(){vec2 w=v*view.xy+view.zw;float half_=view.x*.5;
 if(half_>.5){float x=w.x-.5;float q=x/half_;w.x=.5+x-sign(x)*min(half_-.5,.45*half_)*q*q;}
-vec2 u=(w-off)/s;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.||w.y<top||w.y>${(FLOOR / VIDEO.h).toFixed(4)})discard;
+vec2 u=(w-off)/s;
+if(u.x<0.||u.x>1.||u.y<0.||u.y>1.||w.y<top||w.y>${(FLOOR / VIDEO.h).toFixed(4)})discard;
 vec4 col=key(u);
 // təpə gümbəz şəklində böyüyür
 if(grow>=0.){float x=w.x*1280.,y=w.y*720.;float line=mix(660.,-120.,grow)+.0016*(x-645.)*(x-645.)+14.*sin(x*.07)+9.*sin(x*.19);col*=smoothstep(0.,36.,y-line);}
@@ -192,7 +195,21 @@ export function HeroIntro() {
       const ratio = Math.min(window.devicePixelRatio, 2560 / w);
       stage.width = Math.round(w * ratio);
       stage.height = Math.round(h * ratio);
-      gfx.setView(w / width, h / (VIDEO.h * k), -box.left / width, -box.top / (VIDEO.h * k));
+      aim(1);
+    };
+    /** kamera: 1 – adi görünüş; böyük qiymətdə alt-mərkəzə nisbətən yaxınlaşdırır */
+    const aim = (zoom: number) => {
+      const w = root.clientWidth, h = root.clientHeight;
+      const k = box.k * zoom, width = VIDEO.w * k;
+      gfx.setView(w / width, h / (VIDEO.h * k), -(w - width) / 2 / width, -(h - FLOOR * k) / (VIDEO.h * k));
+    };
+    /** videonun yuxarısı ekranın başına çatması üçün lazım olan yaxınlaşdırma (geniş ekranda 1) */
+    const pourZoom = (since: number) => {
+      // 0.9: videonun yumşaq yuxarı kənarı da ekrandan kənarda qalsın
+      const near = box.top > 0 ? root.clientHeight / (FLOOR * box.k * 0.9) : 1;
+      const t = Math.min(1, Math.max(0, since / ZOOM_OUT_MS));
+      // başlanğıcda və sonda sürət sıfırdır; qüvvət üstü ilə – uzaqlaşma gözə bərabər görünür
+      return near ** (1 - t * t * t * (t * (t * 6 - 15) + 10));
     };
 
     const frame = (now: number) => {
@@ -211,6 +228,7 @@ export function HeroIntro() {
         pour.currentTime = POUR_TO + 0.5 / 24;
       }
       gfx.setSharpen(Math.min(1, Math.max(0, (pour.currentTime - SHARPEN[0]) / (SHARPEN[1] - SHARPEN[0]))) * 0.55);
+      aim(pourZoom(fadeAt ? now - fadeAt : 0));
       if (!fadeAt) {
         gfx.clear();
         gfx.draw(pour, 0, 1, POUR_FIT, true);

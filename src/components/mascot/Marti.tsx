@@ -21,7 +21,18 @@ const HELLO = [
   'Bir şey axtarırsınız? Menyuya klikləyin – yolu göstərim.'
 ];
 
-interface Beam { x: number; y: number; eyes: [number, number][] }
+interface Beam { x: number; y: number }
+
+/** Ekranda hazırda görünən kadrda gözlərin yeri (px); klip hələ başlamayıbsa ilk kadrınkı */
+function eyePoints(view: HTMLCanvasElement): [number, number][] {
+  const { clip, eyes } = MASCOTS[getMascot()].beam;
+  const f = view.dataset.clip === clip ? Number(view.dataset.frame) / 2 : 0;
+  const a = eyes[Math.min(eyes.length - 1, Math.floor(f))], b = eyes[Math.min(eyes.length - 1, Math.ceil(f))];
+  const [lx, ly, rx, ry] = a.map((v, i) => v + (b[i] - v) * (f % 1));
+  const r = view.getBoundingClientRect();
+  const at = (x: number, y: number): [number, number] => [r.left + (x / view.width) * r.width, r.top + (y / view.height) * r.height];
+  return [at(lx, ly), at(rx, ry)];
+}
 
 /**
  * Megastore maskotu "Marti": səhifə ilə birlikdə uçaraq aşağı enir, hover/toxunuşa reaksiya verir,
@@ -34,6 +45,7 @@ export function Marti() {
   const [bubble, setBubble] = useState<string | null>(null);
   const [move, setMove] = useState<{ action: MartiAction; run: number }>({ action: 'idle', run: 0 });
   const [beam, setBeam] = useState<Beam | null>(null);
+  const beamRef = useRef<SVGSVGElement>(null);
   const trick = useRef(0);
   const hello = useRef(0);
   const bubbleTimer = useRef(0);
@@ -69,11 +81,21 @@ export function Marti() {
       velocity += (Math.max(-60, Math.min(60, d)) - velocity) * 0.15;
       const at = spot.current;
       if (at) {
-        const x = Math.max(0, Math.min(at.x, doc.clientWidth - root.offsetWidth));
-        const top = Math.max(0, Math.min(at.y, innerHeight - root.offsetHeight));
-        y = top;
-        root.style.transform = `translate3d(${(x - root.offsetLeft).toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
-      } else root.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+        y = at.y;
+      }
+      // maskot başlığın və səbət zolağının altına girmir
+      const h = root.offsetHeight;
+      const left = at ? Math.max(0, Math.min(at.x, doc.clientWidth - root.offsetWidth)) : root.offsetLeft;
+      const top = document.getElementById('siteHeader')?.getBoundingClientRect().bottom ?? 0;
+      const cart = document.querySelector<HTMLElement>('.cartbar');
+      let bottom = innerHeight;
+      if (cart && getComputedStyle(cart).visibility !== 'hidden') {
+        const c = cart.getBoundingClientRect();
+        if (c.left < left + root.offsetWidth && c.right > left && c.top < innerHeight) bottom = c.top;
+      }
+      // +10: maskot yerində yuxarı-aşağı yellənir
+      y = Math.max(top + 12, Math.min(y, bottom - h - 4));
+      root.style.transform = `translate3d(${(left - root.offsetLeft).toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       root.classList.toggle('is-left', root.getBoundingClientRect().left + root.offsetWidth / 2 < doc.clientWidth / 2);
       if (!reduced) body.style.transform = `rotate(${(velocity * 0.35).toFixed(2)}deg) scaleY(${(1 + Math.abs(velocity) * 0.0025).toFixed(3)})`;
       // sürüşəndə havaya qalxıb uçur, dayananda bir az sonra yerə "qonur"
@@ -99,9 +121,8 @@ export function Marti() {
       e.stopPropagation();
       const t = el.getBoundingClientRect();
       const tx = t.left + t.width / 2, ty = t.top + t.height / 2;
-      const v = view.getBoundingClientRect();
-      setBeam({ x: tx, y: ty, eyes: MASCOTS[getMascot()].eyes.map(([x, y]) => [v.left + x * v.width, v.top + y * v.height]) });
-      play('talk');
+      setBeam({ x: tx, y: ty });
+      play(MASCOTS[getMascot()].beam.clip);
       say(`${(el.textContent || '').trim() || 'Gedirik'}!`, 1400);
       window.setTimeout(() => {
         setBeam(null);
@@ -112,6 +133,26 @@ export function Marti() {
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
   }, [say, play]);
+
+  // maskot hərəkət etdikcə şüanın başlanğıcı gözlərin üstündə qalır
+  useEffect(() => {
+    const view = bodyRef.current?.querySelector('canvas');
+    if (!beam || !view) return;
+    let raf = 0;
+    const follow = () => {
+      raf = requestAnimationFrame(follow);
+      const eyes = eyePoints(view);
+      beamRef.current?.querySelectorAll('line').forEach((line, i) => {
+        line.setAttribute('x1', String(eyes[i][0]));
+        line.setAttribute('y1', String(eyes[i][1]));
+      });
+      const g = beamRef.current?.querySelector('linearGradient');
+      g?.setAttribute('x1', String(eyes[0][0]));
+      g?.setAttribute('y1', String(eyes[0][1]));
+    };
+    follow();
+    return () => cancelAnimationFrame(raf);
+  }, [beam]);
 
   /* ---------- salam: ilk dəfə bir neçə saniyədən sonra; boş qalanda arabir hərəkət edir ---------- */
   useEffect(() => {
@@ -174,15 +215,15 @@ export function Marti() {
         </button>
       </div>
       {beam && (
-        <svg className="marti-beam" aria-hidden="true">
+        <svg ref={beamRef} className="marti-beam" aria-hidden="true">
           <defs>
-            <linearGradient id="martiBeam" gradientUnits="userSpaceOnUse" x1={beam.eyes[0][0]} y1={beam.eyes[0][1]} x2={beam.x} y2={beam.y}>
+            <linearGradient id="martiBeam" gradientUnits="userSpaceOnUse" x2={beam.x} y2={beam.y}>
               <stop offset="0" stopColor="#bdf4ff" />
               <stop offset="1" stopColor="#ffd23f" />
             </linearGradient>
           </defs>
-          {beam.eyes.map(([x, y], i) => (
-            <line key={i} x1={x} y1={y} x2={beam.x} y2={beam.y} pathLength={1} />
+          {[0, 1].map((i) => (
+            <line key={i} x2={beam.x} y2={beam.y} pathLength={1} />
           ))}
           <circle cx={beam.x} cy={beam.y} r="10" />
         </svg>

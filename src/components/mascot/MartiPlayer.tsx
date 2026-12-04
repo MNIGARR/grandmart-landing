@@ -68,6 +68,8 @@ export function MartiPlayer({ action, run, onDone }: Props) {
       if (f === null) { done.current(); return; }
       if (f !== last) {
         last = f;
+        ctx.canvas.dataset.clip = action; // göz şüası hansı kadrın göründüyünü buradan bilir
+        ctx.canvas.dataset.frame = String(f);
         ctx.clearRect(0, 0, CELL.w, CELL.h);
         ctx.drawImage(img, (f % CELL.cols) * CELL.w, Math.floor(f / CELL.cols) * CELL.h, CELL.w, CELL.h, 0, 0, CELL.w, CELL.h);
       }
