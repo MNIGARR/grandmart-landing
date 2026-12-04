@@ -37,7 +37,7 @@ const HERO = { x: 644.5, y: 251, w: 401, h: 452 }; // LIFT anında qəhrəmanın
 const FLY = { cell: { w: 320, h: 360 }, cols: 8, frames: 23, fps: 24 };
 
 /** yükləmə bu müddətdə (ms) bitməsə giriş göstərilmir – səhifə örtülü qalmasın */
-const LOAD_MS = 7000;
+const LOAD_MS = 5000;
 
 let played = false;         // sayt daxilində ana səhifəyə qayıdanda təkrar oynamır
 
@@ -335,9 +335,10 @@ export function HeroIntro() {
     window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('keydown', onScrollKey);
     window.addEventListener('scroll', onScroll, { passive: true });
-    for (const [el, from] of [[pour, 0], [video, START]] as const) {
+    for (const [el, from, src] of [[pour, 0, '/brand/pour.mp4'], [video, START, '/brand/intro.mp4']] as const) {
       el.addEventListener('error', end);
       el.muted = true;
+      el.src = src;
       el.currentTime = from;
       // iPhone videonu oynatmayınca yükləmir: səssiz qısa oynatma yüklənməni başladır
       if (touch) {
@@ -364,6 +365,12 @@ export function HeroIntro() {
       window.removeEventListener('scroll', onScroll);
       video.removeEventListener('error', end);
       pour.removeEventListener('error', end);
+      // giriş bağlananda yarımçıq yükləmə dayandırılır ki, səhifənin qalanına mane olmasın
+      for (const el of [pour, video]) {
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      }
     };
   }, [show]);
 
@@ -371,8 +378,8 @@ export function HeroIntro() {
 
   return (
     <div ref={rootRef} className="intro">
-      <video ref={pourRef} src="/brand/pour.mp4" muted playsInline preload="auto" aria-hidden="true" />
-      <video ref={videoRef} src="/brand/intro.mp4" muted playsInline preload="auto" aria-hidden="true" />
+      <video ref={pourRef} muted playsInline preload="auto" aria-hidden="true" />
+      <video ref={videoRef} muted playsInline preload="auto" aria-hidden="true" />
       <canvas ref={stageRef} className="intro__stage" aria-hidden="true" />
       <canvas ref={heroRef} className="intro__hero" width={FLY.cell.w} height={FLY.cell.h} aria-hidden="true" />
       <button type="button" className="intro__hint" onClick={() => advanceRef.current()}>

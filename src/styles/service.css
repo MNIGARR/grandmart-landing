@@ -6,6 +6,9 @@
 .svc__card--contact dl { margin: 18px 0 0; }
 .svc__card--contact dt { color: var(--c-muted); font-size: 14px; margin-top: 16px; }
 .svc__card--contact dd { margin: 4px 0 0; font-size: 19px; font-weight: 600; }
+.svc__card--contact { display: flex; flex-direction: column; align-items: flex-start; }
+.svc__map { flex: 1; width: 100%; min-height: 220px; margin-top: 18px; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+.svc__maplink { margin-top: 10px; font-weight: 700; color: var(--c-primary); }
 .svc__card--rent { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; color: #fff; background: linear-gradient(135deg, var(--c-brand), var(--c-brand-dark)); }
 .svc__card--rent h2 { max-width: 12em; }
 .svc__card--rent p { max-width: 30ch; }

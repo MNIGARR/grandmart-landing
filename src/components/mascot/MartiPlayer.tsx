@@ -58,9 +58,12 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
     return img;
   }, []);
 
-  // yalnız görünən maskotun dəstləri əvvəlcədən yüklənir (telefonda hər iki dəst ağırdır)
+  // görünən maskotun dəstləri: duruş dərhal, qalanları səhifə yükləndikdən sonra (ilk açılış yüngül olsun)
   useEffect(() => {
-    for (const id of Object.keys(CLIPS)) sheet(`${MASCOTS[getMascot()].sheets}/${id}.webp`);
+    const load = (id: string) => sheet(`${MASCOTS[getMascot()].sheets}/${id}.webp`);
+    load('idle');
+    const later = window.setTimeout(() => Object.keys(CLIPS).forEach(load), 3500);
+    return () => window.clearTimeout(later);
   }, [who, sheet]);
 
   useEffect(() => {

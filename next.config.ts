@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // telefondan yerli şəbəkə ilə yoxlama: əks halda `next dev` bu ünvanlardan gələn sorğuları bloklayır
   allowedDevOrigins: ['10.*.*.*', '192.168.*.*'],
+  // animasiya və şəkillər brauzerdə saxlanılır: təkrar açılış sürətli olur
+  async headers() {
+    return ['brand', 'banners', 'products', 'news'].map((folder) => ({
+      source: `/${folder}/:path*`,
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }]
+    }));
+  },
   images: {
     formats: ['image/avif', 'image/webp']
   }

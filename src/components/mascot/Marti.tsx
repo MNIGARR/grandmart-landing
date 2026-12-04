@@ -61,6 +61,7 @@ export function Marti() {
   const [swaps, setSwaps] = useState(0);
   const [swapping, setSwapping] = useState(false);
   const swapTimers = useRef<number[]>([]);
+  const swapBusy = useRef(false);
   const trick = useRef(0);
   const hello = useRef(0);
   const bubbleTimer = useRef(0);
@@ -68,6 +69,8 @@ export function Marti() {
   const spot = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ id: number; sx: number; sy: number; x: number; y: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
+  /** barmaqla toxunuşun işləndiyi an – ardınca gələn klik təkrar sayılmasın */
+  const tappedAt = useRef(0);
 
   const say = useCallback((text: string, ms = 2600) => {
     setBubble(text);
@@ -201,17 +204,32 @@ export function Marti() {
 
   /** Fırlanıb yox olur, o biri maskot kimi geri qayıdır */
   const swap = () => {
-    if (swapping) return;
+    if (swapping || swapBusy.current) return;
     const arrive = () => { swapMascot(); setSwaps((n) => n + 1); play('thumbs'); };
     const greet = () => { setSwapping(false); say(MASCOTS[getMascot()].hello, 3200); };
     window.clearTimeout(bubbleTimer.current);
     setBubble(null);
     if (prefersReducedMotion()) { arrive(); greet(); return; }
-    setSwapping(true);
-    // o biri maskotun şəkli fırlanma zamanı yüklənsin
-    const other = Object.values(MASCOTS).find((m) => m !== MASCOTS[getMascot()]);
-    if (other) new Image().src = `${other.sheets}/thumbs.webp`;
-    swapTimers.current = [window.setTimeout(arrive, SWAP_MS / 2), window.setTimeout(greet, SWAP_MS)];
+    // o biri maskot yüklənəndən sonra fırlanır ki, zəif internetdə köhnəsi geri qayıtmasın
+    swapBusy.current = true;
+    const spin = () => {
+      swapBusy.current = false;
+      setSwapping(true);
+      swapTimers.current = [window.setTimeout(arrive, SWAP_MS / 2), window.setTimeout(greet, SWAP_MS)];
+    };
+    const other = Object.values(MASCOTS).find((m) => m !== MASCOTS[getMascot()])!;
+    const next = new Image();
+    next.src = `${other.sheets}/thumbs.webp`;
+    if (next.complete) { spin(); return; }
+    say('Bir saniyə…', 4000);
+    next.onload = () => { window.clearTimeout(bubbleTimer.current); setBubble(null); spin(); };
+    next.onerror = () => { swapBusy.current = false; };
+  };
+
+  /** toxunuş/klik: kənarda duran maskot dəyişir, ortada olan hərəkət edir */
+  const activate = () => {
+    if (atSide(rootRef.current!)) swap();
+    else react();
   };
 
   return (
@@ -223,10 +241,10 @@ export function Marti() {
           className="marti__btn"
           aria-label="Megastore maskotu: kənarda toxunanda o biri maskotla əvəzlənir (sürükləyib yerini dəyişə bilərsiniz)"
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') react(); }}
-          onClick={() => {
+          onClick={(e) => {
+            if (e.timeStamp - tappedAt.current < 700) return;
             if (dragged.current) dragged.current = false;
-            else if (atSide(rootRef.current!)) swap();
-            else react();
+            else activate();
           }}
           onPointerDown={(e) => {
             const r = rootRef.current!.getBoundingClientRect();
@@ -238,11 +256,18 @@ export function Marti() {
             const d = drag.current;
             if (!d || d.id !== e.pointerId) return;
             const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
-            if (!d.moved && Math.hypot(dx, dy) < 8) return;
+            if (!d.moved && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 8 : 22)) return;
             if (!d.moved) { d.moved = true; dragged.current = true; }
             spot.current = { x: d.x + dx, y: d.y + dy };
           }}
-          onPointerUp={() => { drag.current = null; }}
+          onPointerUp={(e) => {
+            // barmaq azacıq sürüşəndə brauzer klik göndərmir – toxunuşu burada tuturuq
+            if (e.pointerType !== 'mouse' && drag.current && !drag.current.moved) {
+              tappedAt.current = e.timeStamp;
+              activate();
+            }
+            drag.current = null;
+          }}
           onPointerCancel={() => { drag.current = null; }}
         >
           <span className="marti__trail" aria-hidden="true" />

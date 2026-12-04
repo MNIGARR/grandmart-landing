@@ -1,8 +1,8 @@
-/* "Müştəri xidmətləri" səhifəsinin mətnləri. Ünvan, FAQ və şərtlər nümunəvidir – yayımdan əvvəl dəqiqləşdirilməlidir. */
+/* "Müştəri xidmətləri" səhifəsinin mətnləri. FAQ və şərtlər nümunəvidir – yayımdan əvvəl dəqiqləşdirilməlidir. */
 export const SERVICE = {
   title: 'Müştəri xidmətləri',
   lead: 'Sizin rəyiniz bizim üçün vacibdir',
-  contact: { title: 'Əlaqə', addressLabel: 'Ünvan', address: 'Bakı şəhəri, Nərimanov rayonu', callLabel: 'Qaynar xətt', call: '*0000' },
+  contact: { title: 'Əlaqə', addressLabel: 'Baş ofis', address: 'Bəşir Bünyadov küçəsi 134, Bakı (Bakıxanov qəsəbəsi)', callLabel: 'Qaynar xətt', call: '*0000', mapTitle: 'Baş ofis xəritədə', mapQuery: '134 Bəşir Bünyadov, Baku 1000', mapOpen: 'Google Maps-də aç' },
   rent: { title: 'İcarəyə verməyə yeriniz var?', text: 'Yeni Megastore filialı üçün uyğun sahəniz varsa, bizə yazın.', more: 'Ətraflı' },
   tabsLabel: 'Müştəri xidmətləri bölmələri',
   tabs: { form: 'Rəy bildirmək', faq: 'Tez-tez verilən suallar', rights: 'İstehlakçı hüquqlarının qorunması' },
