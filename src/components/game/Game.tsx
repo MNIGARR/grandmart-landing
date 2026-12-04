@@ -38,6 +38,7 @@ export function Game() {
   const [basket, setBasket] = useState<Picked[]>([]);
   const [seconds, setSeconds] = useState(0);
   const [atTill, setAtTill] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [message, setMessage] = useState('');
   const [addedToCart, setAddedToCart] = useState(false);
 
@@ -82,6 +83,7 @@ export function Game() {
             if (id) { tip.textContent = `${name(id)} · ${money(PRODUCT_BY_ID[id].price)}`; tip.style.left = `${x + 14}px`; tip.style.top = `${y + 14}px`; }
           },
           onZone: setAtTill,
+          onLock: setLocked,
           onCheckoutClick: () => latest.current.check()
         });
         ctl.current = game;
@@ -116,6 +118,11 @@ export function Game() {
     return () => window.clearInterval(id);
   }, [phase]);
 
+  const play = () => {
+    setPhase('play');
+    ctl.current?.lock();
+  };
+
   const start = (next: number) => {
     ctl.current?.reset();
     setLevel(next);
@@ -141,6 +148,8 @@ export function Game() {
     <div className="game">
       <canvas ref={canvasRef} aria-label="Virtual supermarket: gəzin və rəflərdən məhsul götürün" />
       <div className="game__tip" ref={tipRef} hidden />
+      {locked && <span className="game__cross" aria-hidden="true" />}
+      {phase === 'play' && !locked && <p className="game__resume">Ətrafa baxmaq üçün ekrana klikləyin · Siçanı buraxmaq: Esc</p>}
 
       <aside className="game__list" aria-label="Alış-veriş siyahısı">
         <p>Mərhələ {level + 1} / {GAME_LEVELS.length}</p>
@@ -195,8 +204,8 @@ export function Game() {
                 <h2 id="gameCardTitle">{data.title}</h2>
                 <p>{data.story}</p>
                 <ul className="game__need">{need.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul>
-                <p className="game__how"><b>Gəzmək:</b> W A S D və ya ekran düymələri · <b>Baxmaq:</b> siçanı ekranın kənarına yaxınlaşdırın (telefonda barmaqla çəkin), ← → · <b>Götürmək:</b> məhsula klikləyin · Sonda kassaya gedin.</p>
-                <button className="btn btn--primary" type="button" onClick={() => setPhase('play')}>Başla</button>
+                <p className="game__how"><b>Gəzmək:</b> W A S D və ya ekran düymələri · <b>Baxmaq:</b> siçanı tərpədin (telefonda barmaqla çəkin), Esc – siçanı buraxır · <b>Götürmək:</b> nişangahı məhsula tuşlayıb klikləyin · Sonda kassaya gedin.</p>
+                <button className="btn btn--primary" type="button" onClick={play}>Başla</button>
                 {level > 0 && <button className="btn btn--ghost" type="button" onClick={() => start(0)}>Birinci mərhələdən</button>}
               </>
             )}
@@ -206,7 +215,7 @@ export function Game() {
                 <p>Növbəti mərhələyə keçmək üçün səbət siyahı ilə tam eyni olmalıdır.</p>
                 {missing.length > 0 && <><h3>Çatışmır</h3><ul className="game__need">{missing.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul></>}
                 {extra.length > 0 && <><h3>Artıqdır (səbətdə üstünə klikləyib qaytarın)</h3><ul className="game__need is-bad">{extra.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul></>}
-                <button className="btn btn--primary" type="button" onClick={() => setPhase('play')}>Davam et</button>
+                <button className="btn btn--primary" type="button" onClick={play}>Davam et</button>
               </>
             )}
             {phase === 'won' && (

@@ -10,13 +10,11 @@ const FONT = '"Manrope", system-ui, "Segoe UI", sans-serif';
 const EYE = 1.6;
 const REACH = 3.4;
 const BOUNDS = { x: 9.5, zMin: -11.6, zMax: 10.4 };
-/** Siçanla baxış: mərkəzdəki "sakit zona" (yarım ekranın payı) – burada görüntü tərpənmir */
-const LOOK = { deadX: 0.38, deadY: 0.42, turn: 1.7, tilt: 0.9 };
-/** -1..1 mövqeyini sakit zonadan sonra 0-dan 1-ə yumşaq artan qiymətə çevirir */
-const steer = (v: number, dead: number) => {
-  const t = Math.min(1, Math.max(0, (Math.abs(v) - dead) / (0.94 - dead)));
-  return Math.sign(v) * t * t;
-};
+/** Siçanla baxış (brauzer FPS oyunlarındakı kimi): 1 piksel hərəkət = bu qədər radian, gecikməsiz */
+const MOUSE = 0.0022;
+const PITCH = 1.2;
+const WALK = 4.4;
+const clampPitch = (v: number) => Math.max(-PITCH, Math.min(PITCH, v));
 
 export type Move = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight';
 
@@ -29,9 +27,13 @@ export interface GameOptions {
   onHover: (id: string | null, x: number, y: number) => void;
   onZone: (atCheckout: boolean) => void;
   onCheckoutClick: () => void;
+  /** siçan oyuna kilidləndi / buraxıldı (Esc) */
+  onLock: (locked: boolean) => void;
 }
 
 export interface GameController {
+  /** siçanı oyuna kilidləyir – yalnız istifadəçinin klikindən çağırılmalıdır */
+  lock: () => void;
   setMove: (m: Move, on: boolean) => void;
   putBack: (key: number) => void;
   reset: () => void;
@@ -534,42 +536,38 @@ export function createGame(o: GameOptions): GameController {
   const mouse = new THREE.Vector2();
   let drag: { x: number; y: number; moved: boolean; id: number } | null = null;
   let hover: { cx: number; cy: number } | null = null;
-  /** siçanla dönmənin cari sürəti (yumşaq artıb-azalır) */
-  let spin = 0, nod = 0;
-  const cast = (clientX: number, clientY: number) => {
-    const r = canvas.getBoundingClientRect();
-    mouse.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(mouse, cam);
-    // rəfin arxasındakı məhsul "görünməyən" sayılır: ən yaxın vuruş götürülür
-    return ray.intersectObjects(hits.filter((h) => h.visible), false)[0];
+  /** siçan kilidi dəstəklənmirsə siçan da barmaq kimi sürüşdürür */
+  const noLock = !canvas.requestPointerLock || !window.matchMedia('(pointer: fine)').matches;
+  const locked = () => document.pointerLockElement === canvas;
+  const lock = () => {
+    if (noLock || locked()) return;
+    // xam hərəkət (sistemin sürətləndirməsi olmadan); dəstəklənmirsə adi kilid
+    const plain = () => Promise.resolve(canvas.requestPointerLock()).catch(() => {});
+    try {
+      const raw = canvas.requestPointerLock({ unadjustedMovement: true }) as unknown as Promise<void> | undefined;
+      raw?.catch((e: DOMException) => { if (e.name === 'NotSupportedError') plain(); });
+    } catch { plain(); }
   };
-  const flying: { obj: THREE.Object3D; from: THREE.Vector3; t: number }[] = [];
-
-  const down = (e: PointerEvent) => {
-    if (paused) return;
-    if (e.button !== 0) return;
-    drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
-    canvas.setPointerCapture(e.pointerId);
-  };
-  const move = (e: PointerEvent) => {
-    hover = e.pointerType === 'mouse' ? { cx: e.clientX, cy: e.clientY } : null;
-    if (e.pointerType === 'mouse' || !drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 7) return;
-    drag.moved = true;
-    yaw += dx * 0.0045;
-    pitch = Math.max(-0.75, Math.min(0.5, pitch + dy * 0.0035));
-    drag.x = e.clientX; drag.y = e.clientY;
-  };
-  const up = (e: PointerEvent) => {
-    const d = drag;
+  const lockChange = () => {
     drag = null;
-    if (!d || d.moved || paused) return;
-    const hit = cast(e.clientX, e.clientY);
+    if (!locked()) { moves.clear(); mark(-1); o.onHover(null, 0, 0); }
+    o.onLock(locked());
+  };
+  const lockError = () => { if (!document.hasFocus()) return; o.onLock(false); };
+  const look = (e: MouseEvent) => {
+    if (paused || !locked()) return;
+    // bəzi brauzerlərdə nadir hallarda çox böyük sıçrayış gəlir – kəsilir
+    const dx = Math.max(-300, Math.min(300, e.movementX)), dy = Math.max(-300, Math.min(300, e.movementY));
+    yaw -= dx * MOUSE;
+    pitch = clampPitch(pitch - dy * MOUSE);
+  };
+  /** klik/toxunuş: göstərilən nöqtədəki məhsulu götürür */
+  const take = (clientX: number, clientY: number) => {
+    const hit = cast(clientX, clientY);
     if (!hit) return;
     const index = hit.object.userData.index as number;
     if (hit.distance > (index < 0 ? 5 : REACH)) { o.onTooFar(); return; }
-    if (index < 0) { o.onCheckoutClick(); return; }
+    if (index < 0) { document.exitPointerLock?.(); o.onCheckoutClick(); return; }
     const item = items[index];
     setVisible(index, false);
     const clone = prototype(item.id).clone();
@@ -577,6 +575,46 @@ export function createGame(o: GameOptions): GameController {
     S.add(clone);
     flying.push({ obj: clone, from: clone.position.clone(), t: 0 });
     o.onPick(item.id, index);
+  };
+  const center = () => {
+    const r = canvas.getBoundingClientRect();
+    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+  };
+  const cast = (clientX: number, clientY: number) => {
+    const r = canvas.getBoundingClientRect();
+    mouse.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, cam);
+    // rəfin arxasındakı məhsul "görünməyən" sayılır: ən yaxın vuruş götürülür
+    // rəfin arxa tərəfindəki məhsul arxa divarın içindən götürülməsin: yalnız üzü bizə baxanlar
+    return ray.intersectObjects(hits.filter((h) => h.visible), false)
+      .find((i) => (i.object.userData.index as number) < 0 || !i.object.parent || i.object.parent.worldToLocal(cam.position.clone()).z > 0);
+  };
+  const flying: { obj: THREE.Object3D; from: THREE.Vector3; t: number }[] = [];
+
+  const down = (e: PointerEvent) => {
+    if (paused || e.button !== 0) return;
+    if (e.pointerType === 'mouse' && !noLock) {
+      // kilidli halda nişangahdakı götürülür; kilid yoxdursa ilk klik oyuna qaytarır
+      if (locked()) { const c = center(); take(c.cx, c.cy); } else lock();
+      return;
+    }
+    drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+    canvas.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    hover = e.pointerType === 'mouse' && noLock ? { cx: e.clientX, cy: e.clientY } : null;
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+    drag.moved = true;
+    yaw += dx * 0.0045;
+    pitch = clampPitch(pitch + dy * 0.0035);
+    drag.x = e.clientX; drag.y = e.clientY;
+  };
+  const up = (e: PointerEvent) => {
+    const d = drag;
+    drag = null;
+    if (d && !d.moved && !paused) take(e.clientX, e.clientY);
   };
   const leave = () => { hover = null; mark(-1); o.onHover(null, 0, 0); };
   canvas.addEventListener('pointerdown', down);
@@ -587,6 +625,9 @@ export function createGame(o: GameOptions): GameController {
   // ekran kənarından sürüşdürmə brauzerin "geri" jestinə çevrilməsin
   const hold = (e: TouchEvent) => e.preventDefault();
   canvas.addEventListener('touchstart', hold, { passive: false });
+  document.addEventListener('pointerlockchange', lockChange);
+  document.addEventListener('pointerlockerror', lockError);
+  document.addEventListener('mousemove', look);
   window.addEventListener('keydown', keyDown);
   window.addEventListener('keyup', keyUp);
   window.addEventListener('blur', clearMoves);
@@ -603,6 +644,7 @@ export function createGame(o: GameOptions): GameController {
   ro.observe(canvas);
   resize();
 
+  const pace = { f: 0, s: 0 };
   const clock = new THREE.Clock();
   let raf = 0, atTill = false, frames = 0;
   function frame() {
@@ -612,31 +654,18 @@ export function createGame(o: GameOptions): GameController {
       yaw += ((moves.has('turnLeft') ? 1 : 0) - (moves.has('turnRight') ? 1 : 0)) * 1.9 * dt;
       const f = (moves.has('forward') ? 1 : 0) - (moves.has('back') ? 1 : 0);
       const s = (moves.has('right') ? 1 : 0) - (moves.has('left') ? 1 : 0);
-      if (f || s) {
-        const speed = (3.2 * dt) / Math.hypot(f, s);
-        const nx = pos.x + (-Math.sin(yaw) * f + Math.cos(yaw) * s) * speed;
-        const nz = pos.z + (-Math.cos(yaw) * f - Math.sin(yaw) * s) * speed;
+      const speed = f || s ? WALK / Math.hypot(f, s) : 0;
+      const ease = 1 - Math.exp(-dt * 14);
+      pace.f += (f * speed - pace.f) * ease;
+      pace.s += (s * speed - pace.s) * ease;
+      if (Math.abs(pace.f) + Math.abs(pace.s) > 0.01) {
+        const nx = pos.x + (-Math.sin(yaw) * pace.f + Math.cos(yaw) * pace.s) * dt;
+        const nz = pos.z + (-Math.cos(yaw) * pace.f - Math.sin(yaw) * pace.s) * dt;
         const cx = Math.max(-BOUNDS.x, Math.min(BOUNDS.x, nx));
         const cz = Math.max(BOUNDS.zMin, Math.min(BOUNDS.zMax, nz));
         if (!blocked(cx, pos.z)) pos.x = cx;
         if (!blocked(pos.x, cz)) pos.z = cz;
       }
-    }
-    // siçan kənara yaxınlaşdıqca baxış dönür; mərkəzdə tam sakit qalır
-    // (baxış mouse mərkəzə qayıdanda olduğu yerdə qalır)
-    let turn = 0, tilt = 0;
-    if (hover && !paused) {
-      const r = canvas.getBoundingClientRect();
-      const x = ((hover.cx - r.left) / r.width) * 2 - 1, y = 1 - ((hover.cy - r.top) / r.height) * 2;
-      turn = -steer(x, LOOK.deadX) * LOOK.turn;
-      tilt = steer(y, LOOK.deadY) * LOOK.tilt;
-    }
-    const ease = 1 - Math.exp(-dt * 7);
-    spin += (turn - spin) * ease;
-    nod += (tilt - nod) * ease;
-    if (!paused) {
-      yaw += spin * dt;
-      pitch = Math.max(-0.75, Math.min(0.5, pitch + nod * dt));
     }
     cam.position.copy(pos);
     cam.rotation.set(pitch, yaw, 0);
@@ -645,12 +674,14 @@ export function createGame(o: GameOptions): GameController {
     const near = Math.hypot(pos.x - CHECKOUT.x, pos.z - CHECKOUT.z) < 3.2;
     if (near !== atTill) { atTill = near; o.onZone(near); }
 
-    if (hover && !drag?.moved && !paused && frames % 3 === 0) {
-      const hit = cast(hover.cx, hover.cy);
+    // nişangahın (kilid yoxdursa kursorun) altındakı məhsul işıqlanır
+    const aim = locked() ? center() : hover;
+    if (aim && !drag?.moved && !paused && frames % 2 === 0) {
+      const hit = cast(aim.cx, aim.cy);
       const index = hit && hit.distance <= REACH ? (hit.object.userData.index as number) : -1;
       mark(index);
       const r = canvas.getBoundingClientRect();
-      o.onHover(index >= 0 ? items[index].id : null, hover.cx - r.left, hover.cy - r.top);
+      o.onHover(index >= 0 ? items[index].id : null, aim.cx - r.left, aim.cy - r.top);
       canvas.style.cursor = index >= 0 ? 'pointer' : 'default';
     }
 
@@ -672,13 +703,18 @@ export function createGame(o: GameOptions): GameController {
 
   const show = (index: number) => setVisible(index, true);
   return {
+    lock,
     setMove(m, on) { if (on && !paused) moves.add(m); else moves.delete(m); },
     putBack: show,
-    reset() { items.forEach((_, i) => show(i)); pos.set(-2.5, EYE, 9); yaw = 0; pitch = -0.08; moves.clear(); },
-    setPaused(p) { paused = p; if (p) { moves.clear(); drag = null; hover = null; spin = 0; nod = 0; mark(-1); o.onHover(null, 0, 0); } },
+    reset() { items.forEach((_, i) => show(i)); pos.set(-2.5, EYE, 9); yaw = 0; pitch = -0.08; pace.f = pace.s = 0; moves.clear(); },
+    setPaused(p) { paused = p; if (p) { moves.clear(); drag = null; hover = null; pace.f = pace.s = 0; mark(-1); o.onHover(null, 0, 0); if (locked()) document.exitPointerLock(); } },
     dispose() {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      document.removeEventListener('pointerlockchange', lockChange);
+      document.removeEventListener('pointerlockerror', lockError);
+      document.removeEventListener('mousemove', look);
+      if (locked()) document.exitPointerLock();
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
       window.removeEventListener('blur', clearMoves);
