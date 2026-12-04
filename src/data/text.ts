@@ -1,4 +1,6 @@
 /* Azərbaycan dili mətnləri. Başqa dil/brend üçün bu faylı kopyalayıb dəyişin. */
+import { FLYER_URL } from './brand';
+
 export const TEXT = {
   ui: {
     skip: 'Əsas məzmuna keç',
@@ -14,8 +16,10 @@ export const TEXT = {
     { href: '#virtual', label: 'Oyun' },
     { href: '#katalog', label: 'Endirimlər' },
     { href: '/kampaniyalar', label: 'Kampaniyalar' },
+    { href: FLYER_URL, label: 'Rəqəmsal jurnal' },
     { href: '#loyalliq', label: 'Ozio' },
     { href: '/xeberler', label: 'Xəbərlər' },
+    { href: '/musteri-xidmetleri', label: 'Müştəri xidmətləri' },
     { href: '#elaqe', label: 'Əlaqə' }
   ],
   news: {
@@ -30,8 +34,10 @@ export const TEXT = {
     count: (n: number) => `${n} məhsul`
   },
   hero: {
-    label: 'Yeni il kampaniyası',
-    title: 'Mega babadan sevgilərlə – Megastore Yeni il kampaniyası',
+    label: 'Kampaniya bannerləri',
+    title: 'Megastore kampaniyaları: Mega babadan sevgilərlə və Mega endirim zamanı',
+    saleAlt: 'Mega endirim zamanı: 2–15 dekabr tarixlərində 50%-dək endirimlər, məhsul bitənədək keçərlidir.',
+    slide: (n: number) => `${n}-ci karta keç`,
     alt: 'Mega babadan sevgilərlə: 2–15 dekabr tarixlərində, məhsul bitənədək keçərlidir. Endirim Ozio Plus ilə keçərlidir.',
     products: 'Məhsullara bax',
     ozio: 'Ozio'
@@ -77,12 +83,6 @@ export const TEXT = {
     days: 'gün', hours: 'saat', minutes: 'dəq', seconds: 'san',
     cta: 'Endirimli məhsullar',
     timerLabel: (d: number, h: number, m: number) => `Kampaniyanın bitməsinə ${d} gün ${h} saat ${m} dəqiqə qalıb`
-  },
-  brochure: {
-    title: 'Rəqəmsal endirim jurnalı',
-    text: 'Filialın endirim flayeri onlayn: məhsullar və endirimli qiymətlər bir səhifədə.',
-    cta: 'Jurnalı aç',
-    newTab: '(yeni pəncərədə açılır)'
   },
   campaigns: {
     title: 'Aktiv kampaniyalar',
@@ -175,6 +175,7 @@ export const TEXT = {
     clear: 'Filtri təmizlə',
     sortLabel: 'Sıralama',
     sorts: { pop: 'Populyar məhsullar', asc: 'Qiymət: ucuzdan bahaya', desc: 'Qiymət: bahadan ucuza', name: 'Əlifba sırası', disc: 'Ən böyük endirim' },
+    none: 'Bu kateqoriyada hələ məhsul yoxdur.',
     empty: 'Seçdiyiniz filtrlərə uyğun məhsul tapılmadı. Qiymət aralığını genişləndirin və ya filtri təmizləyin.',
     promoTitle: 'Endirimli məhsullar',
     prev: 'Əvvəlki məhsullar',

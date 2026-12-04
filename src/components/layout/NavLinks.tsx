@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { TEXT } from '@/data/text';
-import { navUrl } from '@/lib/nav';
+import { navTarget, navUrl } from '@/lib/nav';
 
 /** Ozio başlıqda göstərilmir (altlıqdakı keçid qalır) */
 const ITEMS = TEXT.nav.filter((n) => n.href !== '#loyalliq');
@@ -65,6 +65,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const link = (n: (typeof ITEMS)[number]) => (
     <Link
       href={navUrl(n.href)}
+      {...navTarget(n.href)}
       aria-current={pathname === n.href || pathname.startsWith(`${n.href}/`) || (pathname === '/' && active === n.href) ? 'true' : undefined}
       onClick={() => { setOpen(false); onNavigate?.(); }}
     >

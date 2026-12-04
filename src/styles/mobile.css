@@ -13,7 +13,7 @@
   .countdown { gap: 6px; }
   .countdown__cell { flex: 1; min-width: 0; padding-inline: 2px; }
 
-  .crumbs { flex-wrap: nowrap; }
+  .crumbs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .crumbs li { flex: none; white-space: nowrap; }
   .crumbs li:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
@@ -46,11 +46,6 @@
 
 @media (max-width: 640px) {
   /* oyun dəvəti: yalnız iki dairəvi şəkil qalır, siyahı kartının künclərində */
-  .quest__item:nth-child(n+3) { display: none; }
-  .quest__item:nth-child(-n+2) { width: 64px !important; height: 64px !important; z-index: 1; }
-  .quest__item:nth-child(1) { left: 0 !important; top: 0 !important; }
-  .quest__item:nth-child(2) { left: auto !important; right: 0; top: auto !important; bottom: 0; }
-  .quest__note { width: min(210px, 68%); }
 
   /* Ozio: az mətn, ortada düzülüş, tam enli mağaza düymələri */
   .ozio { padding: 28px 18px 18px; border-radius: 28px; }
@@ -63,6 +58,4 @@
   .ozio h3 { text-align: center; }
 }
 @media (max-width: 359px) {
-  .quest__item:nth-child(-n+2) { width: 44px !important; height: 44px !important; }
-  .quest__note { width: 64%; }
 }

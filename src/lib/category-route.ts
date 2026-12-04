@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { CATEGORIES, CATEGORY_BY_ID } from '@/data/categories';
 import { TEXT } from '@/data/text';
-import { findSub, isCategoryId, subsOf } from '@/lib/catalog';
+import { findSub, isCategoryId, pathsOf } from '@/lib/catalog';
 import type { CategoryId } from '@/types';
 
 export interface ResolvedCategory {
@@ -20,7 +20,7 @@ export function resolveCategory(cat: string, subSlug?: string): ResolvedCategory
 }
 
 export const categoryParams = () => ['all', ...CATEGORIES.map((c) => c.id)].map((cat) => ({ cat }));
-export const subCategoryParams = () => CATEGORIES.flatMap((c) => subsOf(c.id).map((s) => ({ cat: c.id, sub: s.slug })));
+export const subCategoryParams = () => CATEGORIES.flatMap((c) => pathsOf(c.id).map((p) => ({ cat: c.id, sub: p[p.length - 1].slug })));
 
 export function categoryMetadata(r: ResolvedCategory | null): Metadata {
   if (!r) return {};

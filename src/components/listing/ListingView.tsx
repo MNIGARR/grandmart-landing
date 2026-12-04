@@ -6,9 +6,10 @@ import { CATEGORIES, CATEGORY_BY_ID } from '@/data/categories';
 import { PRODUCTS } from '@/data/products';
 import { TEXT } from '@/data/text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { categoryHref, productsInCategory, subsOf } from '@/lib/catalog';
+import { categoryHref, pathTo, productsInCategory, subsOf, type SubCategory } from '@/lib/catalog';
 import { discountPct } from '@/lib/format';
 import type { CategoryId, Product } from '@/types';
+import { Select } from '@/components/ui/Select';
 import { PriceRange } from './PriceRange';
 import { ProductCard } from './ProductCard';
 
@@ -45,6 +46,7 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
   const base = useMemo(() => productsInCategory(cat, sub), [cat, sub]);
   const bounds = useMemo(() => {
     const prices = base.map((p) => p.price);
+    if (!prices.length) return { lo: 0, hi: 1 }; // boş kateqoriya
     const lo = Math.floor(Math.min(...prices));
     return { lo, hi: Math.max(lo + 1, Math.ceil(Math.max(...prices))) };
   }, [base]);
@@ -56,6 +58,20 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
 
   const category = cat === 'all' ? null : CATEGORY_BY_ID[cat];
   const title = initialSale ? TEXT.catalog.title : (sub ?? category?.name ?? L.all);
+
+  const trail = category && sub ? pathTo(category.id, sub) : [];
+
+  // ağacda yalnız seçilmiş yol açılır
+  const branch = (id: CategoryId, nodes: SubCategory[]) => (
+    <ul>
+      {nodes.map((s) => (
+        <li key={s.slug}>
+          <Link href={categoryHref(id, s.slug)} aria-current={sub === s.name ? 'page' : undefined}>{s.name}</Link>
+          {s.children.length > 0 && trail.some((t) => t.name === s.name) && branch(id, s.children)}
+        </li>
+      ))}
+    </ul>
+  );
 
   const items = useMemo(() => {
     let list = base.filter((p) => p.price >= range[0] - 1e-9 && p.price <= range[1] + 1e-9);
@@ -81,7 +97,9 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
             ) : (
               <li><span aria-current="page">{title}</span></li>
             )}
-            {sub && <li><span aria-current="page">{sub}</span></li>}
+            {category && trail.map((t) => (
+              <li key={t.slug}>{t.name === sub ? <span aria-current="page">{t.name}</span> : <Link href={categoryHref(category.id, t.slug)}>{t.name}</Link>}</li>
+            ))}
           </ol>
         </nav>
 
@@ -101,13 +119,7 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
                   return (
                     <li key={c.id}>
                       <Link href={categoryHref(c.id)} aria-current={active && !sub ? 'page' : undefined}>{c.name}</Link>
-                      {active && (
-                        <ul>
-                          {subsOf(c.id).map((s) => (
-                            <li key={s.slug}><Link href={categoryHref(c.id, s.slug)} aria-current={sub === s.name ? 'page' : undefined}>{s.name}</Link></li>
-                          ))}
-                        </ul>
-                      )}
+                      {active && branch(c.id, subsOf(c.id))}
                     </li>
                   );
                 })}
@@ -131,18 +143,19 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
                 <h1 tabIndex={-1}>{title}</h1>
                 <span className="ltop__count">{L.count(items.length)}</span>
               </div>
-              <label className="sort">
-                <span className="sr-only">{L.sortLabel}</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-                  {(Object.keys(L.sorts) as SortKey[]).map((k) => <option key={k} value={k}>{L.sorts[k]}</option>)}
-                </select>
-              </label>
+              <Select
+                className="sort"
+                aria-label={L.sortLabel}
+                value={sort}
+                onChange={(v) => setSort(v as SortKey)}
+                options={(Object.keys(L.sorts) as SortKey[]).map((k) => ({ value: k, label: L.sorts[k] }))}
+              />
             </div>
             <ul className="plist">
               {items.length ? items.map((p, i) => <ProductCard key={p.id} product={p} index={i} />) : (
                 <li className="plist__empty">
-                  <span>{L.empty}</span>
-                  <button className="btn btn--primary btn--sm" type="button" onClick={reset}>{L.clear}</button>
+                  <span>{base.length ? L.empty : L.none}</span>
+                  {base.length > 0 && <button className="btn btn--primary btn--sm" type="button" onClick={reset}>{L.clear}</button>}
                 </li>
               )}
             </ul>

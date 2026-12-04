@@ -1,9 +1,9 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getMascot, MASCOTS } from '@/lib/mascot';
+import { getMascot, MASCOTS, swapMascot } from '@/lib/mascot';
 import { MartiPlayer, type MartiAction } from './MartiPlayer';
 
 /** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, slayd və bölmə düymələri */
@@ -12,6 +12,18 @@ const TARGETS = '.nav__links a, .nav__more-list a, .mega-btn, .partner-btn, .her
 const TRICKS: MartiAction[] = ['talk', 'thumbs', 'flip'];
 /** Göz şüasının çəkildiyi və hədəfin "işıqlandığı" vaxt (ms) – qısa saxlanılıb */
 const BEAM_MS = 420;
+/** Əvəzlənmə animasiyasının müddəti (mascot.css ilə eyni); maskot ortasında dəyişir */
+const SWAP_MS = 1000;
+/** Kənara bu qədər yaxın maskot "yanda durur" sayılır (px) */
+const SIDE_PX = 48;
+
+/** Maskot ekranın kənarında (sürüşdürmə zolağının yanında) və ya kataloqun yan panelinin yanındadırmı */
+function atSide(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.left <= SIDE_PX || r.right >= document.documentElement.clientWidth - SIDE_PX) return true;
+  const panel = document.querySelector('.lsb')?.getBoundingClientRect();
+  return !!panel && r.left - panel.right <= SIDE_PX && panel.left - r.right <= SIDE_PX && r.top < panel.bottom && r.bottom > panel.top;
+}
 
 /** Toxunuşda göstərilən replikalar (ilk salam maskota görə ayrıca verilir) */
 const HELLO = [
@@ -46,6 +58,9 @@ export function Marti() {
   const [move, setMove] = useState<{ action: MartiAction; run: number }>({ action: 'idle', run: 0 });
   const [beam, setBeam] = useState<Beam | null>(null);
   const beamRef = useRef<SVGSVGElement>(null);
+  const [swaps, setSwaps] = useState(0);
+  const [swapping, setSwapping] = useState(false);
+  const swapTimers = useRef<number[]>([]);
   const trick = useRef(0);
   const hello = useRef(0);
   const bubbleTimer = useRef(0);
@@ -115,6 +130,8 @@ export function Marti() {
       const el = (e.target as Element | null)?.closest<HTMLElement>(TARGETS);
       const view = bodyRef.current?.querySelector('canvas');
       if (!el || !view || prefersReducedMotion()) return;
+      if (el.getAttribute('target') === '_blank') return; // yeni pəncərə gecikdirilsə, brauzer onu bloklaya bilər
+      if (document.querySelector('.intro')) return; // maskot hələ yığından çıxmayıb – işıq da yoxdur
       if (el.dataset.martiGo) { delete el.dataset.martiGo; return; }
       if (el.getAttribute('aria-expanded') === 'true') return; // açıq menyunu bağlamaq gecikməsin
       e.preventDefault();
@@ -170,6 +187,8 @@ export function Marti() {
     return () => { window.clearTimeout(hi); window.clearInterval(idle); };
   }, [say, play]);
 
+  useEffect(() => () => swapTimers.current.forEach((t) => window.clearTimeout(t)), []);
+
   if (pathname === '/oyun') return null;
 
   const react = () => {
@@ -179,16 +198,32 @@ export function Marti() {
     say(HELLO[hello.current]);
   };
 
+  /** Fırlanıb yox olur, o biri maskot kimi geri qayıdır */
+  const swap = () => {
+    if (swapping) return;
+    const arrive = () => { swapMascot(); setSwaps((n) => n + 1); play('thumbs'); };
+    const greet = () => { setSwapping(false); say(MASCOTS[getMascot()].hello, 3200); };
+    window.clearTimeout(bubbleTimer.current);
+    setBubble(null);
+    if (prefersReducedMotion()) { arrive(); greet(); return; }
+    setSwapping(true);
+    swapTimers.current = [window.setTimeout(arrive, SWAP_MS / 2), window.setTimeout(greet, SWAP_MS)];
+  };
+
   return (
     <>
-      <div ref={rootRef} className="marti">
+      <div ref={rootRef} className={swapping ? 'marti is-swapping' : 'marti'}>
         {bubble && <p className="marti__bubble" role="status">{bubble}</p>}
         <button
           type="button"
           className="marti__btn"
-          aria-label="Megastore maskotu ilə salamlaşın (sürükləyib yerini dəyişə bilərsiniz)"
+          aria-label="Megastore maskotu: kənarda toxunanda o biri maskotla əvəzlənir (sürükləyib yerini dəyişə bilərsiniz)"
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') react(); }}
-          onClick={() => { if (dragged.current) dragged.current = false; else react(); }}
+          onClick={() => {
+            if (dragged.current) dragged.current = false;
+            else if (atSide(rootRef.current!)) swap();
+            else react();
+          }}
           onPointerDown={(e) => {
             const r = rootRef.current!.getBoundingClientRect();
             dragged.current = false;
@@ -207,9 +242,14 @@ export function Marti() {
           onPointerCancel={() => { drag.current = null; }}
         >
           <span className="marti__trail" aria-hidden="true" />
+          {swapping && (
+            <span className="marti__burst" aria-hidden="true">
+              {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}
+            </span>
+          )}
           <div ref={bodyRef} className="marti__body">
             <div className="marti__bob">
-              <MartiPlayer action={move.action} run={move.run} onDone={() => play('idle')} />
+              <MartiPlayer action={move.action} run={move.run} who={swaps} onDone={() => play('idle')} />
             </div>
           </div>
         </button>

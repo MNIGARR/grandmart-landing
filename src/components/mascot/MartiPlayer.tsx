@@ -36,28 +36,33 @@ interface Props {
   action: MartiAction;
   /** eyni hərəkəti yenidən başlatmaq üçün */
   run: number;
+  /** maskot dəyişəndə artır – kadr dəsti yenidən seçilir */
+  who: number;
   onDone: () => void;
 }
 
-export function MartiPlayer({ action, run, onDone }: Props) {
+export function MartiPlayer({ action, run, who, onDone }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const sheets = useRef<Partial<Record<MartiAction, HTMLImageElement>>>({});
+  const sheets = useRef<Record<string, HTMLImageElement>>({});
   const done = useRef(onDone);
   useEffect(() => { done.current = onDone; });
 
-  // bütün dəstlər əvvəlcədən yüklənir ki, hərəkət gecikməsin
+  // hər iki maskotun dəstləri əvvəlcədən yüklənir ki, hərəkət və əvəzlənmə gecikməsin
   useEffect(() => {
-    for (const id of Object.keys(CLIPS) as MartiAction[]) {
-      if (sheets.current[id]) continue;
-      const img = new Image();
-      img.src = `${MASCOTS[getMascot()].sheets}/${id}.webp`;
-      sheets.current[id] = img;
+    for (const { sheets: folder } of [MASCOTS[getMascot()], ...Object.values(MASCOTS)]) {
+      for (const id of Object.keys(CLIPS)) {
+        const src = `${folder}/${id}.webp`;
+        if (sheets.current[src]) continue;
+        const img = new Image();
+        img.src = src;
+        sheets.current[src] = img;
+      }
     }
   }, []);
 
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
-    const img = sheets.current[action];
+    const img = sheets.current[`${MASCOTS[getMascot()].sheets}/${action}.webp`];
     if (!ctx || !img) return;
     let raf = 0, start = 0, last = -1;
     const still = prefersReducedMotion();
@@ -77,7 +82,7 @@ export function MartiPlayer({ action, run, onDone }: Props) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [action, run]);
+  }, [action, run, who]);
 
   return <canvas ref={ref} className="marti__canvas" width={CELL.w} height={CELL.h} aria-hidden="true" />;
 }

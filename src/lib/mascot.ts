@@ -30,3 +30,9 @@ export function getMascot(): MascotId {
   }
   return chosen;
 }
+
+/** Maskotu digəri ilə əvəz edir (kənarda duran maskota toxunanda) */
+export function swapMascot(): MascotId {
+  chosen = getMascot() === 'qiz' ? 'oglan' : 'qiz';
+  return chosen;
+}

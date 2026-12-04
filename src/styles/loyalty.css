@@ -51,5 +51,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .ozio__ring, .ozio__phone, .ozio__coin, .ozio__pass::after { animation: none; } }
 
-/* Ozio yuxarıdakı jurnal bloku ilə kartlararası məsafədə durur */
+/* Ozio yuxarıdakı blokla kartlararası məsafədə durur */
 #loyalliq.section { padding-top: 24px; }

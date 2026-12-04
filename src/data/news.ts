@@ -25,7 +25,7 @@ export const NEWS = [
     id: 'journal', tag: 'Yenilik', date: '12 noyabr 2026', image: '/news/journal.jpg', title: 'Endirim jurnalı artıq onlayndır', text: 'Çap flayerini gözləmədən endirimli məhsullara telefonunuzdan baxın.',
     body: [
       'Endirimli məhsullara indi telefonunuzdan baxa bilərsiniz: rəqəmsal endirim jurnalı çap flayerini əvəz edir.',
-      'Jurnalı açmaq üçün ana səhifədəki “Rəqəmsal endirim jurnalı” blokundan “Jurnalı aç” düyməsinə basın.'
+      'Jurnalı açmaq üçün saytın yuxarı menyusundakı “Rəqəmsal jurnal” tabına basın.'
     ]
   },
   {

@@ -27,23 +27,52 @@
 .quest__play:active { transform: translateY(5px); box-shadow: 0 1px 0 #b8901f; }
 .quest__play-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #1d1600; color: var(--c-yellow); font-size: 14px; padding-left: 3px; }
 
-.quest__scene { position: relative; min-height: 300px; }
-.quest__item { position: absolute; overflow: hidden; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 18px 30px -10px rgb(0 0 0 / .7); animation: quest-float 4.5s ease-in-out var(--d) infinite; }
+.quest__scene { --cart-x: 38%; position: relative; min-height: 360px; }
+/* siyahının arxasında yavaş fırlanan işıq şüaları */
+.quest__rays { position: absolute; left: 74%; top: 50%; width: 520px; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: repeating-conic-gradient(rgb(255 210 63 / .16) 0 9deg, transparent 9deg 24deg); mask-image: radial-gradient(#000 15%, transparent 68%); animation: quest-spin 40s linear infinite; pointer-events: none; }
+@keyframes quest-spin { to { rotate: 360deg; } }
+.quest__spark { position: absolute; width: 14px; height: 14px; background: var(--c-yellow); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: quest-spark 2.4s calc(var(--i) * .4s) ease-in-out infinite both; }
+@keyframes quest-spark { 0%, 100% { scale: .2; opacity: .1; } 50% { scale: 1; opacity: 1; } }
+
+/* məhsullar: yerində yellənir, öz növbəsində arabaya uçur (siyahıdakı işarə ilə eyni anda) və yenidən peyda olur */
+.quest__item { position: absolute; z-index: 2; left: var(--x); top: var(--y); width: 82px; height: 82px; translate: -50% -50%; overflow: hidden; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 18px 30px -10px rgb(0 0 0 / .7), 0 0 26px rgb(255 210 63 / .25); animation: quest-fly 6s calc(var(--i) * .8s) infinite both, quest-float 3.6s calc(var(--i) * -.9s) ease-in-out infinite; }
 .quest__item img { object-fit: cover; }
-@keyframes quest-float { 50% { transform: translateY(-14px) rotate(5deg); } }
-.quest__note {
-  position: absolute; left: 50%; top: 50%; width: min(260px, 62%); transform: translate(-50%, -50%) rotate(-3deg);
-  padding: 20px 20px 14px; border-radius: 16px; background: #fffdf4; color: #1c1a12; box-shadow: 0 30px 50px -20px rgb(0 0 0 / .8);
+@keyframes quest-float { 50% { transform: translateY(-12px) rotate(6deg); } }
+@keyframes quest-fly {
+  0%, 3% { left: var(--x); top: var(--y); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(.5, -.4, .7, 1); }
+  15% { left: var(--cart-x); top: 52%; scale: .28; opacity: 1; }
+  16%, 30% { left: var(--cart-x); top: 52%; scale: .1; opacity: 0; }
+  31% { left: var(--x); top: var(--y); scale: .1; opacity: 0; animation-timing-function: cubic-bezier(.3, 1.7, .5, 1); }
+  40%, 100% { left: var(--x); top: var(--y); scale: 1; opacity: 1; }
 }
+.quest__cart { position: absolute; left: var(--cart-x); top: 54%; width: 104px; translate: -50% -50%; color: var(--c-yellow); filter: drop-shadow(0 8px 14px rgb(0 0 0 / .6)); animation: quest-cart 6s infinite; }
+/* hər məhsul düşəndə araba "atılır" (15% + hər .8s) */
+@keyframes quest-cart { 0%, 15%, 20%, 28%, 33%, 42%, 47%, 55%, 60%, 100% { scale: 1; rotate: 0deg; } 17%, 44% { scale: 1.16; rotate: -5deg; } 30%, 57% { scale: 1.16; rotate: 5deg; } }
+
+.quest__note {
+  position: absolute; left: 75%; top: 50%; width: min(250px, 48%); translate: -50% -50%; rotate: -3deg;
+  padding: 18px 20px 12px; border-radius: 16px; background: #fffdf4; color: #1c1a12; box-shadow: 0 30px 50px -20px rgb(0 0 0 / .8), 0 0 0 5px rgb(255 210 63 / .35); animation: quest-note 5s ease-in-out infinite;
+}
+@keyframes quest-note { 50% { rotate: 2deg; translate: -50% -53%; } }
 .quest__note b { display: block; font-size: 17px; margin-bottom: 10px; }
 .quest__note ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
 .quest__note li { display: flex; align-items: center; gap: 9px; }
 /* qutular növbə ilə "işarələnir" */
 .quest__note i { position: relative; flex: none; width: 18px; height: 18px; border-radius: 6px; background: var(--c-brand); animation: quest-box 6s calc(var(--i) * .8s) infinite both; }
 .quest__note i::after { content: ""; position: absolute; left: 6px; top: 3px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; rotate: 45deg; animation: quest-tick 6s calc(var(--i) * .8s) infinite both; }
-@keyframes quest-box { 0%, 12% { background: #e5e2d3; } 18%, 88% { background: var(--c-brand); } 100% { background: #e5e2d3; } }
+@keyframes quest-box { 0%, 12% { background: #e5e2d3; scale: 1; } 16% { background: var(--c-brand); scale: 1.35; } 20%, 88% { background: var(--c-brand); scale: 1; } 100% { background: #e5e2d3; } }
 @keyframes quest-tick { 0%, 12% { opacity: 0; } 18%, 88% { opacity: 1; } 100% { opacity: 0; } }
-.quest__stars { display: block; margin-top: 12px; text-align: right; color: #f2b200; letter-spacing: 3px; }
+.quest__stars { display: flex; justify-content: flex-end; gap: 3px; margin-top: 10px; color: #f2b200; font-size: 20px; }
+/* siyahı tamamlananda ulduzlar bir-bir çıxır */
+.quest__stars span { animation: quest-star 6s calc(var(--i) * .25s) infinite both; }
+@keyframes quest-star { 0%, 56% { scale: 0; rotate: -180deg; } 64% { scale: 1.5; rotate: 0deg; } 68%, 92% { scale: 1; rotate: 0deg; } 100% { scale: 0; } }
+
+/* başlıqda işıq zolağı, düymədə dalğa, cari mərhələdə nəbz */
+.quest h2 em { background: linear-gradient(100deg, var(--c-yellow) 40%, #fff 50%, var(--c-yellow) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: quest-shine 4s ease-in-out infinite; }
+@keyframes quest-shine { 0%, 40% { background-position: 100% 0; } 80%, 100% { background-position: 0 0; } }
+.quest__play-icon { animation: quest-pulse 1.8s ease-out infinite; }
+.quest__path .is-current .quest__node { animation: quest-pulse 1.8s ease-out infinite; }
+@keyframes quest-pulse { 0% { box-shadow: 0 0 0 0 rgb(255 210 63 / .75); } 100% { box-shadow: 0 0 0 14px rgb(255 210 63 / 0); } }
 
 .quest__path { grid-column: 1 / -1; list-style: none; margin: 0; padding: 16px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; border-top: 1px solid rgb(255 255 255 / .14); }
 .quest__path li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-md); background: rgb(255 255 255 / .07); border: 1px solid transparent; }
@@ -56,17 +85,24 @@
 .quest__path .is-locked { opacity: .65; }
 @media (max-width: 899px) {
   .quest { grid-template-columns: minmax(0, 1fr); }
-  .quest__scene { min-height: 260px; }
+  .quest__scene { min-height: 320px; }
   .quest__path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
-  .quest__item { zoom: .7; }
+  .quest__scene { --cart-x: 33%; }
+  .quest__item { width: 52px; height: 52px; border-width: 3px; }
+  .quest__cart { width: 62px; }
+  .quest__note { left: 74%; width: 52%; padding: 12px 10px 8px; }
+  .quest__note b { font-size: 15px; }
+  .quest__note ul { font-size: 12px; }
+  .quest__note li { gap: 6px; }
   .quest__path { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Oyun ekranı ---------- */
 .game { position: fixed; inset: 0; z-index: 90; background: #d9ddda; color: #fff1ee; user-select: none; -webkit-user-select: none; }
-.game canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.game canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; }
+@media (pointer: coarse) { .game canvas { cursor: grab; } }
 .game__list, .game__top > *, .game__basket, .game__msg:not(:empty), .game__tip, .game__pad button { background: rgb(28 12 11 / .82); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(10px); }
 .game__list { position: absolute; top: 14px; left: 14px; width: min(300px, 62vw); padding: 14px 16px; border-radius: var(--r-md); }
 .game__list p { font-size: 12.5px; color: #c4ada9; font-weight: 600; }

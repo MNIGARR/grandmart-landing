@@ -4,11 +4,19 @@
  */
 import * as THREE from 'three';
 import { CHECKOUT, SHELF_FACES, type ShelfFace } from '@/data/game';
+import { getMascot, MASCOTS } from '@/lib/mascot';
 
 const FONT = '"Manrope", system-ui, "Segoe UI", sans-serif';
 const EYE = 1.6;
 const REACH = 3.4;
 const BOUNDS = { x: 9.5, zMin: -11.6, zMax: 10.4 };
+/** Siçanla baxış: mərkəzdəki "sakit zona" (yarım ekranın payı) – burada görüntü tərpənmir */
+const LOOK = { deadX: 0.38, deadY: 0.42, turn: 1.7, tilt: 0.9 };
+/** -1..1 mövqeyini sakit zonadan sonra 0-dan 1-ə yumşaq artan qiymətə çevirir */
+const steer = (v: number, dead: number) => {
+  const t = Math.min(1, Math.max(0, (Math.abs(v) - dead) / (0.94 - dead)));
+  return Math.sign(v) * t * t;
+};
 
 export type Move = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight';
 
@@ -366,9 +374,143 @@ export function createGame(o: GameOptions): GameController {
   // səbət dirəkləri və dekor
   for (let i = 0; i < 4; i++) box(0.55, 0.07, 0.42, mat(0x1c7c3b), -8.6, 0.12 + i * 0.09, 9.6, undefined, true);
 
+  /* ---------- bəzək: posterlər, rəf sonu stendləri, yolka, arabalar, giriş ---------- */
+  const imagePlane = (src: string, w: number, h: number) => {
+    const map = new THREE.TextureLoader().load(src, () => { R.shadowMap.needsUpdate = true; });
+    map.anisotropy = 8;
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map }));
+  };
+  const red = mat(0xd71920), gold = mat(0xffd23f, { metalness: 0.3, roughness: 0.35 }), dark = mat(0x2b2224);
+
+  // divarlar boyu marka zolaqları
+  ([[-10.88, -1, Math.PI / 2, 28], [10.88, -1, -Math.PI / 2, 28], [0, -13.88, 0, 22], [0, 11.88, Math.PI, 22]] as const).forEach(([x, z, ry, len]) => {
+    const g = add(new THREE.Group(), x, 0, z);
+    g.rotation.y = ry;
+    box(len, 0.34, 0.02, red, 0, 3.86, 0, g, false);
+    box(len, 0.07, 0.02, gold, 0, 3.64, 0, g, false);
+    box(len, 0.22, 0.02, red, 0, 0.11, 0, g, false);
+  });
+
+  // kampaniya posterləri (çərçivəli)
+  const poster = (src: string, w: number, x: number, y: number, z: number, ry: number) => {
+    const h = w * (1184 / 2200);
+    const g = add(new THREE.Group(), x, y, z);
+    g.rotation.y = ry;
+    box(w + 0.16, h + 0.16, 0.05, gold, 0, 0, 0, g, false);
+    add(imagePlane(src, w, h), 0, 0, 0.035, g);
+  };
+  poster('/banners/mega-endirim.webp', 4.4, 10.85, 2.15, 0, -Math.PI / 2);
+  poster('/banners/mega-baba.webp', 4.4, 10.85, 2.15, -7, -Math.PI / 2);
+  poster('/banners/mega-baba.webp', 4, -6.4, 1.9, 11.84, Math.PI);
+  poster('/banners/mega-endirim.webp', 4, 5, 1.9, 11.84, Math.PI);
+
+  // giriş: şüşə qapı
+  const glass = new THREE.MeshStandardMaterial({ color: 0xbfe6f5, transparent: true, opacity: 0.55, roughness: 0.08, metalness: 0.3 });
+  [-0.85, 0.85].forEach((x) => {
+    box(1.6, 2.6, 0.04, glass, x - 0.6, 1.3, 11.82, undefined, false);
+    box(0.05, 0.7, 0.06, steel, x < 0 ? -0.72 : -0.48, 1.2, 11.78, undefined, false);
+  });
+  [-2.3, -0.6, 1.1].forEach((x) => box(0.1, 2.7, 0.1, dark, x, 1.35, 11.82, undefined, false));
+  box(3.5, 0.12, 0.12, dark, -0.6, 2.72, 11.82, undefined, false);
+
+  // döşəmədə kassaya gedən oxlar
+  const arrowMap = canvasTex(128, 128, (g) => {
+    g.fillStyle = '#ffd23f';
+    g.beginPath(); g.moveTo(64, 10); g.lineTo(116, 66); g.lineTo(88, 66); g.lineTo(88, 118); g.lineTo(40, 118); g.lineTo(40, 66); g.lineTo(12, 66); g.closePath(); g.fill();
+  });
+  const arrowMat = new THREE.MeshBasicMaterial({ map: arrowMap, transparent: true, opacity: 0.8, depthWrite: false });
+  [-1, 1.2, 3.4].forEach((x) => {
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), arrowMat);
+    a.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
+    add(a, x, 0.012, 7.4);
+  });
+
+  // rəf sonu stendləri: endirim qutuları və lövhə
+  const boxColors = [0xd71920, 0xffd23f, 0x1c7c3b, 0x0e7490].map((c) => mat(c, { roughness: 0.4 }));
+  [-5, 0, 5].forEach((x, n) => {
+    box(1.5, 0.16, 0.55, wood, x, 0.08, 4.36);
+    [4, 3, 2].forEach((count, row) => {
+      for (let i = 0; i < count; i++) {
+        const px = x + (i - (count - 1) / 2) * 0.34;
+        box(0.3, 0.3, 0.3, boxColors[(n + row + i) % boxColors.length], px, 0.31 + row * 0.31, 4.36);
+        box(0.18, 0.1, 0.005, white, px, 0.31 + row * 0.31, 4.513, undefined, false);
+      }
+    });
+    add(textPlane(['ENDİRİM −50%', 'HƏFTƏNİN TƏKLİFİ', 'YENİ İL SOVQATI'][n], 1.5, 0.36, '#d71920', '#ffe27a'), x, 1.62, 4.1);
+  });
+
+  // Yeni il yolkası və hədiyyələr
+  const tree = add(new THREE.Group(), -8.2, 0, 5.8);
+  box(0.24, 0.5, 0.24, mat(0x6b4423), 0, 0.25, 0, tree);
+  const needles = mat(0x17653a, { roughness: 0.85 });
+  const bulbs = [0xff4040, 0xffd23f, 0x4fc3ff, 0xffffff].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+  const bulb = new THREE.SphereGeometry(0.055, 10, 8);
+  ([[0.95, 1.1, 0.95], [0.74, 0.95, 1.55], [0.52, 0.85, 2.15]] as const).forEach(([r, h, y], level) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 24), needles);
+    cone.castShadow = true;
+    add(cone, 0, y, 0, tree);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + level;
+      const at = 0.2 + (i % 3) * 0.2;
+      add(new THREE.Mesh(bulb, bulbs[(i + level) % bulbs.length]), Math.cos(a) * r * (1 - at) * 1.04, y - h / 2 + at * h, Math.sin(a) * r * (1 - at) * 1.04, tree);
+    }
+  });
+  add(new THREE.Mesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshBasicMaterial({ color: 0xffd23f })), 0, 2.72, 0, tree);
+  ([[0.75, 0.55, 0.36], [-0.7, 0.6, 0.3], [0.1, 0.9, 0.26]] as const).forEach(([x, z, size], i) => {
+    box(size, size, size, boxColors[i], x, size / 2, z, tree);
+    box(size * 1.02, size * 1.02, size * 0.16, white, x, size / 2, z, tree);
+  });
+
+  // alış-veriş arabaları
+  const wire = mat(0xb9c0c4, { metalness: 0.8, roughness: 0.28 });
+  [7.2, 8].forEach((z) => {
+    const cart = add(new THREE.Group(), -8.7, 0, z);
+    box(0.8, 0.03, 0.5, wire, 0, 0.55, 0, cart);
+    [-0.25, 0.25].forEach((side) => [0.68, 0.8, 0.92].forEach((y) => box(0.8, 0.025, 0.02, wire, 0, y, side, cart)));
+    [-0.4, 0.4].forEach((end) => {
+      [0.68, 0.8, 0.92].forEach((y) => box(0.02, 0.025, 0.5, wire, end, y, 0, cart));
+      [-0.25, 0.25].forEach((side) => {
+        box(0.025, 0.8, 0.025, wire, end, 0.52, side, cart);
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 14), dark);
+        wheel.rotation.x = Math.PI / 2;
+        add(wheel, end, 0.07, side, cart);
+      });
+    });
+    box(0.05, 0.05, 0.56, red, 0.48, 0.98, 0, cart);
+  });
+
+  // girişdə qarşılayan maskot (saytdakı ilə eyni): hərəkət dəstinin ilk kadrı, 320x360
+  const sheet = new Image();
+  const standeeMap = canvasTex(320, 360, () => {});
+  sheet.onload = () => {
+    (standeeMap.image as HTMLCanvasElement).getContext('2d')?.drawImage(sheet, 0, 0, 320, 360, 0, 0, 320, 360);
+    standeeMap.needsUpdate = true;
+  };
+  sheet.src = `${MASCOTS[getMascot()].sheets}/idle.webp`;
+  add(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.69), new THREE.MeshBasicMaterial({ map: standeeMap, alphaTest: 0.4, transparent: true, side: THREE.DoubleSide })), 2.6, 0.95, 5.9);
+  box(0.8, 0.12, 0.4, red, 2.6, 0.06, 5.9);
+
+  /* ---------- baxılan məhsulun çərçivəsi ---------- */
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  const glow = new THREE.LineSegments(new THREE.EdgesGeometry(unit), new THREE.LineBasicMaterial({ color: 0xffd23f }));
+  glow.add(new THREE.Mesh(unit, new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.22, depthWrite: false })));
+  glow.visible = false;
+  S.add(glow);
+  const mark = (index: number) => {
+    const hit = index >= 0 ? items[index].hit : null;
+    glow.visible = !!hit;
+    if (!hit) return;
+    hit.matrixWorld.decompose(glow.position, glow.quaternion, glow.scale);
+    const p = (hit.geometry as THREE.BoxGeometry).parameters;
+    glow.scale.set(p.width, p.height, p.depth);
+  };
+
   /* ---------- hərəkət ---------- */
   const solids = [
-    ...[-5, 0, 5].map((x) => ({ x0: x - 0.92, x1: x + 0.92, z0: -8.05, z1: 4.05 })),
+    ...[-5, 0, 5].map((x) => ({ x0: x - 0.92, x1: x + 0.92, z0: -8.05, z1: 4.65 })),
+    { x0: -9.2, x1: -7.2, z0: 4.8, z1: 6.8 }, // yolka
+    { x0: -9.2, x1: -8.2, z0: 6.8, z1: 8.4 }, // arabalar
+    { x0: 2.2, x1: 3, z0: 5.65, z1: 6.15 }, // maskot lövhəsi
     { x0: CHECKOUT.x - 1.4, x1: CHECKOUT.x + 1.4, z0: CHECKOUT.z - 0.55, z1: CHECKOUT.z + 0.55 }
   ];
   const blocked = (x: number, z: number) => solids.some((b) => x > b.x0 - 0.28 && x < b.x1 + 0.28 && z > b.z0 - 0.28 && z < b.z1 + 0.28);
@@ -390,6 +532,8 @@ export function createGame(o: GameOptions): GameController {
   const mouse = new THREE.Vector2();
   let drag: { x: number; y: number; moved: boolean; id: number } | null = null;
   let hover: { cx: number; cy: number } | null = null;
+  /** siçanla dönmənin cari sürəti (yumşaq artıb-azalır) */
+  let spin = 0, nod = 0;
   const cast = (clientX: number, clientY: number) => {
     const r = canvas.getBoundingClientRect();
     mouse.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
@@ -401,12 +545,13 @@ export function createGame(o: GameOptions): GameController {
 
   const down = (e: PointerEvent) => {
     if (paused) return;
+    if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
     canvas.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
     hover = e.pointerType === 'mouse' ? { cx: e.clientX, cy: e.clientY } : null;
-    if (!drag || e.pointerId !== drag.id) return;
+    if (e.pointerType === 'mouse' || !drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 7) return;
     drag.moved = true;
@@ -431,7 +576,7 @@ export function createGame(o: GameOptions): GameController {
     flying.push({ obj: clone, from: clone.position.clone(), t: 0 });
     o.onPick(item.id, index);
   };
-  const leave = () => { hover = null; o.onHover(null, 0, 0); };
+  const leave = () => { hover = null; mark(-1); o.onHover(null, 0, 0); };
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
   canvas.addEventListener('pointerup', up);
@@ -472,6 +617,22 @@ export function createGame(o: GameOptions): GameController {
         if (!blocked(pos.x, cz)) pos.z = cz;
       }
     }
+    // siçan kənara yaxınlaşdıqca baxış dönür; mərkəzdə tam sakit qalır
+    // (baxış mouse mərkəzə qayıdanda olduğu yerdə qalır)
+    let turn = 0, tilt = 0;
+    if (hover && !paused) {
+      const r = canvas.getBoundingClientRect();
+      const x = ((hover.cx - r.left) / r.width) * 2 - 1, y = 1 - ((hover.cy - r.top) / r.height) * 2;
+      turn = -steer(x, LOOK.deadX) * LOOK.turn;
+      tilt = steer(y, LOOK.deadY) * LOOK.tilt;
+    }
+    const ease = 1 - Math.exp(-dt * 7);
+    spin += (turn - spin) * ease;
+    nod += (tilt - nod) * ease;
+    if (!paused) {
+      yaw += spin * dt;
+      pitch = Math.max(-0.75, Math.min(0.5, pitch + nod * dt));
+    }
     cam.position.copy(pos);
     cam.rotation.set(pitch, yaw, 0);
     cam.updateMatrixWorld(true);
@@ -482,9 +643,10 @@ export function createGame(o: GameOptions): GameController {
     if (hover && !drag?.moved && !paused && frames % 3 === 0) {
       const hit = cast(hover.cx, hover.cy);
       const index = hit && hit.distance <= REACH ? (hit.object.userData.index as number) : -1;
+      mark(index);
       const r = canvas.getBoundingClientRect();
       o.onHover(index >= 0 ? items[index].id : null, hover.cx - r.left, hover.cy - r.top);
-      canvas.style.cursor = index >= 0 ? 'pointer' : 'grab';
+      canvas.style.cursor = index >= 0 ? 'pointer' : 'default';
     }
 
     for (let i = flying.length - 1; i >= 0; i--) {
@@ -508,7 +670,7 @@ export function createGame(o: GameOptions): GameController {
     setMove(m, on) { if (on && !paused) moves.add(m); else moves.delete(m); },
     putBack: show,
     reset() { items.forEach((_, i) => show(i)); pos.set(-2.5, EYE, 9); yaw = 0; pitch = -0.08; moves.clear(); },
-    setPaused(p) { paused = p; if (p) { moves.clear(); drag = null; o.onHover(null, 0, 0); } },
+    setPaused(p) { paused = p; if (p) { moves.clear(); drag = null; hover = null; spin = 0; nod = 0; mark(-1); o.onHover(null, 0, 0); } },
     dispose() {
       cancelAnimationFrame(raf);
       ro.disconnect();

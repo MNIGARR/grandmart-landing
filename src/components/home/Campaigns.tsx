@@ -13,7 +13,6 @@ import { useCartActions } from '@/hooks/useCartActions';
 import { useClientValue } from '@/hooks/useClientValue';
 import { useUI } from '@/components/providers/UIProvider';
 import { money } from '@/lib/format';
-import { Brochure } from './Brochure';
 import { WeeklyDeals } from './WeeklyDeals';
 
 /** Kampaniyanın müddəti (həftəlik olanlar brauzerdə hesablanır) */
@@ -140,13 +139,12 @@ export function CampaignList({ limit }: { limit?: number }) {
   );
 }
 
-/** Ana səhifə bölməsi: üç kampaniya, həftənin təklifləri və jurnal */
+/** Ana səhifə bölməsi: üç kampaniya və həftənin təklifləri */
 export function Campaigns() {
   return (
     <Section id="kampaniyalar" titleId="dealsTitle" eyebrow={TEXT.deals.eyebrow} title={TEXT.deals.title} lead={TEXT.deals.lead}>
       <CampaignList limit={3} />
       <WeeklyDeals />
-      <Brochure />
     </Section>
   );
 }

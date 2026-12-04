@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Icon } from '@/components/ui/Icon';
 import { Reveal } from '@/components/ui/Reveal';
+import { Select } from '@/components/ui/Select';
 import { TEXT } from '@/data/text';
 
 const B = TEXT.b2b;
@@ -108,10 +109,7 @@ export function B2B() {
                 </div>
                 <div className="field">
                   <label htmlFor="b2b-type">{B.type}</label>
-                  <select {...aria('type')} ref={(el) => { refs.current.type = el; }} name="type" required value={values.type} onChange={(e) => change('type', e.target.value)}>
-                    <option value="">{B.typePh}</option>
-                    {B.types.map((t) => <option key={t}>{t}</option>)}
-                  </select>
+                  <Select {...aria('type')} ref={(el) => { refs.current.type = el; }} placeholder={B.typePh} value={values.type} onChange={(v) => change('type', v)} options={B.types.map((t) => ({ value: t, label: t }))} />
                   {error('type')}
                 </div>
                 <div className="field">

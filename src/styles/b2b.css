@@ -12,13 +12,13 @@
 .field { display: grid; gap: 6px; min-width: 0; }
 .field label { font-weight: 700; font-size: 14.5px; }
 .field label small { color: var(--c-muted); font-weight: 600; }
-.field input, .field select, .field textarea {
+.field input, .field textarea {
   width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 14px;
   border: 1.5px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text);
   transition: border-color .2s, box-shadow .2s, background-color .2s;
 }
 .field textarea { min-height: 110px; resize: vertical; }
-.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--c-primary); background: var(--c-surface); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 18%, transparent); }
+.field input:focus, .field textarea:focus { outline: none; border-color: var(--c-primary); background: var(--c-surface); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 18%, transparent); }
 .field [aria-invalid="true"] { border-color: var(--c-red); }
 .field__error { color: var(--c-red); font-size: 13.5px; font-weight: 600; min-height: 0; }
 .success { text-align: center; padding: 20px 6px; }

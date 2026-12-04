@@ -184,7 +184,7 @@ export function Game() {
                 <h2 id="gameCardTitle">{data.title}</h2>
                 <p>{data.story}</p>
                 <ul className="game__need">{need.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul>
-                <p className="game__how"><b>Gəzmək:</b> W A S D və ya ekran düymələri · <b>Dönmək:</b> siçanla/barmaqla çəkin (← →) · <b>Götürmək:</b> məhsula klikləyin · Sonda kassaya gedin.</p>
+                <p className="game__how"><b>Gəzmək:</b> W A S D və ya ekran düymələri · <b>Baxmaq:</b> siçanı ekranın kənarına yaxınlaşdırın (telefonda barmaqla çəkin), ← → · <b>Götürmək:</b> məhsula klikləyin · Sonda kassaya gedin.</p>
                 <button className="btn btn--primary" type="button" onClick={() => setPhase('play')}>Başla</button>
                 {level > 0 && <button className="btn btn--ghost" type="button" onClick={() => start(0)}>Birinci mərhələdən</button>}
               </>

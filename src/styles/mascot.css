@@ -41,3 +41,23 @@
 .marti__btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .marti__btn:active { cursor: grabbing; }
 .marti.is-left .marti__bubble { right: auto; left: calc(100% - 8px); border-radius: 16px 16px 16px 4px; }
+
+/* əvəzlənmə: maskot fırlana-fırlana yuxarı sıxılır, işıq partlayışından o biri çıxır */
+.marti.is-swapping .marti__canvas { animation: marti-swap 1s cubic-bezier(.45, 0, .25, 1); }
+@keyframes marti-swap {
+  0% { transform: none; filter: none; }
+  15% { transform: translateY(8px) scale(1.12, .86); }
+  45%, 55% { transform: translateY(-34px) rotateY(540deg) scale(.12); filter: brightness(4) saturate(0); }
+  80% { transform: translateY(-8px) rotateY(1080deg) scale(1.14); filter: brightness(1.3); }
+  90% { transform: translateY(4px) rotateY(1080deg) scale(1.04, .94); }
+  100% { transform: rotateY(1080deg); filter: none; }
+}
+.marti__burst { position: absolute; left: 50%; top: 42%; width: 0; height: 0; z-index: 2; pointer-events: none; }
+/* genişlənən halqa */
+.marti__burst::before { content: ""; position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; border: 6px solid var(--c-yellow); box-shadow: 0 0 30px var(--c-yellow), inset 0 0 30px #fff; opacity: 0; animation: marti-shock .55s .42s ease-out; }
+@keyframes marti-shock { 0% { opacity: 1; scale: .1; } 100% { opacity: 0; scale: 1.9; } }
+/* ətrafa səpələnən ulduzlar (sarı və qırmızı) */
+.marti__burst i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; background: var(--c-yellow); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; rotate: calc(var(--i) * 30deg); animation: marti-star .6s .4s ease-out; }
+.marti__burst i:nth-child(even) { background: #ff3b3b; }
+@keyframes marti-star { 0% { opacity: 1; translate: 0 0; scale: .4; } 70% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: .2; transform: translateY(-110px); } }
+

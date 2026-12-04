@@ -1,0 +1,18 @@
+/* Vahid açılan siyahı (components/ui/Select) */
+.sel { position: relative; min-width: 0; }
+.sel.is-open { z-index: 48; } /* maskotdan (45) yuxarı, başlıqdan (50) aşağı */
+.sel__btn { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 42px; padding: 0 14px 0 16px; border: 1.5px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); font-weight: 600; text-align: left; transition: border-color .2s, box-shadow .2s; }
+.sel__btn:hover, .sel.is-open .sel__btn { border-color: var(--c-primary); }
+.sel__btn:focus-visible { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 20%, transparent); border-radius: var(--r-md); }
+.sel__btn[aria-invalid="true"] { border-color: var(--c-red); }
+.sel__btn svg { flex: none; width: 18px; height: 18px; transition: rotate .2s var(--ease-out); }
+.sel.is-open .sel__btn svg { rotate: 180deg; }
+.sel__placeholder { color: var(--c-muted); font-weight: 500; }
+.sel__list { position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: calc(100vw - 32px); max-height: min(320px, 60dvh); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); box-shadow: var(--shadow-2); }
+.sel__list li { padding: 9px 12px; border-radius: var(--r-sm); font-weight: 500; cursor: pointer; }
+.sel__list li.is-active { background: var(--c-primary-soft); color: var(--c-primary); }
+.sel__list li[aria-selected="true"] { color: var(--c-primary); font-weight: 700; }
+/* sıralama səhifənin sağında durur – siyahı sağ kənara söykənir */
+.sort .sel__list { left: auto; right: 0; }
+@media (max-width: 640px) { .sort .sel__list { left: 0; right: auto; } }
+.field .sel__btn { min-height: 46px; background: var(--c-surface-2); font-weight: 500; }

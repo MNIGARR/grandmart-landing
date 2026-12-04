@@ -1,0 +1,65 @@
+/* Müştəri xidmətləri səhifəsi */
+.svc__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.svc__card { position: relative; overflow: hidden; border-radius: var(--r-lg); padding: clamp(22px, 3.4vw, 44px); min-height: 260px; }
+.svc__card h2 { font-size: clamp(26px, 3.2vw, 40px); }
+.svc__card--contact { background: var(--c-primary-soft); border: 1px solid var(--c-border); }
+.svc__card--contact dl { margin: 18px 0 0; }
+.svc__card--contact dt { color: var(--c-muted); font-size: 14px; margin-top: 16px; }
+.svc__card--contact dd { margin: 4px 0 0; font-size: 19px; font-weight: 600; }
+.svc__card--rent { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; color: #fff; background: linear-gradient(135deg, var(--c-brand), var(--c-brand-dark)); }
+.svc__card--rent h2 { max-width: 12em; }
+.svc__card--rent p { max-width: 30ch; }
+.svc__card--rent .btn { margin-top: auto; }
+.svc__card--rent svg { position: absolute; right: -6px; bottom: 0; width: min(46%, 250px); }
+.svc__center { margin-top: var(--section-y); }
+.svc__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: 8px; }
+.svc__head h1 { font-size: clamp(28px, 3.6vw, 44px); }
+.svc__head p { margin-top: 8px; font-size: 18px; color: var(--c-muted); }
+.svc__tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.svc__tabs .chip[aria-pressed="true"] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-primary-ink); }
+.svc__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.svc__form textarea { min-height: 180px; }
+.svc__files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.svc__files legend { padding: 0; margin-bottom: 12px; font-weight: 700; }
+.svc__file { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 140px; padding: 18px; text-align: center; border: 1.5px dashed var(--c-border); border-radius: var(--r-md); background: var(--c-surface); cursor: pointer; transition: border-color .2s; }
+.svc__file:hover, .svc__file:focus-within { border-color: var(--c-primary); }
+.svc__file svg { width: 26px; height: 26px; color: var(--c-primary); }
+.svc__file small { color: var(--c-muted); overflow-wrap: anywhere; }
+.svc__submit { width: 100%; min-height: 52px; }
+/* sual-cavab */
+.faq { display: grid; gap: 12px; margin-top: 22px; animation: svc-in .4s var(--ease-out); }
+.faq__item { border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); transition: border-color .3s, box-shadow .3s; }
+.faq__item.is-open { border-color: color-mix(in srgb, var(--c-primary) 45%, var(--c-border)); box-shadow: var(--shadow-1); }
+.faq h3 { font-size: 17px; letter-spacing: -.01em; }
+.faq button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 62px; padding: 14px 20px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.faq button:hover span { color: var(--c-primary); }
+.faq i { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c-primary-soft); color: var(--c-primary); transition: rotate .35s var(--ease-out), background-color .3s, color .3s; }
+.faq i::before, .faq i::after { content: ''; position: absolute; left: 11px; top: 16px; width: 12px; height: 2px; border-radius: 2px; background: currentColor; transition: rotate .35s var(--ease-out); }
+.faq i::after { rotate: 90deg; }
+.faq__item.is-open i { rotate: 180deg; background: var(--c-primary); color: var(--c-primary-ink); }
+.faq__item.is-open i::after { rotate: 0deg; }
+/* 0fr → 1fr: hündürlük bilinmədən yumşaq açılıb bağlanır */
+.faq__panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .4s var(--ease-out), opacity .3s; }
+.faq__panel > div { overflow: hidden; min-height: 0; }
+.faq__panel p { padding: 0 20px 18px; max-width: 80ch; color: var(--c-muted); line-height: 1.65; }
+.faq__item.is-open .faq__panel { grid-template-rows: 1fr; opacity: 1; }
+/* istehlakçı hüquqları */
+.rights { margin-top: 18px; animation: svc-in .4s var(--ease-out); }
+.rights__intro { max-width: 70ch; color: var(--c-muted); }
+.rights__grid { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rights__grid li { display: flex; gap: 16px; padding: 22px; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); }
+.rights__grid li > span { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); background: var(--c-primary-soft); color: var(--c-primary); font-weight: 800; }
+.rights__grid h3 { font-size: 17px; }
+.rights__grid p { margin-top: 6px; color: var(--c-muted); line-height: 1.6; }
+.rights__help { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; padding: 22px; border-radius: var(--r-lg); background: var(--c-primary-soft); }
+.rights__help > div { flex: 1 1 260px; }
+.rights__help h3 { font-size: 19px; }
+.rights__help p { color: var(--c-muted); }
+@keyframes svc-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 900px) { .svc__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .svc__cards, .svc__files, .rights__grid { grid-template-columns: minmax(0, 1fr); }
+  .svc__card--rent { min-height: 320px; }
+  .svc__card--rent svg { width: 190px; }
+}
+@media (max-width: 520px) { .svc__row { grid-template-columns: minmax(0, 1fr); } }
