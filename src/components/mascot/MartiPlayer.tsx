@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
+import { getMascot, MASCOTS } from '@/lib/mascot';
 
 /**
  * Marti-nin hərəkətləri: referans videodan fonu ayrılmış kadr dəstləri (public/brand/marti/*.webp),
@@ -20,9 +21,6 @@ const CLIPS: Record<MartiAction, { frames: number; loop?: number }> = {
   talk: { frames: 15 },
   thumbs: { frames: 15 }
 };
-
-/** Xana daxilində gözlərin yeri (0..1) – klik şüası buradan çıxır */
-export const MARTI_EYES: [number, number][] = [[0.37, 0.17], [0.445, 0.17]];
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
 function frameAt(action: MartiAction, n: number): number | null {
@@ -52,7 +50,7 @@ export function MartiPlayer({ action, run, onDone }: Props) {
     for (const id of Object.keys(CLIPS) as MartiAction[]) {
       if (sheets.current[id]) continue;
       const img = new Image();
-      img.src = `/brand/marti/${id}.webp`;
+      img.src = `${MASCOTS[getMascot()].sheets}/${id}.webp`;
       sheets.current[id] = img;
     }
   }, []);

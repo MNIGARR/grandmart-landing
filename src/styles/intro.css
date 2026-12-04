@@ -4,9 +4,8 @@
 .intro video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .intro__stage { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1s ease .3s; }
 .intro__hero { display: none; position: fixed; left: 0; top: 0; height: auto; pointer-events: none; filter: drop-shadow(0 18px 14px rgb(0 0 0 / .28)); }
-.intro__skip { position: absolute; left: 16px; top: 16px; padding: 8px 20px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .intro.is-lifting { pointer-events: none; }
-.intro.is-lifting::before, .intro.is-lifting .intro__stage, .intro.is-lifting .intro__skip { opacity: 0; }
+.intro.is-lifting::before, .intro.is-lifting .intro__stage { opacity: 0; }
 /* giriş bitənədək maskot gizlidir */
 body:has(.intro) .marti { visibility: hidden; }
 /* JS olmadan və ya hərəkət azaldılanda giriş göstərilmir */
@@ -17,4 +16,11 @@ html:not(.js) .intro { display: none; }
 .intro::after { content: ''; position: absolute; left: 0; right: 0; bottom: -40px; height: 110px; background: radial-gradient(50% 50% at 50% 50%, rgb(0 0 0 / .38), transparent 100%); transition: opacity 1s ease .3s; pointer-events: none; }
 .intro.is-lifting::after { opacity: 0; }
 .intro__stage { z-index: 1; }
-.intro__skip { z-index: 2; }
+
+/* gözləmə: "Aşağı sürüşdürün" */
+.intro { touch-action: none; }
+.intro__hint { position: absolute; z-index: 2; left: 18%; top: 18px; translate: -50% 0; display: grid; justify-items: center; gap: 4px; padding: 8px 18px; border: 0; background: none; color: var(--c-text); font: inherit; font-size: 17px; font-weight: 800; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.intro__hint svg { width: 30px; height: 30px; color: var(--c-primary); animation: intro-nudge 1.2s ease-in-out infinite; }
+.intro.is-waiting .intro__hint { opacity: 1; visibility: visible; transition-delay: .35s; }
+@keyframes intro-nudge { 50% { translate: 0 8px; } }
+@media (max-width: 640px) { .intro__hint { left: 50%; top: 24px; font-size: 16px; } }

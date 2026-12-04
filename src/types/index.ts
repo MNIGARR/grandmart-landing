@@ -24,12 +24,3 @@ export interface Product {
 /** Hero, kampaniya və 3D mağaza düymələrinin ediləcək işi */
 export type ActionId = 'virtual' | 'catalog' | 'sale' | 'deals' | 'loyalty' | 'b2b' | 'cart' | `cat:${string}`;
 
-export interface Slide {
-  tag: string;
-  title: string;
-  text: string;
-  photos: [string, string, string];
-  cta: { label: string; action: ActionId };
-  cta2: { label: string; action: ActionId };
-  gradient: string;
-}

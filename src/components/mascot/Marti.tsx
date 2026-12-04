@@ -3,17 +3,18 @@
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { MARTI_EYES, MartiPlayer, type MartiAction } from './MartiPlayer';
+import { getMascot, MASCOTS } from '@/lib/mascot';
+import { MartiPlayer, type MartiAction } from './MartiPlayer';
 
-/** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, hero və bölmə düymələri */
-const TARGETS = '.nav__links a, .mega-btn, .partner-btn, .quick__btn, .slide__actions button, .shelf-more a, .quest__play, .deals .btn--dark';
+/** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, slayd və bölmə düymələri */
+const TARGETS = '.nav__links a, .mega-btn, .partner-btn, .hero__cta, .shelf-more a, .quest__play, .deals .btn--dark';
 /** Toxunuşda növbə ilə göstərilən hərəkətlər */
 const TRICKS: MartiAction[] = ['talk', 'thumbs', 'flip'];
 /** Göz şüasının çəkildiyi və hədəfin "işıqlandığı" vaxt (ms) – qısa saxlanılıb */
 const BEAM_MS = 420;
 
+/** Toxunuşda göstərilən replikalar (ilk salam maskota görə ayrıca verilir) */
 const HELLO = [
-  'Salam! Mən Martiyəm – sizin alış-veriş qoruyucunuz.',
   'Endirimləri qaçırmayın – mən gözləyirəm!',
   'Oyunu oynamısınız? Siyahını mənim kimi sürətli yığın!',
   'Megastore-da kartınız Ozio-dur!',
@@ -36,6 +37,10 @@ export function Marti() {
   const trick = useRef(0);
   const hello = useRef(0);
   const bubbleTimer = useRef(0);
+  /** istifadəçinin sürükləyib qoyduğu yer (ekran px); null – adi uçuş yolu */
+  const spot = useRef<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ id: number; sx: number; sy: number; x: number; y: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
 
   const say = useCallback((text: string, ms = 2600) => {
     setBubble(text);
@@ -62,7 +67,14 @@ export function Marti() {
       const d = window.scrollY - lastScroll;
       lastScroll = window.scrollY;
       velocity += (Math.max(-60, Math.min(60, d)) - velocity) * 0.15;
-      root.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      const at = spot.current;
+      if (at) {
+        const x = Math.max(0, Math.min(at.x, doc.clientWidth - root.offsetWidth));
+        const top = Math.max(0, Math.min(at.y, innerHeight - root.offsetHeight));
+        y = top;
+        root.style.transform = `translate3d(${(x - root.offsetLeft).toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
+      } else root.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      root.classList.toggle('is-left', root.getBoundingClientRect().left + root.offsetWidth / 2 < doc.clientWidth / 2);
       if (!reduced) body.style.transform = `rotate(${(velocity * 0.35).toFixed(2)}deg) scaleY(${(1 + Math.abs(velocity) * 0.0025).toFixed(3)})`;
       // sürüşəndə havaya qalxıb uçur, dayananda bir az sonra yerə "qonur"
       const moving = Math.abs(velocity) > 5 && !reduced;
@@ -88,7 +100,7 @@ export function Marti() {
       const t = el.getBoundingClientRect();
       const tx = t.left + t.width / 2, ty = t.top + t.height / 2;
       const v = view.getBoundingClientRect();
-      setBeam({ x: tx, y: ty, eyes: MARTI_EYES.map(([x, y]) => [v.left + x * v.width, v.top + y * v.height]) });
+      setBeam({ x: tx, y: ty, eyes: MASCOTS[getMascot()].eyes.map(([x, y]) => [v.left + x * v.width, v.top + y * v.height]) });
       play('talk');
       say(`${(el.textContent || '').trim() || 'Gedirik'}!`, 1400);
       window.setTimeout(() => {
@@ -107,7 +119,7 @@ export function Marti() {
     const greet = () => {
       if (document.querySelector('.intro')) { hi = window.setTimeout(greet, 500); return; }
       play('talk');
-      say(HELLO[0], 3800);
+      say(MASCOTS[getMascot()].hello, 3800);
     };
     hi = window.setTimeout(greet, 2600);
     const idle = window.setInterval(() => {
@@ -133,9 +145,25 @@ export function Marti() {
         <button
           type="button"
           className="marti__btn"
-          aria-label="Marti – Megastore maskotu ilə salamlaşın"
+          aria-label="Megastore maskotu ilə salamlaşın (sürükləyib yerini dəyişə bilərsiniz)"
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') react(); }}
-          onClick={react}
+          onClick={() => { if (dragged.current) dragged.current = false; else react(); }}
+          onPointerDown={(e) => {
+            const r = rootRef.current!.getBoundingClientRect();
+            dragged.current = false;
+            e.currentTarget.setPointerCapture(e.pointerId); // sürətli hərəkətdə də hadisələr itməsin
+            drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: r.left, y: r.top, moved: false };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d || d.id !== e.pointerId) return;
+            const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+            if (!d.moved && Math.hypot(dx, dy) < 8) return;
+            if (!d.moved) { d.moved = true; dragged.current = true; }
+            spot.current = { x: d.x + dx, y: d.y + dy };
+          }}
+          onPointerUp={() => { drag.current = null; }}
+          onPointerCancel={() => { drag.current = null; }}
         >
           <span className="marti__trail" aria-hidden="true" />
           <div ref={bodyRef} className="marti__body">

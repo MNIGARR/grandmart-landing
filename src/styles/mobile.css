@@ -1,7 +1,9 @@
 /* Telefon ölçüləri üçün düzəlişlər (komponent stillərindən sonra yüklənir) */
 @media (max-width: 640px) {
   /* Marti kiçik olur ki, yazıların üstünü örtməsin */
-  .marti { width: 70px; right: -10px; }
+  .marti { width: 64px; right: -6px; }
+  /* sağda maskot üçün zolaq saxlanılır ki, düymələrin üstünə düşməsin */
+  body:has(.marti) main .container { padding-right: max(var(--safe-r), 52px); }
   .marti__bubble { max-width: 180px; font-size: 12px; }
 
   .partner__head h1 { font-size: clamp(23px, 7.4vw, 34px); }

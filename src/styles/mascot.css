@@ -36,3 +36,8 @@
   .marti__bob { animation: none; }
   .marti__trail { display: none; }
 }
+
+/* sürükləmə */
+.marti__btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.marti__btn:active { cursor: grabbing; }
+.marti.is-left .marti__bubble { right: auto; left: calc(100% - 8px); border-radius: 16px 16px 16px 4px; }

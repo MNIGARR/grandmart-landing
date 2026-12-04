@@ -39,18 +39,11 @@ export const TEXT = {
     count: (n: number) => `${n} nəticə tapıldı`
   },
   hero: {
-    label: 'Mövsümi kampaniyalar',
-    quickLabel: 'Sürətli keçidlər',
-    pause: 'Avtomatik keçidi dayandır', play: 'Avtomatik keçidi başlat',
-    dot: (i: number, t: string) => `${i}-ci slayd: ${t}`,
-    slideOf: (i: number, n: number) => `${i} / ${n}`,
-    quick: [
-      { label: 'Alış-veriş oyunu', action: 'virtual' },
-      { label: 'Endirimlər', action: 'sale' },
-      { label: 'Kampaniyalar', action: 'deals' },
-      { label: 'Ozio', action: 'loyalty' },
-      { label: 'Korporativ sifariş', action: 'b2b' }
-    ]
+    label: 'Yeni il kampaniyası',
+    title: 'Mega babadan sevgilərlə – Megastore Yeni il kampaniyası',
+    alt: 'Mega babadan sevgilərlə: 2–15 dekabr tarixlərində, məhsul bitənədək keçərlidir. Endirim Ozio Plus ilə keçərlidir.',
+    products: 'Məhsullara bax',
+    ozio: 'Ozio'
   },
   catalog: {
     eyebrow: 'Bu həftə',

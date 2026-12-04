@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
+import { getMascot } from '@/lib/mascot';
+import { drawGirl, GIRL_CANVAS, GIRL_LIFT_MS, GIRL_SHEET, boyHole, girlTime } from './girlIntro';
 
 /**
  * Sayt açılanda giriş animasiyası: əvvəl məhsullar tökülüb yığın olur (pour.mp4), sonra qəhrəman məhsul yığınından çıxır, sonra yığından ayrılıb
@@ -11,15 +13,24 @@ const VIDEO = { w: 1280, h: 720 };
 const FLOOR = 598;          // ön sıranın dibi ekranın alt kənarıdır: altda boş zolaq qalmır, tək diyirlənənlər yarımçıq görünür
 const START = 0.6;          // videonun ilk hərəkətsiz hissəsi buraxılır
 const POUR_FROM = 0.1;      // tökülmə videosu: ilk boş kadr buraxılır
-const GROW_FROM = 0.8;      // tökülmə videosunun bu anından təpə kəskin videodan aşağıdan yuxarı böyüyür…
-const GROW_TO = 2.7;        // …və bu anda tam yığılır (tökülmə videosunun bulanıq təpəsi görünmür)
-const FADE_MS = 350;        // iki videonun yumşaq keçidi
+/*
+ * Tökülmədən əsas videoya keçid: tökülmə videosunun 76-cı kadrı ilə əsas videonun ilk kadrı arasında
+ * hərəkət kompensasiyalı aralıq kadrlar (public/brand/morph) – hər məhsul öz yerinə sürüşür, kəsik görünmür.
+ */
+const POUR_TO = 76 / 24;
+const MORPH = { frames: 17, ms: 700, blendMs: 140 };
+const SHARPEN = [2.2, 3.05] as const; // yığın oturduqca tökülmə kadrı tədricən itilənir ki, kəskinlik sıçramasın
 /** tökülmə videosunun yığını əsas videodakı ilə üst-üstə düşsün: miqyas və sürüşmə (video pikseli) */
-const POUR_FIT = { scale: 0.945, x: 36, y: 32 };
+const POUR_FIT = { scale: 0.945, x: 35, y: 31 };
 const NO_FIT = { scale: 1, x: 0, y: 0 };
 const LIFT = 6.25;          // bu andan qəhrəman ayrıca uçur
 const FLIGHT_MS = 1500;
-const PILE_TOP = 458;       // uçuşdan sonra videodan yalnız bu sətirdən aşağısı (yığın) göstərilir
+/*
+ * Yığın hazır olanda animasiya dayanır: istifadəçi aşağı sürüşdürdükcə qəhrəman yığından çıxır
+ * (əsas videonun from–full hissəsi), tam çıxandan sonra isə özü uçur.
+ */
+const SCRUB = { from: 1.2, boyFull: 3.2, girlFull: 3.0 };
+const WHEEL_FULL = 900;     // tam çıxış üçün lazım olan sürüşdürmə (px)
 const HERO = { x: 644.5, y: 251, w: 401, h: 452 }; // LIFT anında qəhrəmanın xanası (video pikseli)
 const FLY = { cell: { w: 320, h: 360 }, cols: 8, frames: 23, fps: 24 };
 
@@ -27,12 +38,12 @@ let played = false;         // sayt daxilində ana səhifəyə qayıdanda təkra
 
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 // plate=1: tökülmə videosu boş fon kadrı (b) ilə müqayisə edilir – bulanıq düşən məhsullar təbii qalır
-const FRAG = `precision highp float;varying vec2 v;uniform sampler2D t,b;uniform float top,op,s,plate,grow;uniform vec2 off;uniform vec4 view;
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D t,b;uniform float top,op,s,plate,grow,sharp;uniform vec2 off;uniform vec4 view,hole;
 vec4 key(vec2 u){if((u.x>.85&&u.y>.915))return vec4(0.);
 vec3 c=texture2D(t,u).rgb;vec2 p=vec2(${(1 / VIDEO.w).toFixed(6)},${(1 / VIDEO.h).toFixed(6)});
 vec3 n=(texture2D(t,u+vec2(p.x,0.)).rgb+texture2D(t,u-vec2(p.x,0.)).rgb+texture2D(t,u+vec2(0.,p.y)).rgb+texture2D(t,u-vec2(0.,p.y)).rgb)*.25;
-c=clamp(c+(c-n)*.55*(1.-plate*.4),0.,1.);float d=c.g-max(c.r,c.b);float a;vec3 f;
-if(plate>.5){vec3 k=texture2D(b,u).rgb;float dk=max(k.g-max(k.r,k.b),.2);a=clamp((1.-d/dk-.22)/.7,0.,1.);f=clamp(c-(1.-a)*k,0.,a);f.g=min(f.g,max(f.r*mix(.62,.9,smoothstep(.9,1.,a)),f.b));}
+float still=1.-smoothstep(.0,.12,c.g-max(c.r,c.b));c=clamp(c+(c-n)*mix(.55,sharp*still,plate),0.,1.);float d=c.g-max(c.r,c.b);float a;vec3 f;
+if(plate>.5){vec3 k=texture2D(b,u).rgb;float dk=max(k.g-max(k.r,k.b),.2);a=clamp((1.-d/dk-.06)/.9,0.,1.);f=clamp(c-(1.-a)*k,0.,a);f.g=min(f.g,max(f.r*mix(.85,.92,smoothstep(.9,1.,a)),f.b));}
 else{a=1.-smoothstep(.09,.28,d);if(d>.015)c.g=max(c.r,c.b)+.015;f=c*a;}
 return vec4(f,a)*op*smoothstep(0.,.08,u.y*step(.5,plate)+1.-step(.5,plate));}
 // səhnə ekranın tam enindədir: video kənarlara doğru tədricən enləndirilir (mərkəz dəyişmir, təkrar yoxdur)
@@ -42,6 +53,9 @@ vec2 u=(w-off)/s;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.||w.y<top||w.y>${(FLOOR / VIDE
 vec4 col=key(u);
 // təpə gümbəz şəklində böyüyür
 if(grow>=0.){float x=w.x*1280.,y=w.y*720.;float line=mix(660.,-120.,grow)+.0016*(x-645.)*(x-645.)+14.*sin(x*.07)+9.*sin(x*.19);col*=smoothstep(0.,36.,y-line);}
+// qız variantı: videodakı oğlanın yeri kəsilir, yığının yuvarlanması olduğu kimi qalır
+if(hole.z>0.){float x=u.x*1280.,y=u.y*720.;float q=clamp(abs(x-(hole.x+hole.y)*.5)/((hole.y-hole.x)*.5),0.,1.2);float edge=hole.z-55.*q*q*q*q+7.*sin(x*.11)+5.*sin(x*.27);
+  col*=1.-(1.-smoothstep(edge-5.,edge+5.,y))*smoothstep(hole.x-8.,hole.x+8.,x)*(1.-smoothstep(hole.y-8.,hole.y+8.,x));}
 gl_FragColor=col;}`;
 
 function setup(canvas: HTMLCanvasElement) {
@@ -69,11 +83,13 @@ function setup(canvas: HTMLCanvasElement) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   }
   gl.uniform1i(gl.getUniformLocation(prog, 'b'), 1);
-  const [top, op, scale, off, plate, view, grow] = ['top', 'op', 's', 'off', 'plate', 'view', 'grow'].map((n) => gl.getUniformLocation(prog, n));
+  const [top, op, scale, off, plate, view, grow, hole] = ['top', 'op', 's', 'off', 'plate', 'view', 'grow', 'hole'].map((n) => gl.getUniformLocation(prog, n));
   // sonra çəkilən kadr əvvəlkinin üstünə düşür
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const sharpLoc = gl.getUniformLocation(prog, 'sharp');
   return {
+    setSharpen: (amount: number) => gl.uniform1f(sharpLoc, amount),
     clear: () => {
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -84,7 +100,8 @@ function setup(canvas: HTMLCanvasElement) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
       gl.activeTexture(gl.TEXTURE0);
     },
-    draw: (video: HTMLVideoElement, cut: number, opacity: number, fit = NO_FIT, usePlate = false, growth = -1) => {
+    draw: (video: TexImageSource, cut: number, opacity: number, fit = NO_FIT, usePlate = false, growth = -1, cutout: [number, number, number] = [0, 0, 0]) => {
+      gl.uniform4f(hole, cutout[0], cutout[1], cutout[2], 0);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
       gl.uniform1f(plate, usePlate ? 1 : 0);
       gl.uniform1f(grow, growth);
@@ -100,6 +117,7 @@ function setup(canvas: HTMLCanvasElement) {
 export function HeroIntro() {
   const [show, setShow] = useState(() => !played);
   const rootRef = useRef<HTMLDivElement>(null);
+  const advanceRef = useRef<() => void>(() => {});
   const stageRef = useRef<HTMLCanvasElement>(null);
   const heroRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -122,8 +140,42 @@ export function HeroIntro() {
       timeout = window.setTimeout(end, 0);
       return () => window.clearTimeout(timeout);
     }
+    const girl = getMascot() === 'qiz';
+    let progress = 0, armed = false, released = false;
+    const full = () => (getMascot() === 'qiz' ? SCRUB.girlFull : SCRUB.boyFull);
+    const push = (amount: number) => { progress = Math.min(1, Math.max(progress, progress + amount)); };
+    advanceRef.current = () => push(1);
+    /** videonu sürüşdürmə nisbətinə qədər oynadır; qəhrəman tam çıxandan sonra sərbəst buraxır */
+    const drive = () => {
+      if (!armed) { armed = true; video.currentTime = SCRUB.from; window.clearTimeout(timeout); }
+      if (!released && progress >= 1 && video.currentTime >= full() - 0.06) {
+        released = true;
+        timeout = window.setTimeout(end, 12000);
+      }
+      const target = SCRUB.from + progress * (full() - SCRUB.from);
+      const play = released || video.currentTime < target - 0.03;
+      // boy: uçuşa qədərki hərəkətsiz poza tez keçilir
+      video.playbackRate = released ? (getMascot() === 'qiz' || liftAt ? 1 : 2) : Math.min(2.5, Math.max(0.6, (target - video.currentTime) * 4));
+      if (play && video.paused && !video.ended) video.play().catch(() => {}); // pause() ilə kəsilməsi xəta deyil
+      if (!play && !video.paused) video.pause();
+      root.classList.toggle('is-waiting', !released && video.paused && !video.seeking);
+    };
     const sheet = new Image();
-    sheet.src = '/brand/marti/fly.webp';
+    sheet.src = girl ? GIRL_SHEET : '/brand/marti/fly.webp';
+    if (girl) {
+      hero.width = GIRL_CANVAS.w;
+      hero.height = GIRL_CANVAS.h;
+    }
+
+    const morph = Array.from({ length: MORPH.frames }, (_, i) => {
+      const img = new Image();
+      img.src = `/brand/morph/${String(i).padStart(2, '0')}.webp`;
+      return img;
+    });
+
+    // qəhrəman uçanda videonun əvəzinə eyni yığının qəhrəmansız kadrı göstərilir (heç nə kəsilmir)
+    const lowPile = new Image();
+    lowPile.src = '/brand/morph/pile-low.webp';
 
     // səhnə başlığın altında, aşağı kənara söykənir; dar ekranda yanlardan kəsilir
     let box = { left: 0, top: 0, k: 1 };
@@ -143,24 +195,45 @@ export function HeroIntro() {
       raf = requestAnimationFrame(frame);
       // hər iki video hazır olmadan başlanmır ki, ortada donma olmasın
       if (!started) {
-        if (pour.readyState < 3 || video.readyState < 3 || pour.seeking || video.seeking) return;
+        if (pour.readyState < 3 || video.readyState < 3 || pour.seeking || video.seeking || (girl && !sheet.complete) || ![...morph, lowPile].every((img) => img.complete && img.naturalWidth)) return;
         started = true;
         gfx.setPlate(pour); // ilk kadr boş fondur
         pour.currentTime = POUR_FROM;
         pour.play().catch(end);
       }
-      if (!fadeAt && (pour.currentTime >= GROW_TO || pour.ended)) {
+      if (!fadeAt && (pour.currentTime >= POUR_TO || pour.ended)) {
         fadeAt = now;
         pour.pause();
-        video.play().catch(end);
+        pour.currentTime = POUR_TO + 0.5 / 24;
       }
-      const mix = fadeAt ? Math.min(1, (now - fadeAt) / FADE_MS) : 0;
-      if (mix === 0) {
-        // düşən məhsullar (tökülmə videosu) + onların altında böyüyən kəskin təpə (əsas videonun ilk kadrı)
-        const p = Math.min(1, Math.max(0, (pour.currentTime - GROW_FROM) / (GROW_TO - GROW_FROM)));
+      gfx.setSharpen(Math.min(1, Math.max(0, (pour.currentTime - SHARPEN[0]) / (SHARPEN[1] - SHARPEN[0]))) * 0.55);
+      if (!fadeAt) {
         gfx.clear();
         gfx.draw(pour, 0, 1, POUR_FIT, true);
-        if (p > 0) gfx.draw(video, 0, 1, NO_FIT, false, p);
+        return;
+      }
+      const passed = now - fadeAt;
+      if (passed < MORPH.ms) {
+        const at = (passed / MORPH.ms) * (MORPH.frames - 1), i = Math.floor(at);
+        const blend = Math.min(1, passed / MORPH.blendMs);
+        gfx.clear();
+        if (blend < 1) gfx.draw(pour, 0, 1, POUR_FIT, true);
+        gfx.draw(morph[i], 0, blend);
+        if (at > i) gfx.draw(morph[i + 1], 0, blend * (at - i));
+        return;
+      }
+      drive();
+      if (girl) {
+        const ms = girlTime(video.currentTime);
+        gfx.clear();
+        if (ms >= GIRL_LIFT_MS && !liftAt) {
+          liftAt = now;
+          root.classList.add('is-lifting');
+        }
+        gfx.draw(video, 0, 1, NO_FIT, false, -1, boyHole(video.currentTime));
+        // uçuş video dayansa da davam edir
+        const flying = liftAt ? GIRL_LIFT_MS + (now - liftAt) : ms;
+        if (flying >= 0 && drawGirl({ ms: flying, root, canvas: hero, sheet, box, flightMs: FLIGHT_MS })) end();
         return;
       }
       if (!liftAt && video.currentTime >= LIFT) {
@@ -168,8 +241,7 @@ export function HeroIntro() {
         root.classList.add('is-lifting');
       }
       gfx.clear();
-      if (mix < 1) gfx.draw(pour, 0, 1 - mix, POUR_FIT, true); // son düşənlər sönür
-      gfx.draw(video, liftAt ? PILE_TOP / VIDEO.h : 0, 1);
+      gfx.draw(liftAt ? lowPile : video, 0, 1);
       if (!liftAt) return;
 
       const t = Math.min(1, (now - liftAt) / FLIGHT_MS);
@@ -203,8 +275,33 @@ export function HeroIntro() {
     // istifadəçi gözləmək istəməsə: sürüşdürmə və ya Esc girişi bağlayır
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') end(); };
     window.addEventListener('keydown', onKey);
-    window.addEventListener('wheel', end, { passive: true });
-    window.addEventListener('touchmove', end, { passive: true });
+    // giriş bitənədək səhifə sürüşmür: sürüşdürmə qəhrəmanı yığından çıxarır
+    let touchY = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // böyütmə
+      e.preventDefault();
+      if (e.deltaY > 0) push((e.deltaY * (e.deltaMode === 1 ? 33 : 1)) / WHEEL_FULL);
+    };
+    const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0].clientY; };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 1 || (e.target as Element).closest('.marti')) return;
+      e.preventDefault();
+      const y = e.touches[0].clientY;
+      if (y < touchY) push((touchY - y) / (window.innerHeight * 0.5));
+      touchY = y;
+    };
+    const onScrollKey = (e: KeyboardEvent) => {
+      if (!['ArrowDown', 'PageDown', ' '].includes(e.key) || (e.target as Element).closest('input, button, a, textarea')) return;
+      e.preventDefault();
+      push(0.25);
+    };
+    // başlıqdakı keçidlə səhifə aşağı gedərsə giriş bağlanır
+    const onScroll = () => { if (window.scrollY > 40) end(); };
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('keydown', onScrollKey);
+    window.addEventListener('scroll', onScroll, { passive: true });
     for (const [el, from] of [[pour, 0], [video, START]] as const) {
       el.addEventListener('error', end);
       el.muted = true;
@@ -219,8 +316,11 @@ export function HeroIntro() {
       window.clearTimeout(timeout);
       window.removeEventListener('resize', layout);
       window.removeEventListener('keydown', onKey);
-      window.removeEventListener('wheel', end);
-      window.removeEventListener('touchmove', end);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('keydown', onScrollKey);
+      window.removeEventListener('scroll', onScroll);
       video.removeEventListener('error', end);
       pour.removeEventListener('error', end);
     };
@@ -234,7 +334,10 @@ export function HeroIntro() {
       <video ref={videoRef} src="/brand/intro.mp4" muted playsInline preload="auto" aria-hidden="true" />
       <canvas ref={stageRef} className="intro__stage" aria-hidden="true" />
       <canvas ref={heroRef} className="intro__hero" width={FLY.cell.w} height={FLY.cell.h} aria-hidden="true" />
-      <button type="button" className="intro__skip" onClick={() => { played = true; setShow(false); }}>Keç ›</button>
+      <button type="button" className="intro__hint" onClick={() => advanceRef.current()}>
+        Aşağı sürüşdürün
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
     </div>
   );
 }
