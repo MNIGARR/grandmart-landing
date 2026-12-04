@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
-import { useShop } from '@/components/providers/ShopProvider';
 import { CATEGORIES, CATEGORY_BY_ID } from '@/data/categories';
 import { PRODUCTS } from '@/data/products';
 import { TEXT } from '@/data/text';
@@ -30,9 +29,8 @@ interface Props {
   cat: CategoryId | 'all';
   /** Alt kateqoriyanın adı (slug yox) */
   sub: string | null;
-  /** /endirimler və /sevimliler səhifələri süzgəci aktiv vəziyyətdə açır */
+  /** /endirimler səhifəsi süzgəci aktiv vəziyyətdə açır */
   initialSale?: boolean;
-  initialFav?: boolean;
 }
 
 /**
@@ -40,8 +38,7 @@ interface Props {
  * sıralama, məhsul şəbəkəsi və "Endirimli məhsullar" karuseli.
  * Kateqoriya dəyişəndə süzgəclər sıfırlanır (üst komponentdə key ilə).
  */
-export function ListingView({ cat, sub, initialSale = false, initialFav = false }: Props) {
-  const { favIds } = useShop();
+export function ListingView({ cat, sub, initialSale = false }: Props) {
   const reduced = useReducedMotion();
   const promoRef = useRef<HTMLUListElement>(null);
 
@@ -54,22 +51,20 @@ export function ListingView({ cat, sub, initialSale = false, initialFav = false 
 
   const [range, setRange] = useState<[number, number]>([bounds.lo, bounds.hi]);
   const [sale, setSale] = useState(initialSale);
-  const [onlyFav, setOnlyFav] = useState(initialFav);
   const [sort, setSort] = useState<SortKey>('pop');
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const category = cat === 'all' ? null : CATEGORY_BY_ID[cat];
-  const title = initialSale ? TEXT.catalog.title : initialFav ? L.onlyFav : (sub ?? category?.name ?? L.all);
+  const title = initialSale ? TEXT.catalog.title : (sub ?? category?.name ?? L.all);
 
   const items = useMemo(() => {
     let list = base.filter((p) => p.price >= range[0] - 1e-9 && p.price <= range[1] + 1e-9);
     if (sale) list = list.filter((p) => p.old);
-    if (onlyFav) list = list.filter((p) => favIds.has(p.id));
     const sorter = SORTERS[sort];
     return sorter ? [...list].sort(sorter) : list;
-  }, [base, range, sale, onlyFav, sort, favIds]);
+  }, [base, range, sale, sort]);
 
-  const reset = () => { setRange([bounds.lo, bounds.hi]); setSale(false); setOnlyFav(false); setSort('pop'); };
+  const reset = () => { setRange([bounds.lo, bounds.hi]); setSale(false); setSort('pop'); };
   const slidePromo = (dir: number) => {
     const el = promoRef.current;
     el?.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reduced ? 'auto' : 'smooth' });
@@ -126,7 +121,6 @@ export function ListingView({ cat, sub, initialSale = false, initialFav = false 
 
             <div>
               <label className="switch"><span>{L.onSale}</span><input type="checkbox" role="switch" checked={sale} onChange={(e) => setSale(e.target.checked)} /></label>
-              <label className="switch"><span>{L.onlyFav}</span><input type="checkbox" role="switch" checked={onlyFav} onChange={(e) => setOnlyFav(e.target.checked)} /></label>
             </div>
             <button className="btn btn--ghost btn--sm" type="button" onClick={reset}>{L.clear}</button>
           </aside>

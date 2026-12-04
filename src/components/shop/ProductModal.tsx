@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef } from 'react';
-import { useShop } from '@/components/providers/ShopProvider';
 import { useUI } from '@/components/providers/UIProvider';
 import { CloseButton, Dialog } from '@/components/ui/Dialog';
 import { ProductImage } from '@/components/ui/ProductImage';
@@ -11,11 +10,10 @@ import { TEXT } from '@/data/text';
 import { useCartActions } from '@/hooks/useCartActions';
 import { discountPct, money } from '@/lib/format';
 
-/** Məhsul detalı: qiymət, qənaət, səbətə at / sevimlilər */
+/** Məhsul detalı: qiymət, qənaət, səbətə at */
 export function ProductModal() {
   const { productId, closeProduct } = useUI();
-  const { favIds } = useShop();
-  const { add, favorite } = useCartActions();
+  const { add } = useCartActions();
   const artRef = useRef<HTMLDivElement>(null);
   const p = productId ? PRODUCT_BY_ID[productId] : null;
 
@@ -23,7 +21,6 @@ export function ProductModal() {
     <Dialog open={!!p} onClose={closeProduct} className="modal" labelledBy="pmName">
       {p && (() => {
         const d = discountPct(p);
-        const fav = favIds.has(p.id);
         return (
           <div className="modal__body">
             <CloseButton onClick={closeProduct} />
@@ -48,9 +45,6 @@ export function ProductModal() {
                   }}
                 >
                   <span aria-hidden="true">＋</span> <span>{TEXT.product.add}</span>
-                </button>
-                <button className="btn btn--ghost" type="button" aria-pressed={fav} onClick={() => favorite(p.id)}>
-                  <span aria-hidden="true">{fav ? '♥' : '♡'}</span> {fav ? TEXT.product.unfav : TEXT.product.fav}
                 </button>
               </div>
             </div>

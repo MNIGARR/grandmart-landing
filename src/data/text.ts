@@ -4,10 +4,10 @@ export const TEXT = {
     skip: 'Əsas məzmuna keç',
     homeLabel: 'Megastore – ana səhifə',
     navLabel: 'Əsas menyu',
+    navMore: 'Menyunun davamı',
     close: 'Bağla',
     menuOpen: 'Menyunu aç', menuClose: 'Menyunu bağla',
     themeToDark: 'Tünd temaya keç', themeToLight: 'Açıq temaya keç',
-    favLabel: (n: number) => `Sevimlilər: ${n} məhsul`,
     cartLabel: (n: number) => `Səbət: ${n} məhsul`
   },
   nav: [
@@ -29,15 +29,6 @@ export const TEXT = {
     label: 'Məhsul kateqoriyaları',
     count: (n: number) => `${n} məhsul`
   },
-  search: {
-    label: 'Məhsul və ya kateqoriya axtar',
-    placeholder: 'Məhsul və ya kateqoriya axtarın…',
-    resultsLabel: 'Axtarış nəticələri',
-    categories: 'Kateqoriyalar',
-    products: 'Məhsullar',
-    empty: (q: string) => `“${q}” üzrə heç nə tapılmadı. Başqa söz yoxlayın, məsələn: süd, alma, çay.`,
-    count: (n: number) => `${n} nəticə tapıldı`
-  },
   hero: {
     label: 'Yeni il kampaniyası',
     title: 'Mega babadan sevgilərlə – Megastore Yeni il kampaniyası',
@@ -51,13 +42,10 @@ export const TEXT = {
     lead: 'Məhsulu aşağıdakı arabaya sürüşdürün və ya “+” düyməsinə basın.',
     allProducts: 'Bütün məhsullar',
     details: (n: string, p: string) => `${n}, ${p} – ətraflı bax və ya arabaya sürüşdür`,
-    addTo: (n: string) => `${n} – səbətə at`,
-    favAdd: (n: string) => `${n} – sevimlilərə əlavə et`
+    addTo: (n: string) => `${n} – səbətə at`
   },
   product: {
     add: 'Səbətə əlavə et',
-    fav: 'Sevimlilərə əlavə et',
-    unfav: 'Sevimlilərdən çıxar',
     save: (s: string, pct: number) => `${s} qənaət (−${pct}%)`
   },
   cart: {
@@ -168,9 +156,6 @@ export const TEXT = {
   toast: {
     added: (n: string) => `${n} səbətə əlavə olundu`,
     removed: (n: string) => `${n} səbətdən çıxarıldı`,
-    favOn: (n: string) => `${n} sevimlilərə əlavə olundu`,
-    favOff: (n: string) => `${n} sevimlilərdən çıxarıldı`,
-    noFav: 'Hələ sevimli məhsulunuz yoxdur – etiketdəki ♥ düyməsinə basın.',
     order: (no: string, s: string) => `Sifarişiniz qəbul olundu! Nömrə: ${no}. Məbləğ: ${s}. Tezliklə sizinlə əlaqə saxlayacağıq.`,
     emptyCart: 'Səbət boşdur – əvvəlcə məhsul əlavə edin.',
     b2b: 'Sorğunuz göndərildi.'
@@ -187,7 +172,6 @@ export const TEXT = {
     priceMin: 'Minimum qiymət',
     priceMax: 'Maksimum qiymət',
     onSale: 'Endirimli məhsullar',
-    onlyFav: 'Sevimlilərim',
     clear: 'Filtri təmizlə',
     sortLabel: 'Sıralama',
     sorts: { pop: 'Populyar məhsullar', asc: 'Qiymət: ucuzdan bahaya', desc: 'Qiymət: bahadan ucuza', name: 'Əlifba sırası', disc: 'Ən böyük endirim' },

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useShop } from '@/components/providers/ShopProvider';
 import { useUI } from '@/components/providers/UIProvider';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { Section } from '@/components/ui/Section';
@@ -16,9 +15,8 @@ import type { Product } from '@/types';
 const DISCOUNTED = PRODUCTS.filter((p) => p.old).sort((a, b) => discountPct(b) - discountPct(a));
 
 function Slot({ p, index }: { p: Product; index: number }) {
-  const { favIds } = useShop();
   const { openProduct } = useUI();
-  const { add, favorite } = useCartActions();
+  const { add } = useCartActions();
   const d = discountPct(p);
 
   return (
@@ -45,7 +43,6 @@ function Slot({ p, index }: { p: Product; index: number }) {
           <s><span className="sr-only">köhnə qiymət </span>{money(p.old ?? p.price)}</s>
         </p>
         <div className="tag__actions">
-          <button className="tag__btn tag__btn--fav" type="button" aria-pressed={favIds.has(p.id)} aria-label={TEXT.catalog.favAdd(p.name)} onClick={() => favorite(p.id)}>♥</button>
           <button
             className="tag__btn tag__btn--add"
             type="button"

@@ -24,13 +24,13 @@
   .countdown { gap: 6px; } .countdown__cell { min-width: 0; flex: 1; } .countdown__cell b { font-size: 24px; } .countdown__cell span { font-size: 10px; }
   .deal-grid { grid-template-columns: 1fr; }
 }
-.page__collage .pimg, .line .pimg, .deal .pimg, .search__opt .pimg, .mega__item .pimg { object-fit: cover; border-radius: 8px; }
+.page__collage .pimg, .line .pimg, .deal .pimg, .mega__item .pimg { object-fit: cover; border-radius: 8px; }
 .camp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 22px; }
 .camp-head h3 { font-size: 22px; }
 /* kartlar: rəngli, yumşaq künclü; "Hamısı" görünüşündə həftəlik kampaniya iri göstərilir */
 .camp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; }
 .camp { position: relative; display: flex; border-radius: 28px; overflow: hidden; color: #fff; isolation: isolate;
-  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tone) 65%, #ffb300) 0%, transparent 60%), linear-gradient(155deg, var(--tone), color-mix(in srgb, var(--tone) 68%, #200505));
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tone) 75%, var(--c-yellow)) 0%, transparent 60%), linear-gradient(155deg, var(--tone), color-mix(in srgb, var(--tone) 68%, #200505));
   transition: transform .35s var(--ease-out), box-shadow .35s; }
 .camp:hover { transform: translateY(-4px); box-shadow: 0 24px 40px -22px color-mix(in srgb, var(--tone) 90%, #000); }
 .camp__btn { display: flex; flex-direction: column; gap: 14px; width: 100%; min-height: 350px; padding: 22px; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; border-radius: inherit; }
@@ -96,8 +96,8 @@
 
 /* Rəqəmsal broşur: flayer səhifəsinə keçid */
 .brochure { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding: clamp(22px, 3.5vw, 36px); border-radius: var(--r-lg); color: #fff;
-  background: radial-gradient(circle at 90% 0%, rgb(255 212 0 / .45), transparent 45%), linear-gradient(135deg, #d71920, #a80f16); }
+  background: radial-gradient(circle at 90% 0%, rgb(255 212 0 / .45), transparent 45%), linear-gradient(135deg, var(--c-brand), var(--c-brand-dark)); }
 .brochure h3 { font-size: clamp(22px, 2.6vw, 30px); }
 .brochure p { margin-top: 6px; max-width: 52ch; font-weight: 600; line-height: 1.5; }
-.brochure a { display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 99px; background: #ffd400; color: #2a0a0a; font-weight: 800; text-decoration: none; transition: transform .2s var(--ease-out); }
+.brochure a { display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 99px; background: var(--c-yellow); color: #2a0a0a; font-weight: 800; text-decoration: none; transition: transform .2s var(--ease-out); }
 .brochure a:hover { transform: translateY(-2px); }

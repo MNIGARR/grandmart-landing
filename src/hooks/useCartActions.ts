@@ -17,9 +17,9 @@ export interface AddOptions {
   quiet?: boolean;
 }
 
-/** Səbətə əlavə (arabaya uçuş animasiyası ilə) və fav/miqdar əməliyyatları */
+/** Səbətə əlavə (arabaya uçuş animasiyası ilə) və miqdar əməliyyatları */
 export function useCartActions() {
-  const { addUnit, removeUnit, toggleFav } = useShop();
+  const { addUnit, removeUnit } = useShop();
   const toast = useToast();
 
   /** Animasiyasız: dərhal səbətə yazır */
@@ -45,11 +45,5 @@ export function useCartActions() {
     if (qtyAfter === 0) toast(TEXT.toast.removed(PRODUCT_BY_ID[id].name), 'info', '✓');
   }, [removeUnit, toast]);
 
-  const favorite = useCallback((id: string) => {
-    const on = toggleFav(id);
-    const name = PRODUCT_BY_ID[id].name;
-    toast(on ? TEXT.toast.favOn(name) : TEXT.toast.favOff(name), 'info', on ? '♥' : '♡');
-  }, [toggleFav, toast]);
-
-  return { add, commit, decrease, favorite };
+  return { add, commit, decrease };
 }

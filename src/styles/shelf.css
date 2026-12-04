@@ -46,7 +46,6 @@
 }
 .tag__btn:hover { transform: scale(1.1); }
 .tag__btn--add { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-primary-ink); }
-.tag__btn--fav[aria-pressed="true"] { color: #fff; background: #e64980; border-color: #e64980; }
 
 /* Endirim nişanı (rəf, broşur, modal və kampaniya kartlarında ortaq) */
 .stamp {

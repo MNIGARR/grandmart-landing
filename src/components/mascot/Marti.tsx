@@ -7,7 +7,7 @@ import { getMascot, MASCOTS } from '@/lib/mascot';
 import { MartiPlayer, type MartiAction } from './MartiPlayer';
 
 /** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, slayd və bölmə düymələri */
-const TARGETS = '.nav__links a, .mega-btn, .partner-btn, .hero__cta, .shelf-more a, .quest__play, .deals .btn--dark';
+const TARGETS = '.nav__links a, .nav__more-list a, .mega-btn, .partner-btn, .hero__cta, .shelf-more a, .quest__play, .deals .btn--dark';
 /** Toxunuşda növbə ilə göstərilən hərəkətlər */
 const TRICKS: MartiAction[] = ['talk', 'thumbs', 'flip'];
 /** Göz şüasının çəkildiyi və hədəfin "işıqlandığı" vaxt (ms) – qısa saxlanılıb */

@@ -1,7 +1,6 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { useShop } from '@/components/providers/ShopProvider';
 import { useUI } from '@/components/providers/UIProvider';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { TEXT } from '@/data/text';
@@ -18,9 +17,8 @@ const BASKET = (
 
 /** Kateqoriya səhifəsi və "endirimli məhsullar" karuselindəki kart. Foto arabaya sürüşdürülə bilər. */
 export function ProductCard({ product: p, index = 0 }: { product: Product; index?: number }) {
-  const { favIds } = useShop();
   const { openProduct } = useUI();
-  const { add, favorite } = useCartActions();
+  const { add } = useCartActions();
   const d = discountPct(p);
 
   return (
@@ -42,13 +40,6 @@ export function ProductCard({ product: p, index = 0 }: { product: Product; index
           <span className="item__front" aria-hidden="true"><ProductImage product={p} size={240} /></span>
         </button>
         {p.old && <span className="pcard__badge" aria-label={`${d}% endirim`}>−{d}%</span>}
-        <button
-          className="pcard__fav"
-          type="button"
-          aria-pressed={favIds.has(p.id)}
-          aria-label={TEXT.catalog.favAdd(p.name)}
-          onClick={(e) => { e.stopPropagation(); favorite(p.id); }}
-        >♥</button>
       </div>
       <p className="pcard__sub">{p.sub}</p>
       <h3 className="pcard__name">{p.name} <span>{p.size}</span></h3>

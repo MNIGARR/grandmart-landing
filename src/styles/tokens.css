@@ -1,14 +1,19 @@
 /* Dizayn tokenləri: rənglər (light-dark), ölçülər, şriftlər */
 :root {
   color-scheme: light dark;
-  --c-primary: light-dark(#d71920, #ff5258);
-  --c-primary-strong: light-dark(#a80f16, #ff8589);
-  --c-primary-ink: light-dark(#ffffff, #2a0507);
+  --c-primary: light-dark(#d71920, #e5333a);
+  --c-primary-strong: light-dark(#a80f16, #c81e25);
+  --c-primary-ink: #ffffff;
+  /* brend rəngləri – bütün bloklar yalnız bunlardan istifadə edir */
+  --c-brand: #d71920;
+  --c-brand-dark: #a80f16;
+  --c-brand-deep: #4a090d;
+  --c-on-yellow: #3a1500;
   --c-primary-soft: light-dark(#fdeaea, #3b1a1b);
-  --c-accent: light-dark(#ffb300, #ffc933);
+  --c-accent: var(--c-yellow);
   --c-yellow: #ffd400;
   --c-red: light-dark(#d62828, #ff5d5d);
-  --c-red-solid: #d62828;
+  --c-red-solid: var(--c-brand);
   --c-logo-blue: light-dark(#1d5fae, #7fb2ff);
   --c-bg: light-dark(#fffaf5, #140f0e);
   --c-surface: light-dark(#ffffff, #1d1615);

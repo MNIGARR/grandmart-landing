@@ -58,7 +58,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Bayram məhsullarına bax', action: 'cat:grocery' }
   },
   {
-    id: 'card', kind: 'card', tone: '#d81b57', badge: 'Ozio', cover: 'tea', big: 'Ozio',
+    id: 'card', kind: 'card', tone: '#ee2562', badge: 'Ozio', cover: 'tea', big: 'Ozio',
     title: 'Kartınız – Ozio',
     text: 'Megastore-da kart kimi Ozio tətbiqi işləyir.',
     period: () => 'Daimi',
@@ -71,7 +71,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Ozio haqqında', action: 'loyalty' }
   },
   {
-    id: 'fresh', kind: 'seasonal', tone: '#c2300f', badge: 'Hər gün', cover: 'tomato', big: 'Hər gün təzə',
+    id: 'fresh', kind: 'seasonal', tone: '#d71920', badge: 'Hər gün', cover: 'tomato', big: 'Hər gün təzə',
     title: 'Təzə meyvə və tərəvəz',
     text: 'Qış vitaminləri: Lənkəran portağalı, Quba alması və istixana tərəvəzləri hər gün təzə partiya ilə.',
     period: () => 'Dekabr boyu',
@@ -84,7 +84,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Meyvə-Tərəvəz rəfinə keç', action: 'cat:produce' }
   },
   {
-    id: 'home', kind: 'discount', tone: '#a8154a', badge: 'Ev qayğısı', cover: 'sponge',
+    id: 'home', kind: 'discount', tone: '#a80f16', badge: 'Ev qayğısı', cover: 'sponge',
     title: 'Ev və şəxsi baxım',
     text: 'Təmizlik və gigiyena məhsullarında həftəlik endirimlər.',
     period: () => 'Dekabr boyu',
@@ -97,7 +97,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Ev və Təmizlik rəfinə keç', action: 'cat:home' }
   },
   {
-    id: 'b2b', kind: 'card', tone: '#7c2d12', badge: 'Biznes üçün', cover: 'rice', big: 'Topdan qiymət',
+    id: 'b2b', kind: 'card', tone: '#8f0f1c', badge: 'Biznes üçün', cover: 'rice', big: 'Topdan qiymət',
     title: 'Topdan alışda pilləli endirim',
     text: 'Restoran, kafe və ofislər üçün həcmə görə endirim və çatdırılma.',
     period: () => 'Daimi',
