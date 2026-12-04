@@ -4,10 +4,12 @@ import { Catalog } from '@/components/home/Catalog';
 import { Hero } from '@/components/home/Hero';
 import { LoyaltyCard } from '@/components/home/LoyaltyCard';
 import { GameTeaser } from '@/components/home/GameTeaser';
+import { HeroIntro } from '@/components/mascot/HeroIntro';
 
 export default function HomePage() {
   return (
     <>
+      <HeroIntro />
       <Hero />
       <GameTeaser />
       <Catalog />

@@ -14,15 +14,15 @@ export type MartiAction = 'idle' | 'fly' | 'flip' | 'talk' | 'thumbs';
 
 /** frames – kadr sayı; loop – "gedib-qayıdan" təkrarın başladığı kadr (yoxdursa bir dəfə oynayır) */
 const CLIPS: Record<MartiAction, { frames: number; loop?: number }> = {
-  idle: { frames: 29, loop: 0 },
-  fly: { frames: 70, loop: 46 },
-  flip: { frames: 45 },
-  talk: { frames: 24 },
-  thumbs: { frames: 38 }
+  idle: { frames: 11, loop: 0 },
+  fly: { frames: 23, loop: 0 },
+  flip: { frames: 23 },
+  talk: { frames: 15 },
+  thumbs: { frames: 15 }
 };
 
 /** Xana daxilində gözlərin yeri (0..1) – klik şüası buradan çıxır */
-export const MARTI_EYES: [number, number][] = [[0.43, 0.27], [0.57, 0.27]];
+export const MARTI_EYES: [number, number][] = [[0.37, 0.17], [0.445, 0.17]];
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
 function frameAt(action: MartiAction, n: number): number | null {

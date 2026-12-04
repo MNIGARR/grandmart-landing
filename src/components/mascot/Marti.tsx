@@ -103,7 +103,13 @@ export function Marti() {
 
   /* ---------- salam: ilk dəfə bir neçə saniyədən sonra; boş qalanda arabir hərəkət edir ---------- */
   useEffect(() => {
-    const hi = window.setTimeout(() => { play('talk'); say(HELLO[0], 3800); }, 2600);
+    let hi = 0;
+    const greet = () => {
+      if (document.querySelector('.intro')) { hi = window.setTimeout(greet, 500); return; }
+      play('talk');
+      say(HELLO[0], 3800);
+    };
+    hi = window.setTimeout(greet, 2600);
     const idle = window.setInterval(() => {
       if (document.hidden || prefersReducedMotion() || rootRef.current?.classList.contains('is-flying')) return;
       play(TRICKS[(trick.current += 1) % TRICKS.length]);
