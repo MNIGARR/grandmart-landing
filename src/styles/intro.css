@@ -19,7 +19,7 @@ html:not(.js) .intro { display: none; }
 
 /* gözləmə: "Aşağı sürüşdürün" */
 .intro { touch-action: none; }
-.intro__hint { position: absolute; z-index: 2; left: 18%; top: 18px; translate: -50% 0; display: grid; justify-items: center; gap: 4px; padding: 8px 18px; border: 0; background: none; color: var(--c-text); font: inherit; font-size: 17px; font-weight: 800; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.intro__hint { position: absolute; z-index: 2; left: 50%; top: 18px; translate: -50% 0; display: grid; justify-items: center; gap: 4px; padding: 8px 18px; border: 0; background: none; color: var(--c-text); font: inherit; font-size: 17px; font-weight: 800; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
 .intro__hint svg { width: 30px; height: 30px; color: var(--c-primary); animation: intro-nudge 1.2s ease-in-out infinite; }
 .intro.is-waiting .intro__hint { opacity: 1; visibility: visible; transition-delay: .35s; }
 @keyframes intro-nudge { 50% { translate: 0 8px; } }

@@ -143,7 +143,7 @@ export function HeroIntro() {
     const girl = getMascot() === 'qiz';
     let progress = 0, armed = false, released = false;
     const full = () => (getMascot() === 'qiz' ? SCRUB.girlFull : SCRUB.boyFull);
-    const push = (amount: number) => { progress = Math.min(1, Math.max(progress, progress + amount)); };
+    const push = (amount: number) => { progress = Math.min(1, Math.max(0, progress + amount)); };
     advanceRef.current = () => push(1);
     /** videonu sürüşdürmə nisbətinə qədər oynadır; qəhrəman tam çıxandan sonra sərbəst buraxır */
     const drive = () => {
@@ -154,11 +154,15 @@ export function HeroIntro() {
       }
       const target = SCRUB.from + progress * (full() - SCRUB.from);
       const play = released || video.currentTime < target - 0.03;
+      // geri sürüşdürəndə video da geri qayıdır: kiçik addımlarla geriyə sarınır
+      const rewind = !released && video.currentTime > target + 0.05;
+      if (rewind && !video.seeking) video.currentTime = Math.max(target, video.currentTime - Math.max(1 / 12, (video.currentTime - target) * 0.3));
       // boy: uçuşa qədərki hərəkətsiz poza tez keçilir
       video.playbackRate = released ? (getMascot() === 'qiz' || liftAt ? 1 : 2) : Math.min(2.5, Math.max(0.6, (target - video.currentTime) * 4));
       if (play && video.paused && !video.ended) video.play().catch(() => {}); // pause() ilə kəsilməsi xəta deyil
       if (!play && !video.paused) video.pause();
-      root.classList.toggle('is-waiting', !released && video.paused && !video.seeking);
+      // yazı ortadadır, ona görə yalnız qəhrəman hələ çıxmağa başlamayanda göstərilir
+      root.classList.toggle('is-waiting', !released && video.paused && !video.seeking && progress < 0.08);
     };
     const sheet = new Image();
     sheet.src = girl ? GIRL_SHEET : '/brand/marti/fly.webp';
@@ -280,20 +284,21 @@ export function HeroIntro() {
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return; // böyütmə
       e.preventDefault();
-      if (e.deltaY > 0) push((e.deltaY * (e.deltaMode === 1 ? 33 : 1)) / WHEEL_FULL);
+      push((e.deltaY * (e.deltaMode === 1 ? 33 : 1)) / WHEEL_FULL);
     };
     const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0].clientY; };
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length > 1 || (e.target as Element).closest('.marti')) return;
       e.preventDefault();
       const y = e.touches[0].clientY;
-      if (y < touchY) push((touchY - y) / (window.innerHeight * 0.5));
+      push((touchY - y) / (window.innerHeight * 0.5));
       touchY = y;
     };
     const onScrollKey = (e: KeyboardEvent) => {
-      if (!['ArrowDown', 'PageDown', ' '].includes(e.key) || (e.target as Element).closest('input, button, a, textarea')) return;
+      const step = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? 0.25 : ['ArrowUp', 'PageUp'].includes(e.key) ? -0.25 : 0;
+      if (!step || (e.target as Element).closest('input, button, a, textarea')) return;
       e.preventDefault();
-      push(0.25);
+      push(step);
     };
     // başlıqdakı keçidlə səhifə aşağı gedərsə giriş bağlanır
     const onScroll = () => { if (window.scrollY > 40) end(); };

@@ -1,6 +1,7 @@
 /* Hero banneri */
 .hero { padding-top: 24px; }
-.banner { position: relative; }
+/* kompüterdə banner bütöv görünsün deyə eni ekranın hündürlüyünə bağlanır */
+.banner { position: relative; max-width: max(640px, calc((100vh - var(--header-h) - 48px) * 1.858)); margin-inline: auto; }
 .banner img { display: block; width: 100%; height: auto; border-radius: 1.8% / 3.35%; }
 /* şəkildə çəkilmiş düymələrin yeri (faizlə) */
 .hero__cta { position: absolute; top: 88.3%; height: 5.5%; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
