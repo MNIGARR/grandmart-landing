@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getMascot, MASCOTS, swapMascot } from '@/lib/mascot';
+import { getMascot, MASCOTS, nextMascot, swapMascot } from '@/lib/mascot';
 import { MartiPlayer, type MartiAction } from './MartiPlayer';
 
 /** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, slayd və bölmə düymələri */
@@ -32,6 +32,12 @@ const HELLO = [
   'Megastore-da kartınız Ozio-dur!',
   'Bir şey axtarırsınız? Menyuya klikləyin – yolu göstərim.'
 ];
+
+/** robot yerində əli ilə "əladır" göstərib durur: dönmə hərəkəti onda bu duruşu pozardı */
+const trickOf = (n: number): MartiAction => {
+  const action = TRICKS[n % TRICKS.length];
+  return action === 'flip' && getMascot() === 'robot' ? 'thumbs' : action;
+};
 
 interface Beam { x: number; y: number }
 
@@ -186,7 +192,7 @@ export function Marti() {
     hi = window.setTimeout(greet, 2600);
     const idle = window.setInterval(() => {
       if (document.hidden || prefersReducedMotion() || rootRef.current?.classList.contains('is-flying')) return;
-      play(TRICKS[(trick.current += 1) % TRICKS.length]);
+      play(trickOf(trick.current += 1));
     }, 14000);
     return () => { window.clearTimeout(hi); window.clearInterval(idle); };
   }, [say, play]);
@@ -197,7 +203,7 @@ export function Marti() {
 
   const react = () => {
     if (move.action !== 'idle' && move.action !== 'fly') return; // başlanmış hərəkət yarımçıq kəsilməsin
-    play(TRICKS[trick.current++ % TRICKS.length]);
+    play(trickOf(trick.current++));
     hello.current = (hello.current + 1) % HELLO.length;
     say(HELLO[hello.current]);
   };
@@ -217,7 +223,7 @@ export function Marti() {
       setSwapping(true);
       swapTimers.current = [window.setTimeout(arrive, SWAP_MS / 2), window.setTimeout(greet, SWAP_MS)];
     };
-    const other = Object.values(MASCOTS).find((m) => m !== MASCOTS[getMascot()])!;
+    const other = MASCOTS[nextMascot()];
     const next = new Image();
     next.src = `${other.sheets}/thumbs.webp`;
     if (next.complete) { spin(); return; }
@@ -239,7 +245,7 @@ export function Marti() {
         <button
           type="button"
           className="marti__btn"
-          aria-label="Megastore maskotu: kənarda toxunanda o biri maskotla əvəzlənir (sürükləyib yerini dəyişə bilərsiniz)"
+          aria-label="Megastore maskotu: kənarda toxunanda növbəti maskotla əvəzlənir (sürükləyib yerini dəyişə bilərsiniz)"
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') react(); }}
           onClick={(e) => {
             if (e.timeStamp - tappedAt.current < 700) return;

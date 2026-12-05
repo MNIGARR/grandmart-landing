@@ -12,35 +12,33 @@ import { getMascot, MASCOTS, type MascotId } from '@/lib/mascot';
 const VIDEO = { w: 1280, h: 720 };
 const FLOOR = 700;          // ön sıranın dibi ekranın alt kənarıdır: altda boş zolaq qalmır
 const POUR_FROM = 0.05;
-const POUR_TO = 3.5;        // yığın hazırdır
 /** dar/hündür ekranda tökülmə yaxın plandan göstərilir; yalnız tökülmə bitəndən sonra bu müddətdə (ms) uzaqlaşır */
 const ZOOM_OUT_MS = 2200;
 /** tökülmə bitəndən sonra sürüşdürmənin işə düşməsinə qədər fasilə (ms) */
 const SETTLE_MS = 400;
-/*
- * Yığın hazır olanda animasiya dayanır: istifadəçi aşağı sürüşdürdükcə qəhrəman yığından çıxır
- * (videonun from–full hissəsi), tam çıxandan sonra isə özü uçur.
- */
-const SCRUB = { from: 3.6, full: 5.0 };
-const LIFT = 6.72;          // qəhrəman uçur: bu andan videodan ayrılıb sağ kənara öz uçuşunu davam etdirir
 const FLIGHT_MS = 1500;
 const WHEEL_FULL = 900;     // tam çıxış üçün lazım olan sürüşdürmə (px)
 /**
  * Hər maskotun öz videosu:
  * hero – LIFT anında qəhrəmanın xanası (video pikseli, mərkəz), uçuş kadrı ilə üst-üstə düşür;
  * cut – videodan qəhrəman kəsilən sahələr; aşağı xətt yığının üstündən keçməlidir, yoxsa əşyalar yarımçıq görünür;
- * land – uçuş kadrlarında qəhrəman duruş kadrlarından kiçikdirsə, sonda bu qədər böyüdülür.
+ * land – uçuş kadrlarında qəhrəman duruş kadrlarından kiçikdirsə, sonda bu qədər böyüdülür;
+ * pourTo – yığın hazırdır, animasiya dayanır (s);
+ * scrub – istifadəçi sürüşdürdükcə qəhrəman yığından çıxır (videonun from–full hissəsi), sonra özü uçur;
+ * lift – qəhrəman uçur: bu andan videodan ayrılıb sağ kənara öz uçuşunu davam etdirir (s);
+ * key – yaşıl fonun şəffaflaşma həddi (fonun yaşılı solğundursa aşağı olur).
  */
-interface Intro { src: string; hero: { x: number; y: number; w: number; h: number }; cut: Rect[]; land: number }
+interface Intro { src: string; hero: { x: number; y: number; w: number; h: number }; cut: Rect[]; land: number; pourTo: number; scrub: { from: number; full: number }; lift: number; key: [number, number] }
 const INTROS: Record<MascotId, Intro> = {
-  oglan: { src: '/brand/intro-megastore.mp4', hero: { x: 774, y: 300, w: 557, h: 626 }, cut: [[440, 1110, 508], [592, 668, 543]], land: 1.09 },
-  qiz: { src: '/brand/intro-qiz.mp4', hero: { x: 793, y: 242, w: 446, h: 502 }, cut: [[530, 1060, 470]], land: 1 }
+  oglan: { src: '/brand/intro-megastore.mp4', hero: { x: 774, y: 300, w: 557, h: 626 }, cut: [[440, 1110, 508], [592, 668, 543]], land: 1.09, pourTo: 3.5, scrub: { from: 3.6, full: 5.0 }, lift: 6.72, key: [0.09, 0.28] },
+  qiz: { src: '/brand/intro-qiz.mp4', hero: { x: 793, y: 242, w: 446, h: 502 }, cut: [[530, 1060, 470]], land: 1, pourTo: 3.5, scrub: { from: 3.6, full: 5.0 }, lift: 6.72, key: [0.09, 0.28] },
+  robot: { src: '/brand/intro-robot.mp4', hero: { x: 752, y: 256, w: 451, h: 507 }, cut: [[610, 900, 497]], land: 1.015, pourTo: 4.5, scrub: { from: 5.1, full: 6.4 }, lift: 7.45, key: [0.06, 0.22] }
 };
 /** uçuş kadrları, ardınca dönüb dayanma (hər ikisi 23 kadr, videonun davamıdır) */
 const CLIPS = ['fly', 'flip'];
 const SHEET = { cell: { w: 320, h: 360 }, cols: 8, frames: 23 };
 /** yükləmə bu müddətdə (ms) bitməsə giriş göstərilmir – səhifə örtülü qalmasın */
-const LOAD_MS = 5000;
+const LOAD_MS = 12000;
 
 const NO_FIT = { scale: 1, x: 0, y: 0 };
 /** videodakı sahə: [sol, sağ, aşağı] (yuxarıdan aşağı xəttə qədər) */
@@ -48,17 +46,35 @@ type Rect = [number, number, number];
 const NO_RECT: Rect = [0, 0, 0];
 
 let played = false;         // sayt daxilində ana səhifəyə qayıdanda təkrar oynamır
+// səhifə yenilənəndə brauzer köhnə sürüşdürmə yerini bərpa etməsin – yoxsa giriş buraxılır
+if (typeof window !== 'undefined' && window.location.pathname === '/' && !window.location.hash) window.history.scrollRestoration = 'manual';
 
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 // box: [sol, sağ, aşağı] sahəsinin içi 1, kənarları yumşaq
 // plate=1: tökülmə videosu boş fon kadrı (b) ilə müqayisə edilir – bulanıq düşən məhsullar təbii qalır
-const FRAG = `precision highp float;varying vec2 v;uniform sampler2D t,b;uniform float top,op,s,plate,grow,sharp;uniform vec2 off;uniform vec4 view;uniform vec3 hole,foot;
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D t,b;uniform float top,op,s,plate,grow,sharp;uniform vec2 off,keyAt;uniform vec4 view;uniform vec3 hole,foot;
+// pikselin qeyri-şəffaflığı (yaşıllıq nə qədər azdırsa, o qədər çox)
+float solid(vec3 c){return 1.-smoothstep(keyAt.x,keyAt.y,c.g-max(c.r,c.b));}
 vec4 key(vec2 u){if((u.x>.85&&u.y>.915))return vec4(0.);
 vec3 c=texture2D(t,u).rgb;vec2 p=vec2(${(1 / VIDEO.w).toFixed(6)},${(1 / VIDEO.h).toFixed(6)});
 vec3 n=(texture2D(t,u+vec2(p.x,0.)).rgb+texture2D(t,u-vec2(p.x,0.)).rgb+texture2D(t,u+vec2(0.,p.y)).rgb+texture2D(t,u-vec2(0.,p.y)).rgb)*.25;
-float still=1.-smoothstep(.0,.12,c.g-max(c.r,c.b));c=clamp(c+(c-n)*mix(.55,sharp*still,plate),0.,1.);float d=c.g-max(c.r,c.b);float a;vec3 f;
+float still=1.-smoothstep(.0,.12,c.g-max(c.r,c.b));
+// kənar təmizliyi: ətrafdakı 8 nöqtə – yaxında (2 px) fon varmı, içəridə (4,5 px) əşyanın öz rəngi nədir
+float low=1.,choke=1.,sum=0.;vec3 inner=vec3(0.);
+if(plate<.5){for(int i=0;i<8;i++){float g=float(i)*.785398;vec2 dir=vec2(cos(g),sin(g))*p;
+  float near=solid(texture2D(t,u+dir*2.2).rgb);low=min(low,near);choke=min(choke,solid(texture2D(t,u+dir*1.3).rgb));
+  vec3 q=texture2D(t,u+dir*4.5).rgb;float w=solid(q);w*=w*w*w;q.g=min(q.g,max(q.r,q.b));inner+=q*w;sum+=w;}}
+float rim=1.-low;
+c=clamp(c+(c-n)*mix(.55*(1.-rim),sharp*still,plate),0.,1.);float d=c.g-max(c.r,c.b);float a;vec3 f;
 if(plate>.5){vec3 k=texture2D(b,u).rgb;float dk=max(k.g-max(k.r,k.b),.2);a=clamp((1.-d/dk-.06)/.9,0.,1.);f=clamp(c-(1.-a)*k,0.,a);f.g=min(f.g,max(f.r*mix(.85,.92,smoothstep(.9,1.,a)),f.b));}
-else{a=1.-smoothstep(.09,.28,d);if(d>.015)c.g=max(c.r,c.b)+.015;f=c*a;}
+else{a=solid(c);
+// kənar təxminən 1 px içəri çəkilir
+a=smoothstep(.12,.95,mix(a,min(a,choke),.8));
+if(d>.015)c.g=max(c.r,c.b)+.015;
+// haşiyədəki yaşılımtıl rəng əşyanın daxili rəngi ilə əvəz olunur; nazik hissələrdə yalnız yaşıl azaldılır
+c.g=mix(c.g,min(c.g,max(c.r*.84,c.b)),rim);
+if(sum>.3)c=mix(c,inner/sum,rim*.85);
+f=c*a;}
 return vec4(f,a)*op*smoothstep(0.,.08,u.y*step(.5,plate)+1.-step(.5,plate));}
 // səhnə ekranın tam enindədir: video kənarlara doğru tədricən enləndirilir (mərkəz dəyişmir, təkrar yoxdur)
 float box(vec3 r,float x,float y){return (1.-smoothstep(r.z-3.,r.z+3.,y))*smoothstep(r.x-3.,r.x+3.,x)*(1.-smoothstep(r.y-3.,r.y+3.,x));}
@@ -106,6 +122,7 @@ function setup(canvas: HTMLCanvasElement) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const sharpLoc = gl.getUniformLocation(prog, 'sharp');
   return {
+    setKey: ([lo, hi]: [number, number]) => gl.uniform2f(gl.getUniformLocation(prog, 'keyAt'), lo, hi),
     setSharpen: (amount: number) => gl.uniform1f(sharpLoc, amount),
     clear: () => {
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -154,9 +171,12 @@ export function HeroIntro() {
     const gfx = setup(stage);
     const ctx = hero.getContext('2d');
     const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    const slow = !!net && (net.saveData || /2g|3g/.test(net.effectiveType ?? ''));
+    // "3g" qiymətləndirməsi etibarsızdır (yaxşı internetdə də çıxır): yalnız qənaət rejimi və 2g
+    const slow = !!net && (net.saveData || /2g/.test(net.effectiveType ?? ''));
     const touch = window.matchMedia('(pointer: coarse)').matches;
-    if (!gfx || !ctx || slow || prefersReducedMotion() || window.scrollY > 40) {
+    // ünvanda bölmə varsa (#...), istifadəçi ora gedir – giriş göstərilmir
+    if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!gfx || !ctx || slow || prefersReducedMotion() || window.location.hash) {
       timeout = window.setTimeout(end, 0);
       return () => window.clearTimeout(timeout);
     }
@@ -165,12 +185,12 @@ export function HeroIntro() {
     advanceRef.current = () => push(1);
     /** videonu sürüşdürmə nisbətinə qədər oynadır; qəhrəman tam çıxandan sonra sərbəst buraxır */
     const drive = () => {
-      if (!armed) { armed = true; video.currentTime = SCRUB.from; window.clearTimeout(timeout); }
-      if (!released && progress >= 1 && video.currentTime >= SCRUB.full - 0.06) {
+      if (!armed) { armed = true; video.currentTime = scrub.from; window.clearTimeout(timeout); }
+      if (!released && progress >= 1 && video.currentTime >= scrub.full - 0.06) {
         released = true;
         timeout = window.setTimeout(end, 12000);
       }
-      const target = SCRUB.from + progress * (SCRUB.full - SCRUB.from);
+      const target = scrub.from + progress * (scrub.full - scrub.from);
       const play = released || video.currentTime < target - 0.03;
       // geri sürüşdürəndə video da geri qayıdır: kiçik addımlarla geriyə sarınır
       const rewind = !released && video.currentTime > target + 0.05;
@@ -184,6 +204,8 @@ export function HeroIntro() {
     };
     const id = getMascot();
     const intro = INTROS[id];
+    const { scrub, pourTo } = intro;
+    gfx.setKey(intro.key);
     const sheets = CLIPS.map((clip) => Object.assign(new Image(), { src: `${MASCOTS[id].sheets}/${clip}.webp` }));
 
     // səhnə başlığın altında, aşağı kənara söykənir; dar ekranda yanlardan kəsilir
@@ -220,18 +242,19 @@ export function HeroIntro() {
       if (!started) {
         if (video.readyState < 3 || video.seeking || sheets.some((s) => !s.complete || !s.naturalWidth)) return;
         started = true;
+        root.classList.remove('is-loading');
         window.clearTimeout(timeout);
         timeout = window.setTimeout(end, 20000);
         video.currentTime = POUR_FROM;
         video.play().catch(end);
       }
-      if (!fadeAt && video.currentTime >= POUR_TO) {
+      if (!fadeAt && video.currentTime >= pourTo) {
         fadeAt = now;
         video.pause();
       }
       aim(pourZoom(fadeAt ? now - fadeAt : 0));
       if (!liftAt && fadeAt && now - fadeAt >= SETTLE_MS) drive();
-      if (!liftAt && released && (video.currentTime >= LIFT || video.ended)) {
+      if (!liftAt && released && (video.currentTime >= intro.lift || video.ended)) {
         liftAt = now;
         video.pause(); // qəhrəman artıq ayrıca çəkilir, videoda yalnız yığın qalır
         root.classList.add('is-lifting');
@@ -313,8 +336,14 @@ export function HeroIntro() {
         video.currentTime = POUR_FROM;
       }).catch(() => {});
     }
-    // video yüklənməsə səhifə örtülü qalmasın
-    timeout = window.setTimeout(end, LOAD_MS);
+    // video yüklənməsə səhifə örtülü qalmasın; arxa vərəqdə açılıbsa, vaxt vərəqə baxılandan sayılır
+    const giveUp = () => {
+      if (started) return;
+      if (document.hidden) timeout = window.setTimeout(giveUp, 1000);
+      else end();
+    };
+    root.classList.add('is-loading');
+    timeout = window.setTimeout(giveUp, LOAD_MS);
     raf = requestAnimationFrame(frame);
 
     return () => {

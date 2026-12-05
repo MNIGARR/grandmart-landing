@@ -17,6 +17,10 @@ html:not(.js) .intro { display: none; }
 .intro.is-lifting::after { opacity: 0; }
 .intro__stage { z-index: 1; }
 
+/* video yüklənir: boş ekran donmuş kimi görünməsin */
+.intro.is-loading::after { left: 50%; top: 42%; bottom: auto; width: 44px; height: 44px; margin-left: -22px; z-index: 2; border-radius: 50%; border: 4px solid rgb(127 127 127 / .25); border-top-color: var(--c-primary); background: none; animation: intro-spin .8s linear infinite; }
+@keyframes intro-spin { to { rotate: 360deg; } }
+
 /* gözləmə: "Aşağı sürüşdürün" */
 .intro { touch-action: none; }
 .intro__hint { position: absolute; z-index: 2; left: 50%; top: 18px; translate: -50% 0; display: grid; justify-items: center; gap: 4px; padding: 8px 18px; border: 0; background: none; color: var(--c-text); font: inherit; font-size: 17px; font-weight: 800; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
