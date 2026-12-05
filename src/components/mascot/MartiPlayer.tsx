@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { getMascot, MASCOTS } from '@/lib/mascot';
 
 /**
- * Marti-nin hərəkətləri: referans videodan fonu ayrılmış kadr dəstləri (public/brand/marti/*.webp),
+ * Marti-nin hərəkətləri: referans videodan fonu ayrılmış kadr dəstləri (public/brand/oglan/*.webp),
  * canvas üzərində saniyədə 24 kadr oynadılır.
  */
 const CELL = { w: 320, h: 360, cols: 8 };

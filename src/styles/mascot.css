@@ -1,6 +1,10 @@
 /* Maskot "Marti": səhifə boyu uçan personaj */
-.marti { position: fixed; top: 0; right: clamp(-12px, 0.2vw, 8px); z-index: 45; width: clamp(128px, 11.4vw, 196px); pointer-events: none; will-change: transform; }
+/* kadrın yan boşluğu ekrandan kənarda qalır: maskotun özü sürüşdürmə zolağının yanında dayanır */
+.marti { --marti-w: clamp(128px, 11.4vw, 196px); position: fixed; top: 0; right: calc(var(--marti-w) * -.165); z-index: 45; width: var(--marti-w); pointer-events: none; will-change: transform; }
 .marti__btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.marti__btn { transition: translate .25s; }
+/* uçuş pozası kadrın bütün enini tutur: kənarda kəsilməsin deyə içəri çəkilir */
+.marti:not(.is-left) .marti__btn:has(canvas[data-clip="fly"], canvas[data-clip="flip"]) { translate: -17% 0; }
 .marti__btn:focus-visible { outline-offset: 6px; border-radius: 16px; }
 .marti__body { transform-origin: 50% 20%; transition: transform .1s linear; }
 /* havada yüngül üzmə; pozalar canvas kadrlarındadır */
@@ -12,6 +16,7 @@
 .marti__trail { position: absolute; left: 36%; right: 36%; top: 78%; height: 46%; z-index: -1; border-radius: 50%; opacity: 0; transition: opacity .25s;
   background: linear-gradient(#fff, rgb(127 231 255 / .7) 30%, transparent); filter: blur(6px); }
 .marti.is-flying .marti__trail { opacity: 1; animation: marti-flame .14s ease-in-out infinite alternate; }
+.marti__btn:has(canvas[data-clip="fly"]) .marti__trail { left: 8%; right: 64%; top: 70%; rotate: 52deg; transform-origin: 50% 0; }
 @keyframes marti-flame { to { transform: scale(.75, 1.25); } }
 
 .marti__bubble {
@@ -29,7 +34,7 @@
 @keyframes marti-ring { 0% { opacity: 1; r: 6px; } 100% { opacity: 0; r: 44px; } }
 
 @media (max-width: 640px) {
-  .marti { width: 100px; right: -14px; }
+  .marti { --marti-w: 100px; }
   .marti__bubble { font-size: 12.5px; max-width: 200px; }
 }
 @media (prefers-reduced-motion: reduce) {

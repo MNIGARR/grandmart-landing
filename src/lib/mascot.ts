@@ -1,4 +1,4 @@
-/** Sayt hər açılanda maskot təsadüfi seçilir: oğlan və ya qız. Giriş animasiyası və künc maskotu eyni seçimi işlədir. */
+/** Sayt hər açılışda təsadüfi maskotla (və onun giriş videosu ilə) açılır; kənarda duran maskota toxunanda o biri ilə əvəzlənir. */
 export type MascotId = 'oglan' | 'qiz';
 
 /**
@@ -9,14 +9,14 @@ interface Mascot { sheets: string; hello: string; beam: { clip: 'talk' | 'thumbs
 
 export const MASCOTS: Record<MascotId, Mascot> = {
   oglan: {
-    sheets: '/brand/marti',
+    sheets: '/brand/oglan',
     hello: 'Salam! Mən Martiyəm – sizin alış-veriş qoruyucunuz.',
-    beam: { clip: 'talk', eyes: [[121, 52, 139, 51], [126, 52, 146, 51], [135, 53, 155, 52], [142, 56, 162, 55], [145, 60, 164, 59], [141, 59, 161, 59], [136, 63, 157, 63], [136, 63, 157, 64]] }
+    beam: { clip: 'talk', eyes: [[115.5, 62, 134.5, 60], [116, 62.5, 134, 60.5], [116, 63, 134.5, 61.5], [116, 64.5, 134, 62.5], [116, 66, 134.5, 64], [116, 67.5, 134, 65.5], [115.5, 68.5, 134.5, 67.5], [116, 71, 134.5, 68.5]] }
   },
   qiz: {
     sheets: '/brand/marti-qiz',
     hello: 'Salam! Mən sizin alış-veriş qoruyucunuzam.',
-    beam: { clip: 'thumbs', eyes: [[162.5, 55, 182, 59], [163.5, 55, 182, 60], [163, 55, 182, 60], [162.5, 55, 182, 60], [162, 56, 182, 60.5], [162.5, 55.5, 181.5, 60], [161, 55, 181, 60], [161, 56, 181, 60.5]] }
+    beam: { clip: 'talk', eyes: [[134, 73, 155, 71.5], [134, 74.5, 155, 72.5], [134, 75, 155, 73], [134, 75, 155, 73], [134, 71.5, 155, 69.5], [134, 70, 155, 68], [133.5, 65.5, 155, 63.5], [133, 62.5, 155.5, 60.5]] }
   }
 };
 
