@@ -25,6 +25,13 @@ export function Footer() {
           <div>
             <div className="footer__brand">{BRAND.name}</div>
             <p>{TEXT.footer.about}</p>
+            <ul className="footer__social" aria-label="Sosial şəbəkələr">
+              {BRAND.socials.map((s) => (
+                <li key={s.href}>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={`Megastore – ${s.label}`} title={s.label}><Icon name={s.icon} /></a>
+                </li>
+              ))}
+            </ul>
           </div>
           <div>
             <h4>{TEXT.footer.contactTitle}</h4>

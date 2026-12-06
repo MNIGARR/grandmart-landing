@@ -21,7 +21,7 @@ export function Section({ id, titleId, eyebrow, title, lead, children, reveal = 
         <div>
           <span className="eyebrow">{eyebrow}</span>
           <h2 id={titleId}>{title}</h2>
-          <p>{lead}</p>
+          {lead && <p>{lead}</p>}
         </div>
       </div>
       {children}

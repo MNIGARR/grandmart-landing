@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProductImage } from '@/components/ui/ProductImage';
-import { GAME_LEVELS } from '@/data/game';
+import { GAME_LEVELS, SHELF_FACES } from '@/data/game';
 import { PRODUCT_BY_ID } from '@/data/products';
 import { useCartActions } from '@/hooks/useCartActions';
 import { money } from '@/lib/format';
@@ -14,6 +14,8 @@ type Phase = 'loading' | 'intro' | 'play' | 'wrong' | 'won' | 'failed';
 interface Picked { id: string; key: number }
 
 const name = (id: string) => PRODUCT_BY_ID[id].name;
+/** məhsulun durduğu rəfin lövhə adı */
+const aisle = (id: string) => SHELF_FACES.find((f) => f.ids.includes(id))?.sign ?? 'MEGASTORE';
 const countOf = (basket: Picked[], id: string) => basket.filter((b) => b.id === id).length;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const starsFor = (sec: number) => (sec <= 75 ? 3 : sec <= 150 ? 2 : 1);
@@ -38,8 +40,11 @@ export function Game() {
   const [basket, setBasket] = useState<Picked[]>([]);
   const [seconds, setSeconds] = useState(0);
   const [atTill, setAtTill] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [locked, setLocked] = useState(false);
   const [message, setMessage] = useState('');
+  /** rəfdən çıxarılıb gözün qarşısına gətirilmiş məhsul */
+  const [held, setHeld] = useState<string | null>(null);
   const [addedToCart, setAddedToCart] = useState(false);
 
   const data = GAME_LEVELS[level];
@@ -47,16 +52,9 @@ export function Game() {
   const missing = need.map(([id, n]) => [id, n - countOf(basket, id)] as const).filter(([, n]) => n > 0);
   const extra = [...new Set(basket.map((b) => b.id))].map((id) => [id, countOf(basket, id) - (data.need[id] ?? 0)] as const).filter(([, n]) => n > 0);
 
-  const check = useCallback(() => {
-    const ok = Object.entries(GAME_LEVELS[level].need).every(([id, n]) => countOf(basket, id) === n)
-      && basket.every((b) => GAME_LEVELS[level].need[b.id]);
-    if (ok) writeStorage('game-level', Math.min(level + 1, GAME_LEVELS.length - 1));
-    setPhase(ok ? 'won' : 'wrong');
-  }, [basket, level]);
 
   // səhnənin callback-ləri həmişə son vəziyyəti görsün
-  const latest = useRef({ check });
-  useEffect(() => { latest.current = { check }; });
+  const latest = useRef({ check: () => {}, undo: () => {} });
 
   const messageTimer = useRef(0);
   const flash = useCallback((text: string) => {
@@ -64,6 +62,25 @@ export function Game() {
     window.clearTimeout(messageTimer.current);
     messageTimer.current = window.setTimeout(() => setMessage(''), 2200);
   }, []);
+
+  const check = useCallback(() => {
+    if (scanning || phase !== 'play') return;
+    if (held) { flash('Əvvəlcə məhsulu arabaya atın və ya rəfə qaytarın'); return; }
+    if (!atTill) { flash('Ödəniş üçün piştaxtanın qarşısında, sarı zonada dayanın'); return; }
+    if (!basket.length) { flash('Səbət boşdur'); return; }
+    const ok = Object.entries(GAME_LEVELS[level].need).every(([id, n]) => countOf(basket, id) === n)
+      && basket.every((b) => GAME_LEVELS[level].need[b.id]);
+    setScanning(true);
+    ctl.current?.checkout(
+      (id) => flash(`Barkod oxundu: ${name(id)} · ${money(PRODUCT_BY_ID[id].price)}`),
+      () => {
+        setScanning(false);
+        if (ok) writeStorage('game-level', Math.min(level + 1, GAME_LEVELS.length - 1));
+        else ctl.current?.unscan();
+        setPhase(ok ? 'won' : 'wrong');
+      }
+    );
+  }, [basket, level, atTill, scanning, phase, flash, held]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +91,7 @@ export function Game() {
         game = createGame({
           canvas: canvasRef.current,
           info: (id) => ({ name: name(id), price: money(PRODUCT_BY_ID[id].price) }),
-          onPick: (id, key) => { setBasket((b) => [...b, { id, key }]); flash(`${name(id)} səbətə qoyuldu`); },
+          onPick: (id, key) => { setBasket((b) => [...b, { id, key }]); flash(`${name(id)} arabaya atıldı`); },
           onTooFar: () => flash('Bir az yaxınlaşın'),
           onHover: (id, x, y) => {
             const tip = tipRef.current;
@@ -84,6 +101,8 @@ export function Game() {
           },
           onZone: setAtTill,
           onLock: setLocked,
+          onInspect: (id) => setHeld(id),
+          onUndo: () => latest.current.undo(),
           onCheckoutClick: () => latest.current.check()
         });
         ctl.current = game;
@@ -135,6 +154,36 @@ export function Game() {
     ctl.current?.putBack(item.key);
     setBasket((b) => b.filter((x) => x.key !== item.key));
   };
+  const undo = () => {
+    const last = basket[basket.length - 1];
+    if (last) putBack(last);
+  };
+  useEffect(() => { latest.current = { check, undo }; });
+  const baseRef = useRef<HTMLDivElement>(null);
+  const knobRef = useRef<HTMLElement>(null);
+  const stickId = useRef<number | null>(null);
+  const aim = (e: React.PointerEvent) => {
+    const r = baseRef.current!.getBoundingClientRect();
+    const R = r.width / 2;
+    let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+    const len = Math.hypot(dx, dy), max = R * 0.62;
+    if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
+    knobRef.current!.style.transform = `translate(${dx}px, ${dy}px)`;
+    const dead = 0.12, nx = dx / max, ny = -dy / max;
+    ctl.current?.setStick(Math.hypot(nx, ny) < dead ? 0 : nx, Math.hypot(nx, ny) < dead ? 0 : ny);
+  };
+  const stickEnd = (e: React.PointerEvent) => {
+    if (e.pointerId !== stickId.current) return;
+    stickId.current = null;
+    if (knobRef.current) knobRef.current.style.transform = '';
+    ctl.current?.setStick(0, 0);
+  };
+  const stickEvents = {
+    onPointerDown: (e: React.PointerEvent) => { if (stickId.current !== null) return; stickId.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); aim(e); },
+    onPointerMove: (e: React.PointerEvent) => { if (e.pointerId === stickId.current) aim(e); },
+    onPointerUp: stickEnd,
+    onPointerCancel: stickEnd
+  };
   const hold = (move: Move) => ({
     onPointerDown: (e: React.PointerEvent) => { e.currentTarget.setPointerCapture(e.pointerId); ctl.current?.setMove(move, true); },
     onPointerUp: () => ctl.current?.setMove(move, false),
@@ -150,6 +199,18 @@ export function Game() {
       <div className="game__tip" ref={tipRef} hidden />
       {locked && <span className="game__cross" aria-hidden="true" />}
       {phase === 'play' && !locked && <p className="game__resume">Ətrafa baxmaq üçün ekrana klikləyin · Siçanı buraxmaq: Esc</p>}
+
+      {held && (
+        <aside className="game__item" aria-label="Məhsula baxış">
+          <ProductImage product={PRODUCT_BY_ID[held]} size={96} priority />
+          <small>{aisle(held)}</small>
+          <h2>{name(held)}</h2>
+          <b>{money(PRODUCT_BY_ID[held].price)}</b>
+          <button className="game__add" type="button" onClick={() => ctl.current?.confirm()}>Arabaya at <kbd>Enter</kbd></button>
+          <button className="game__back" type="button" onClick={() => ctl.current?.release()}>Rəfə qaytar <kbd>Backspace</kbd></button>
+          <p>Klik – arabaya, sağ klik – rəfə qaytarmaq</p>
+        </aside>
+      )}
 
       <aside className="game__list" aria-label="Alış-veriş siyahısı">
         <p>Mərhələ {level + 1} / {GAME_LEVELS.length}</p>
@@ -183,10 +244,15 @@ export function Game() {
             </li>
           ))}
           {!basket.length && <li className="game__empty">Səbət boşdur – rəfdəki məhsula klikləyin</li>}
+          {basket.length > 0 && <li className="game__empty game__undo">Backspace / sağ klik – sonuncunu rəfə qaytar</li>}
         </ul>
-        <button className="game__pay" type="button" disabled={!atTill || !basket.length || phase !== 'play'} onClick={check}>
-          {atTill ? 'Kassada yoxlat' : 'Kassaya yaxınlaşın'}
+        <button className="game__pay" type="button" disabled={!atTill || !basket.length || phase !== 'play' || scanning || !!held} onClick={check}>
+          {scanning ? 'Barkodlar oxunur…' : atTill ? 'Kassada yoxlat' : 'Kassanın qarşısına keçin'}
         </button>
+      </div>
+
+      <div className="game__stick" aria-label="Hərəkət cövstikası" ref={baseRef} {...stickEvents}>
+        <i ref={knobRef} />
       </div>
 
       <div className="game__pad" aria-label="Hərəkət düymələri">
@@ -204,7 +270,7 @@ export function Game() {
                 <h2 id="gameCardTitle">{data.title}</h2>
                 <p>{data.story}</p>
                 <ul className="game__need">{need.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul>
-                <p className="game__how"><b>Gəzmək:</b> W A S D və ya ekran düymələri · <b>Baxmaq:</b> siçanı tərpədin (telefonda barmaqla çəkin), Esc – siçanı buraxır · <b>Götürmək:</b> nişangahı məhsula tuşlayıb klikləyin · Sonda kassaya gedin.</p>
+                <p className="game__how"><b>Gəzmək:</b> W A S D (telefonda sol alt küncdəki cövstika: yumrunu tutub istiqamətə sürüşdürün) · <b>Baxmaq:</b> siçanı tərpədin (telefonda ekranı barmaqla çəkin), Esc – siçanı buraxır · <b>Götürmək:</b> nişangahı məhsula tuşlayıb klikləyin – məhsul gözünüzün qarşısına gəlir; klik / Enter – arabaya atır, sağ klik / Backspace – rəfə qaytarır · Arabadakı sonuncunu da Backspace və ya sağ klik rəfə qaytarır (siçan buraxılıbsa, alt paneldəki şəkilə klikləyin) · Sonda piştaxtanın qarşısındakı sarı zonada dayanın – kassir barkodları oxudur.</p>
                 <button className="btn btn--primary" type="button" onClick={play}>Başla</button>
                 {level > 0 && <button className="btn btn--ghost" type="button" onClick={() => start(0)}>Birinci mərhələdən</button>}
               </>
@@ -220,7 +286,8 @@ export function Game() {
             )}
             {phase === 'won' && (
               <>
-                <h2 id="gameCardTitle">{last ? 'Siz alış-veriş ustasısınız!' : 'Düzgün yığdınız!'}</h2>
+                <span className="game__check" aria-hidden="true">✓</span>
+                <h2 id="gameCardTitle">{last ? 'Siz alış-veriş ustasısınız!' : 'Ödənişiniz qəbul olundu!'}</h2>
                 <p className="game__stars" aria-label={`${starsFor(seconds)} ulduz`}>{'★'.repeat(starsFor(seconds))}<span>{'★'.repeat(3 - starsFor(seconds))}</span></p>
                 <p>Vaxt: <b>{clock(seconds)}</b> · Səbətin dəyəri: <b>{money(basket.reduce((s, b) => s + PRODUCT_BY_ID[b.id].price, 0))}</b></p>
                 <button className="btn btn--primary" type="button" onClick={() => start(last ? 0 : level + 1)}>{last ? 'Yenidən oyna' : 'Növbəti mərhələ'}</button>

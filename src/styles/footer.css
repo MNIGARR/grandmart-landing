@@ -45,3 +45,10 @@
 @keyframes footer-legs { 0%, 30% { opacity: .2; } 55%, 88% { opacity: 1; } 100% { opacity: .2; } }
 @media (max-width: 640px) { .footer__logo { width: 68vw; right: 16px; } }
 @media (prefers-reduced-motion: reduce) { .footer__logo, .footer__frame, .footer__legs, .footer__tick { animation: none; } }
+
+.footer .footer__social { display: flex; gap: 10px; margin-top: 16px; }
+.footer__social a { display: block; border-radius: 50%; transition: transform .2s var(--ease-out); }
+.footer__social a:hover { transform: translateY(-2px); text-decoration: none; }
+.footer__social .ico { width: 40px; height: 40px; transition: background-color .2s, color .2s; }
+.footer__social a:hover .ico { background: var(--c-yellow); color: #2a1500; }
+.footer__social .ico svg { width: 20px; height: 20px; }

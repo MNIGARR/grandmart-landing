@@ -4,7 +4,11 @@
  */
 import * as THREE from 'three';
 import { CHECKOUT, SHELF_FACES, type ShelfFace } from '@/data/game';
-import { getMascot, MASCOTS } from '@/lib/mascot';
+import { MASCOTS, type MascotId } from '@/lib/mascot';
+
+/** kassanın yanındakı maskotların 3D modelləri (public/models); fayl yoxdursa şəkil lövhəsi qalır */
+const MODEL_OF: Record<MascotId, string> = { robot: '/models/megatron.glb', oglan: '/models/superm.glb', qiz: '/models/kapitanm.glb' };
+const MODEL_H = 1.7;
 
 const FONT = '"Manrope", system-ui, "Segoe UI", sans-serif';
 const EYE = 1.6;
@@ -29,13 +33,26 @@ export interface GameOptions {
   onCheckoutClick: () => void;
   /** siçan oyuna kilidləndi / buraxıldı (Esc) */
   onLock: (locked: boolean) => void;
+  /** məhsul rəfdən çıxıb gözün qarşısına gəldi (baxış kartı); null – baxış bitdi */
+  onInspect: (id: string | null, key: number) => void;
+  /** Backspace / sağ klik: arabadakı sonuncu məhsulu rəfə qaytarmaq istəyi */
+  onUndo: () => void;
 }
 
 export interface GameController {
   /** siçanı oyuna kilidləyir – yalnız istifadəçinin klikindən çağırılmalıdır */
   lock: () => void;
   setMove: (m: Move, on: boolean) => void;
+  /** ekran cövstikası: x – sağa/sola, y – irəli/geri, hər biri -1..1 */
+  setStick: (x: number, y: number) => void;
   putBack: (key: number) => void;
+  /** baxılan məhsulu arabaya atır / rəfə qaytarır */
+  confirm: () => void;
+  release: () => void;
+  /** arabadakı məhsulları lentə qoyur, kassir barkodlarını oxudur; bitəndə onDone */
+  checkout: (onScan: (id: string) => void, onDone: () => void) => void;
+  /** oxunmuş məhsulları arabaya qaytarır (siyahı düz olmayanda) */
+  unscan: () => void;
   reset: () => void;
   setPaused: (paused: boolean) => void;
   dispose: () => void;
@@ -138,9 +155,9 @@ export function createGame(o: GameOptions): GameController {
 
   /* ---------- otaq ---------- */
   const floorMap = canvasTex(256, 256, (g) => {
-    g.fillStyle = '#d6d2c8'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#ecebe6'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 2200; i++) { g.fillStyle = Math.random() < 0.5 ? '#ffffff2c' : '#7d776b1f'; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
-    g.strokeStyle = '#b3aea2'; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
+    g.strokeStyle = '#cfcbc1'; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
   });
   floorMap.wrapS = floorMap.wrapT = THREE.RepeatWrapping;
   floorMap.repeat.set(22, 28);
@@ -153,12 +170,12 @@ export function createGame(o: GameOptions): GameController {
   add(ceil, 0, 4.2, -1);
   const lamp = new THREE.MeshBasicMaterial({ color: 0xffffff });
   for (let x = -8; x <= 8; x += 4) for (let z = -12; z <= 10; z += 4.4) box(0.5, 0.05, 1.8, lamp, x, 4.17, z, undefined, false);
-  const wall = mat(0xe8e5dc, { roughness: 0.92 });
+  const wall = mat(0xf4f2ed, { roughness: 0.92 });
   box(0.2, 4.2, 28, wall, -11, 2.1, -1, undefined, false);
   box(0.2, 4.2, 28, wall, 11, 2.1, -1, undefined, false);
   box(22, 4.2, 0.2, wall, 0, 2.1, -14, undefined, false);
   box(22, 4.2, 0.2, wall, 0, 2.1, 12, undefined, false);
-  box(22, 0.5, 0.05, mat(0x1c7c3b), 0, 3.3, 11.86, undefined, false);
+  box(22, 0.5, 0.05, mat(0xd71920), 0, 3.3, 11.86, undefined, false);
 
   const textPlane = (text: string, w: number, h: number, bg: string, fg = '#fff') => {
     const map = canvasTex(1024, Math.round((1024 * h) / w), (g) => {
@@ -261,6 +278,8 @@ export function createGame(o: GameOptions): GameController {
   const white = mat(0xf2f3f1, { roughness: 0.4, metalness: 0.18 });
   const steel = mat(0x8f9692, { metalness: 0.65, roughness: 0.32 });
   const wood = mat(0xb07d4a, { roughness: 0.82 });
+const backDark = mat(0x2c2b2e, { roughness: 0.6 });
+const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
 
   function priceStrip(id: string, width: number) {
     const info = o.info(id);
@@ -283,22 +302,24 @@ export function createGame(o: GameOptions): GameController {
     const L = face.length;
     const depth = 0.58;
     const levels = face.kind === 'produce' ? [0.55, 1.15] : [0.2, 0.78, 1.36, 1.94];
-    box(L, face.kind === 'produce' ? 1.7 : 2.55, 0.05, face.kind === 'fridge' ? mat(0xcfe4ee) : white, 0, face.kind === 'produce' ? 0.85 : 1.275, -depth / 2, f);
+    box(L, face.kind === 'produce' ? 1.7 : 2.55, 0.05, face.kind === 'fridge' ? mat(0xcfe4ee) : face.kind === 'shelf' ? backDark : white, 0, face.kind === 'produce' ? 0.85 : 1.275, -depth / 2, f);
     box(L, 0.18, depth, mat(0x2b302d), 0, 0.09, 0, f);
     levels.forEach((y) => {
       box(L, 0.04, depth, face.kind === 'produce' ? wood : white, 0, y - 0.02, 0, f);
-      box(L, 0.06, 0.015, mat(0x1c7c3b), 0, y - 0.04, depth / 2 + 0.005, f, false);
+      box(L, 0.06, 0.015, mat(0xd71920), 0, y - 0.04, depth / 2 + 0.005, f, false);
       if (face.kind === 'produce') {
         box(L, 0.12, 0.03, wood, 0, y + 0.05, depth / 2 - 0.015, f);
       }
     });
-    for (let x = -L / 2; x <= L / 2 + 0.01; x += L / 4) box(0.035, face.kind === 'produce' ? 1.7 : 2.55, 0.035, steel, x, face.kind === 'produce' ? 0.85 : 1.275, depth / 2 - 0.02, f);
+    for (let x = -L / 2; x <= L / 2 + 0.01; x += L / 4) box(0.035, face.kind === 'produce' ? 1.7 : 2.55, 0.035, face.kind === 'shelf' ? frameDark : steel, x, face.kind === 'produce' ? 0.85 : 1.275, depth / 2 - 0.02, f);
     if (face.kind === 'fridge') {
       box(L, 0.22, depth + 0.14, mat(0xdfe7ea, { metalness: 0.4 }), 0, 2.66, 0.04, f);
       box(L, 0.04, 0.04, new THREE.MeshBasicMaterial({ color: 0xeafaff }), 0, 2.52, depth / 2, f, false);
     }
     const board = textPlane(face.sign, Math.min(3.6, L * 0.34), 0.4, face.color);
-    add(board, 0, face.kind === 'produce' ? 2.35 : 3.02, depth / 2 - 0.2, f);
+    // rəf başlığı: tünd çərçivə üstündə kateqoriya lövhəsi
+    if (face.kind === 'shelf') box(L, 0.46, depth + 0.04, frameDark, 0, 2.77, 0, f);
+    add(board, 0, face.kind === 'produce' ? 2.35 : face.kind === 'shelf' ? 2.77 : 3.02, face.kind === 'shelf' ? depth / 2 + 0.03 : depth / 2 - 0.2, f);
 
     const seg = L / face.ids.length;
     face.ids.forEach((id, i) => {
@@ -359,24 +380,72 @@ export function createGame(o: GameOptions): GameController {
   };
 
   /* ---------- kassa ---------- */
+  const TILL_X = CHECKOUT.x + 0.6;
+  const SCAN_X = -0.2; // skanerin piştaxta daxilindəki yeri
+  const PAD = { x0: 6.0, x1: 7.3, z0: CHECKOUT.z - 1.05, z1: CHECKOUT.z + 1.05 };
   const till = new THREE.Group();
-  add(till, CHECKOUT.x, 0, CHECKOUT.z);
+  // piştaxta divara paralel durur, kassir divarla piştaxta arasındadır; alıcı -x tərəfdən yaxınlaşır
+  add(till, TILL_X, 0, CHECKOUT.z);
+  till.rotation.y = -Math.PI / 2;
   box(2.6, 0.92, 0.9, mat(0xe5e1d8), 0, 0.46, 0, till);
   box(2.7, 0.07, 1, mat(0x2f3532, { roughness: 0.25, metalness: 0.3 }), 0, 0.955, 0, till);
   box(0.08, 0.35, 0.08, steel, 0.6, 1.15, 0, till);
   box(0.55, 0.38, 0.05, mat(0x14181a, { roughness: 0.15 }), 0.6, 1.45, 0, till);
   box(0.4, 0.12, 0.3, mat(0x23282a), -0.2, 1.05, 0.1, till);
-  box(2.6, 0.18, 0.04, mat(0x1c7c3b), 0, 0.78, 0.46, till, false);
-  add(textPlane('KASSA', 1.8, 0.42, '#7a2fa8'), 0, 2.75, 0, till);
-  const tillBack = add(textPlane('KASSA', 1.8, 0.42, '#7a2fa8'), 0, 2.75, -0.01, till);
+  box(2.6, 0.18, 0.04, mat(0xd71920), 0, 0.78, 0.46, till, false);
+  add(textPlane('KASSA', 1.8, 0.42, '#d71920', '#ffd23f'), 0, 2.75, 0, till);
+  const tillBack = add(textPlane('KASSA', 1.8, 0.42, '#d71920', '#ffd23f'), 0, 2.75, -0.01, till);
   tillBack.rotation.y = Math.PI;
   const tillHit = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.8, 1.1), hitMat);
   add(tillHit, 0, 0.9, 0, till);
   tillHit.userData.index = -1;
   hits.push(tillHit);
 
+  // konveyer lenti və kassir (alıcılar +z tərəfdən yaxınlaşır, kassir arxadadır)
+  const belt = mat(0x1b1d1f, { roughness: 0.8 });
+  box(1.15, 0.05, 0.5, belt, -0.6, 1.0, 0.12, till);
+  for (let i = 0; i < 6; i++) box(1.15, 0.052, 0.018, mat(0x3a3d40), -0.6, 1.0, -0.1 + i * 0.08, till, false);
+  [-0.17, 0.37].forEach((z) => box(1.2, 0.07, 0.03, mat(0xffd23f, { metalness: 0.3 }), -0.6, 1.03, z, till, false));
+  // barkod skaneri (lentin sonunda), qırmızı lazer xətti və məhsulların düşdüyü kağız torba
+  box(0.16, 0.012, 0.36, mat(0x0b0d0e, { roughness: 0.2, metalness: 0.4 }), SCAN_X, 1.03, 0.12, till, false);
+  const laser = add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.36), new THREE.MeshBasicMaterial({ color: 0xff2a2a })), SCAN_X, 1.045, 0.12, till);
+  laser.visible = false;
+  box(0.3, 0.32, 0.22, mat(0xb98a55, { roughness: 0.9 }), 0.95, 1.15, 0.12, till);
+  // alıcının dayanacağı zona: yalnız burada ödəniş qəbul olunur
+  const padMat = mat(0xffd23f, { roughness: 0.6 });
+  box(PAD.x1 - PAD.x0, 0.006, PAD.z1 - PAD.z0, new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.22, depthWrite: false }), (PAD.x0 + PAD.x1) / 2, 0.008, (PAD.z0 + PAD.z1) / 2, undefined, false);
+  [[(PAD.x0 + PAD.x1) / 2, PAD.z0, PAD.x1 - PAD.x0, 0.05], [(PAD.x0 + PAD.x1) / 2, PAD.z1, PAD.x1 - PAD.x0, 0.05], [PAD.x0, (PAD.z0 + PAD.z1) / 2, 0.05, PAD.z1 - PAD.z0], [PAD.x1, (PAD.z0 + PAD.z1) / 2, 0.05, PAD.z1 - PAD.z0]]
+    .forEach(([x, z, w, d]) => box(w, 0.012, d, padMat, x, 0.012, z, undefined, false));
+  const cashier = add(new THREE.Group(), 0.35, 0, -1.0, till);
+  const skin = mat(0xf0c9a0, { roughness: 0.7 }), shirt = mat(0xffd23f, { roughness: 0.65 }), cap = mat(0xd71920, { roughness: 0.6 });
+  box(0.3, 0.85, 0.2, mat(0x23262b), 0, 0.43, 0, cashier);
+  box(0.46, 0.62, 0.26, shirt, 0, 1.16, 0, cashier);
+  box(0.47, 0.1, 0.27, cap, 0, 0.98, 0, cashier, false);
+  box(0.12, 0.1, 0.01, white, -0.1, 1.3, 0.135, cashier, false);
+  let cashArm: THREE.Mesh | null = null;
+  [-1, 1].forEach((side) => {
+    const arm = box(0.1, 0.5, 0.1, shirt, side * 0.29, 1.2, 0.1, cashier);
+    arm.rotation.x = -(side < 0 ? 1.05 : 0.7);
+    if (side > 0) cashArm = arm;
+  });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), skin);
+  head.castShadow = true;
+  add(head, 0, 1.62, 0, cashier);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x3a2a20));
+  add(hair, 0, 1.64, -0.01, cashier).rotation.x = -0.25;
+  box(0.3, 0.05, 0.3, cap, 0, 1.75, 0.01, cashier, false);
+  box(0.24, 0.025, 0.14, cap, 0, 1.74, 0.17, cashier, false);
+  [-0.045, 0.045].forEach((x) => add(new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mat(0x111111)), x, 1.63, 0.125, cashier));
+  const hello = canvasTex(512, 160, (g) => {
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(6, 6, 500, 118, 28); g.fill();
+    g.beginPath(); g.moveTo(236, 120); g.lineTo(262, 156); g.lineTo(284, 120); g.fill();
+    g.fillStyle = '#221716'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 40px ${FONT}`;
+    g.fillText('Salam! Xoş gəlmisiniz.', 256, 66, 460);
+  });
+  add(new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.33), new THREE.MeshBasicMaterial({ map: hello, transparent: true })), 0.35, 2.25, -0.7, till);
+
   // səbət dirəkləri və dekor
-  for (let i = 0; i < 4; i++) box(0.55, 0.07, 0.42, mat(0x1c7c3b), -8.6, 0.12 + i * 0.09, 9.6, undefined, true);
+  for (let i = 0; i < 4; i++) box(0.55, 0.07, 0.42, mat(0xd71920), -8.6, 0.12 + i * 0.09, 9.6, undefined, true);
 
   /* ---------- bəzək: posterlər, rəf sonu stendləri, yolka, arabalar, giriş ---------- */
   const imagePlane = (src: string, w: number, h: number) => {
@@ -423,10 +492,10 @@ export function createGame(o: GameOptions): GameController {
     g.beginPath(); g.moveTo(64, 10); g.lineTo(116, 66); g.lineTo(88, 66); g.lineTo(88, 118); g.lineTo(40, 118); g.lineTo(40, 66); g.lineTo(12, 66); g.closePath(); g.fill();
   });
   const arrowMat = new THREE.MeshBasicMaterial({ map: arrowMap, transparent: true, opacity: 0.8, depthWrite: false });
-  [-1, 1.2, 3.4].forEach((x) => {
+  [5.7, 6.4].forEach((x) => {
     const a = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), arrowMat);
     a.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
-    add(a, x, 0.012, 7.4);
+    add(a, x, 0.012, CHECKOUT.z + 0.55);
   });
 
   // rəf sonu stendləri: endirim qutuları və lövhə
@@ -483,16 +552,93 @@ export function createGame(o: GameOptions): GameController {
     box(0.05, 0.05, 0.56, red, 0.48, 0.98, 0, cart);
   });
 
-  // girişdə qarşılayan maskot (saytdakı ilə eyni): hərəkət dəstinin ilk kadrı, 320x360
-  const sheet = new Image();
-  const standeeMap = canvasTex(320, 360, () => {});
-  sheet.onload = () => {
-    (standeeMap.image as HTMLCanvasElement).getContext('2d')?.drawImage(sheet, 0, 0, 320, 360, 0, 0, 320, 360);
-    standeeMap.needsUpdate = true;
+  // rəf cərgələrinin başında tavandan asılan kateqoriya lövhələri
+  [-5, 0, 5].forEach((gx) => {
+    const text = SHELF_FACES.filter((face) => face.kind === 'shelf' && Math.abs(face.x - gx) < 1).sort((a, b) => a.x - b.x).map((face) => face.sign).join('  ·  ');
+    ([[4.55, 0], [-8.6, Math.PI]] as const).forEach(([z, ry]) => {
+      const g = add(new THREE.Group(), gx, 3.25, z);
+      g.rotation.y = ry;
+      box(2.5, 0.6, 0.06, dark, 0, 0, 0, g, false);
+      box(2.5, 0.05, 0.07, gold, 0, -0.32, 0, g, false);
+      add(textPlane(text, 2.36, 0.46, '#d71920'), 0, 0, 0.035, g);
+      const back = add(textPlane(text, 2.36, 0.46, '#d71920'), 0, 0, -0.035, g);
+      back.rotation.y = Math.PI;
+      [-1, 1].forEach((side) => box(0.03, 0.7, 0.03, steel, side * 1.1, 0.65, 0, g, false));
+    });
+  });
+
+  /* ---------- birinci şəxsin arabası (ekranın altında; divar/rəfə girib kəsilməsin deyə həmişə üstdə çəkilir) ---------- */
+  S.add(cam);
+  const overlay = <T extends THREE.Material>(m: T) => { m.depthTest = false; return m; };
+  const wireO = overlay(mat(0xc9d0d4, { metalness: 0.7, roughness: 0.3 }));
+  const redO = overlay(mat(0xd71920, { roughness: 0.35 }));
+  const cartG = add(new THREE.Group(), 0, -0.4, -1.05, cam);
+  cartG.rotation.x = 0.4;
+  cartG.scale.setScalar(0.72);
+  const ob = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => {
+    const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    q.renderOrder = 20;
+    return add(q, x, y, z, cartG);
   };
-  sheet.src = `${MASCOTS[getMascot()].sheets}/idle.webp`;
-  add(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.69), new THREE.MeshBasicMaterial({ map: standeeMap, alphaTest: 0.4, transparent: true, side: THREE.DoubleSide })), 2.6, 0.95, 5.9);
-  box(0.8, 0.12, 0.4, red, 2.6, 0.06, 5.9);
+  ob(0.86, 0.012, 0.56, overlay(mat(0x8f979b, { transparent: true, opacity: 0.5, roughness: 0.5 })), 0, 0, 0);
+  for (let i = -4; i <= 4; i++) ob(0.007, 0.007, 0.56, wireO, i * 0.105, 0.002, 0);
+  [0.08, 0.16, 0.24].forEach((y) => {
+    [-0.28, 0.28].forEach((z) => ob(0.86, 0.009, 0.009, wireO, 0, y, z));
+    [-0.43, 0.43].forEach((x) => ob(0.009, 0.009, 0.56, wireO, x, y, 0));
+  });
+  [-0.43, 0.43].forEach((x) => [-0.28, 0.28].forEach((z) => ob(0.009, 0.25, 0.009, wireO, x, 0.12, z)));
+  ob(0.94, 0.045, 0.045, redO, 0, 0.27, 0.3);
+  [-0.4, 0.4].forEach((x) => ob(0.035, 0.22, 0.035, redO, x, 0.17, 0.3));
+
+  // 3D maskotlar: bir dəfə yüklənir; hazır olanda şəkil lövhəsi dəyişir, xəta olarsa lövhə qalır
+  const standees: { rig: THREE.Group; base: THREE.Vector3; ph: number; mixer?: THREE.AnimationMixer }[] = [];
+  let gltfLoader: Promise<import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader> | null = null;
+  const getLoader = () => (gltfLoader ??= Promise.all([
+    import('three/examples/jsm/loaders/GLTFLoader.js'),
+    // @ts-expect-error – paketin bu faylı tip bəyanatı olmadan göndərilir
+    import('three/examples/jsm/libs/meshopt_decoder.module.js')
+  ]).then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)));
+  const loadStandee = (url: string, x: number, plane: THREE.Object3D) => {
+    getLoader()
+      .then((l) => l.loadAsync(url))
+      .then((g) => {
+        if (disposed) return;
+        const model = g.scene;
+        const b0 = new THREE.Box3().setFromObject(model);
+        const k = MODEL_H / Math.max(b0.max.y - b0.min.y, 1e-3);
+        model.scale.multiplyScalar(k);
+        const b1 = new THREE.Box3().setFromObject(model);
+        // ayaqlar postamentin üstünə (y=0.12), ortası postamentin ortasına oturur
+        model.position.set(-(b1.min.x + b1.max.x) / 2, -b1.min.y, -(b1.min.z + b1.max.z) / 2);
+        model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+        const rig = new THREE.Group();
+        rig.add(model);
+        rig.position.set(x, 0.12, 7.05);
+        rig.rotation.y = Math.atan2(-1 - x, 9 - 7.05); // oyunçunun gəldiyi tərəfə baxır (billboard deyil)
+        S.add(rig);
+        const st: (typeof standees)[number] = { rig, base: rig.scale.clone(), ph: x * 2.3 };
+        if (g.animations.length) { st.mixer = new THREE.AnimationMixer(model); st.mixer.clipAction(g.animations[0]).play(); }
+        standees.push(st);
+        plane.parent?.remove(plane);
+        R.shadowMap.needsUpdate = true;
+      })
+      .catch(() => { /* fayl yoxdur və ya xətalıdır – köhnə lövhə qalır */ });
+  };
+
+  // kassanın yanında növbə ilə duran maskotlar (saytdakılarla eyni): hər birinin duruş kadrı, 320x360
+  Object.values(MASCOTS).forEach((m, i) => {
+    const sheet = new Image();
+    const map = canvasTex(320, 360, () => {});
+    sheet.onload = () => {
+      (map.image as HTMLCanvasElement).getContext('2d')?.drawImage(sheet, 0, 0, 320, 360, 0, 0, 320, 360);
+      map.needsUpdate = true;
+    };
+    sheet.src = `${m.sheets}/idle.webp`;
+    const x = 3.7 + i * 1.05;
+    const plane = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.35), new THREE.MeshBasicMaterial({ map, alphaTest: 0.4, transparent: true, side: THREE.DoubleSide })), x, 0.8, 7.05);
+    box(0.7, 0.12, 0.35, red, x, 0.06, 7.05);
+    loadStandee(MODEL_OF[(Object.keys(MASCOTS) as MascotId[])[i]], x, plane);
+  });
 
   /* ---------- baxılan məhsulun çərçivəsi ---------- */
   const unit = new THREE.BoxGeometry(1, 1, 1);
@@ -514,16 +660,24 @@ export function createGame(o: GameOptions): GameController {
     ...[-5, 0, 5].map((x) => ({ x0: x - 0.92, x1: x + 0.92, z0: -8.05, z1: 4.65 })),
     { x0: -9.2, x1: -7.2, z0: 4.8, z1: 6.8 }, // yolka
     { x0: -9.2, x1: -8.2, z0: 6.8, z1: 8.4 }, // arabalar
-    { x0: 2.2, x1: 3, z0: 5.65, z1: 6.15 }, // maskot lövhəsi
-    { x0: CHECKOUT.x - 1.4, x1: CHECKOUT.x + 1.4, z0: CHECKOUT.z - 0.55, z1: CHECKOUT.z + 0.55 }
+    { x0: 3.2, x1: 6.0, z0: 6.85, z1: 7.25 }, // kassanın yanındakı maskot lövhələri
+    { x0: TILL_X - 0.55, x1: BOUNDS.x + 1, z0: CHECKOUT.z - 1.45, z1: CHECKOUT.z + 1.45 } // piştaxta + kassirin işçi sahəsi
   ];
   const blocked = (x: number, z: number) => solids.some((b) => x > b.x0 - 0.28 && x < b.x1 + 0.28 && z > b.z0 - 0.28 && z < b.z1 + 0.28);
   const pos = new THREE.Vector3(-2.5, EYE, 9);
   let yaw = 0, pitch = -0.08;
   const moves = new Set<Move>();
+  const stick = { x: 0, y: 0 };
   const KEYS: Record<string, Move> = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight', KeyQ: 'turnLeft', KeyE: 'turnRight' };
   let paused = true;
   const onKey = (down: boolean) => (e: KeyboardEvent) => {
+    // baxılan məhsul: Enter / Boşluq – arabaya, Backspace – rəfə qaytar
+    if (down && !held && !paused && e.code === 'Backspace') { e.preventDefault(); o.onUndo(); return; }
+    if (down && held && !paused && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Backspace')) {
+      e.preventDefault();
+      if (e.code === 'Backspace') release(); else confirm();
+      return;
+    }
     const m = KEYS[e.code];
     if (!m || (down && paused)) return;
     e.preventDefault();
@@ -563,18 +717,14 @@ export function createGame(o: GameOptions): GameController {
   };
   /** klik/toxunuş: göstərilən nöqtədəki məhsulu götürür */
   const take = (clientX: number, clientY: number) => {
+    // məhsul gözün qarşısındadırsa, klik onu arabaya atır
+    if (held) { confirm(); return; }
     const hit = cast(clientX, clientY);
     if (!hit) return;
     const index = hit.object.userData.index as number;
     if (hit.distance > (index < 0 ? 5 : REACH)) { o.onTooFar(); return; }
     if (index < 0) { document.exitPointerLock?.(); o.onCheckoutClick(); return; }
-    const item = items[index];
-    setVisible(index, false);
-    const clone = prototype(item.id).clone();
-    item.matrix.decompose(clone.position, clone.quaternion, clone.scale);
-    S.add(clone);
-    flying.push({ obj: clone, from: clone.position.clone(), t: 0 });
-    o.onPick(item.id, index);
+    beginHold(index);
   };
   const center = () => {
     const r = canvas.getBoundingClientRect();
@@ -589,10 +739,93 @@ export function createGame(o: GameOptions): GameController {
     return ray.intersectObjects(hits.filter((h) => h.visible), false)
       .find((i) => (i.object.userData.index as number) < 0 || !i.object.parent || i.object.parent.worldToLocal(cam.position.clone()).z > 0);
   };
-  const flying: { obj: THREE.Object3D; from: THREE.Vector3; t: number }[] = [];
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const detach = (x?: THREE.Object3D) => x?.parent?.remove(x);
+  interface Fly { arc?: number; obj: THREE.Object3D; from: THREE.Vector3; to: () => THREE.Vector3; s0: number; s1: number; q0: THREE.Quaternion; q1?: THREE.Quaternion; t: number; dur: number; done: () => void }
+  const flying: Fly[] = [];
+  const tasks: { t: number; fn: () => void }[] = [];
+  let scanPulse = 0;
+  let scanning = false;
+  let audio: AudioContext | null = null;
+  const beep = () => {
+    try {
+      audio ??= new AudioContext();
+      const osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = 'square'; osc.frequency.value = 1900; g.gain.value = 0.05;
+      osc.connect(g).connect(audio.destination);
+      osc.start(); osc.stop(audio.currentTime + 0.09);
+    } catch { /* səs olmasa da oyun davam edir */ }
+  };
+  const beltClones: THREE.Object3D[] = [];
+  /** rəfdəki ədəd klonlanır; materiallar ayrıca olur və həmişə üstdə çəkilir (rəfə/divara batmasın) */
+  const overlayClone = (src: THREE.Object3D) => {
+    const c = src.clone();
+    c.traverse((n) => {
+      const m = n as THREE.Mesh;
+      if (!m.isMesh) return;
+      const one = (x: THREE.Material) => { const y = x.clone(); y.depthTest = false; return y; };
+      m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
+      m.renderOrder = 30;
+      m.castShadow = false;
+    });
+    return c;
+  };
+  interface Held { index: number; id: string; holder: THREE.Group; t: number; spin: number; base: number }
+  let held: Held | null = null;
+  const HOLD_AT = new THREE.Vector3(-0.12, -0.02, -0.95);
+  /** arabadakı məhsullar: açar – rəfdəki ədədin nömrəsi */
+  const cartItems = new Map<number, THREE.Object3D>();
+  const inCart = new Set<number>();
+  const cartPoint = (n: number) => new THREE.Vector3((((n * 37) % 100) / 100 - 0.5) * 0.55, 0.06 + Math.min(5, cartItems.size) * 0.018, (((n * 57) % 100) / 100 - 0.5) * 0.28);
+  function beginHold(index: number) {
+    const item = items[index], spec = SPEC[item.id];
+    setVisible(index, false);
+    const holder = new THREE.Group();
+    const model = overlayClone(prototype(item.id));
+    model.position.y = -spec.h / 2;
+    holder.add(model);
+    item.matrix.decompose(holder.position, holder.quaternion, holder.scale);
+    holder.position.y += spec.h / 2;
+    holder.scale.setScalar(1);
+    S.add(holder);
+    held = { index, id: item.id, holder, t: 0, spin: 0, base: Math.max(1, Math.min(3, 0.4 / Math.max(spec.w, spec.h, spec.d))) };
+    o.onInspect(item.id, index);
+  }
+  function confirm() {
+    if (!held) return;
+    const h = held;
+    held = null;
+    o.onInspect(null, -1);
+    inCart.add(h.index);
+    o.onPick(h.id, h.index);
+    flying.push({
+      obj: h.holder, from: h.holder.position.clone(), to: () => cartG.localToWorld(cartPoint(h.index)), s0: h.holder.scale.x, s1: 0.55, q0: h.holder.quaternion.clone(), t: 0, dur: 0.45,
+      done: () => {
+        detach(h.holder);
+        if (!inCart.has(h.index)) return; // uçuş zamanı geri qaytarılıbsa, arabaya düşmür
+        h.holder.scale.setScalar(0.55);
+        h.holder.position.copy(cartPoint(h.index));
+        h.holder.rotation.set(0, h.index * 2.1, 0);
+        cartG.add(h.holder);
+        cartItems.set(h.index, h.holder);
+      }
+    });
+  }
+  function release() {
+    if (!held) return;
+    const h = held, item = items[h.index];
+    held = null;
+    o.onInspect(null, -1);
+    const to = new THREE.Vector3(), q1 = new THREE.Quaternion();
+    item.matrix.decompose(to, q1, new THREE.Vector3());
+    to.y += SPEC[h.id].h / 2;
+    flying.push({ obj: h.holder, from: h.holder.position.clone(), to: () => to, s0: h.holder.scale.x, s1: 1, q0: h.holder.quaternion.clone(), q1, t: 0, dur: 0.4, done: () => { S.remove(h.holder); setVisible(h.index, true); } });
+  }
 
   const down = (e: PointerEvent) => {
-    if (paused || e.button !== 0) return;
+    if (paused) return;
+    if (e.button === 2) { if (held) release(); else o.onUndo(); return; }
+    if (e.button !== 0) return;
     if (e.pointerType === 'mouse' && !noLock) {
       // kilidli halda nişangahdakı götürülür; kilid yoxdursa ilk klik oyuna qaytarır
       if (locked()) { const c = center(); take(c.cx, c.cy); } else lock();
@@ -625,6 +858,8 @@ export function createGame(o: GameOptions): GameController {
   // ekran kənarından sürüşdürmə brauzerin "geri" jestinə çevrilməsin
   const hold = (e: TouchEvent) => e.preventDefault();
   canvas.addEventListener('touchstart', hold, { passive: false });
+  const noMenu = (e: Event) => e.preventDefault();
+  canvas.addEventListener('contextmenu', noMenu);
   document.addEventListener('pointerlockchange', lockChange);
   document.addEventListener('pointerlockerror', lockError);
   document.addEventListener('mousemove', look);
@@ -638,6 +873,9 @@ export function createGame(o: GameOptions): GameController {
     R.setSize(w, h, false);
     cam.aspect = w / h;
     cam.fov = cam.aspect < 1 ? 84 : 66;
+    // dar ekranda görüş bucağı geniş olur: araba da kiçik çəkilir
+    cartG.scale.setScalar(cam.aspect < 1 ? 0.46 : 0.72);
+    cartG.position.y = cam.aspect < 1 ? -0.5 : -0.4;
     cam.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize);
@@ -646,15 +884,26 @@ export function createGame(o: GameOptions): GameController {
 
   const pace = { f: 0, s: 0 };
   const clock = new THREE.Clock();
-  let raf = 0, atTill = false, frames = 0;
+  let raf = 0, atTill = false, frames = 0, disposed = false;
   function frame() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05);
-    if (!paused) {
+    if (scanning) {
+      // kassir barkod oxuyarkən kamera lentə baxır, hərəkət dayanır
+      const p = till.localToWorld(new THREE.Vector3(-0.5, 1.0, 0.1));
+      const ty = Math.atan2(-(p.x - pos.x), -(p.z - pos.z));
+      let d = ty - yaw;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      const k = 1 - Math.exp(-dt * 5);
+      yaw += d * k;
+      pitch += (-0.3 - pitch) * k;
+      pace.f = pace.s = 0;
+    } else if (!paused) {
       yaw += ((moves.has('turnLeft') ? 1 : 0) - (moves.has('turnRight') ? 1 : 0)) * 1.9 * dt;
-      const f = (moves.has('forward') ? 1 : 0) - (moves.has('back') ? 1 : 0);
-      const s = (moves.has('right') ? 1 : 0) - (moves.has('left') ? 1 : 0);
-      const speed = f || s ? WALK / Math.hypot(f, s) : 0;
+      let f = (moves.has('forward') ? 1 : 0) - (moves.has('back') ? 1 : 0);
+      let s = (moves.has('right') ? 1 : 0) - (moves.has('left') ? 1 : 0);
+      let speed = f || s ? WALK / Math.hypot(f, s) : 0;
+      if (stick.x || stick.y) { f = stick.y; s = stick.x; speed = WALK; } // analoq: əyilmə qədər sürət
       const ease = 1 - Math.exp(-dt * 14);
       pace.f += (f * speed - pace.f) * ease;
       pace.s += (s * speed - pace.s) * ease;
@@ -671,12 +920,21 @@ export function createGame(o: GameOptions): GameController {
     cam.rotation.set(pitch, yaw, 0);
     cam.updateMatrixWorld(true);
 
-    const near = Math.hypot(pos.x - CHECKOUT.x, pos.z - CHECKOUT.z) < 3.2;
+    const near = pos.x > PAD.x0 && pos.x < PAD.x1 + 0.1 && pos.z > PAD.z0 && pos.z < PAD.z1;
     if (near !== atTill) { atTill = near; o.onZone(near); }
 
     // nişangahın (kilid yoxdursa kursorun) altındakı məhsul işıqlanır
     const aim = locked() ? center() : hover;
-    if (aim && !drag?.moved && !paused && frames % 2 === 0) {
+    if (held) {
+      // məhsul gözün qarşısına gəlir, böyüyür və yavaş fırlanır
+      held.t = Math.min(1, held.t + dt / 0.5);
+      held.spin += dt * 1.1;
+      const k = 1 - Math.exp(-dt * 9);
+      held.holder.position.lerp(HOLD_AT.clone().applyMatrix4(cam.matrixWorld), k);
+      held.holder.scale.setScalar(1 + (held.base - 1) * ease(held.t));
+      held.holder.quaternion.slerp(cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.18, held.spin, 0))), k);
+      if (frames % 2 === 0) { mark(-1); o.onHover(null, 0, 0); }
+    } else if (aim && !drag?.moved && !paused && frames % 2 === 0) {
       const hit = cast(aim.cx, aim.cy);
       const index = hit && hit.distance <= REACH ? (hit.object.userData.index as number) : -1;
       mark(index);
@@ -685,17 +943,41 @@ export function createGame(o: GameOptions): GameController {
       canvas.style.cursor = index >= 0 ? 'pointer' : 'default';
     }
 
+    for (let i = tasks.length - 1; i >= 0; i--) {
+      tasks[i].t -= dt;
+      if (tasks[i].t <= 0) { const [{ fn }] = tasks.splice(i, 1); fn(); }
+    }
+    if (scanPulse > 0) {
+      scanPulse = Math.max(0, scanPulse - dt);
+      const k = 1 - scanPulse / 0.45;
+      laser.visible = scanPulse > 0.05 && Math.floor(k * 8) % 2 === 0;
+      if (cashArm) cashArm.rotation.x = -0.7 - Math.sin(Math.PI * k) * 0.55;
+    } else if (cashArm) { cashArm.rotation.x = -0.7; laser.visible = false; }
     for (let i = flying.length - 1; i >= 0; i--) {
       const fl = flying[i];
-      fl.t += dt / 0.45;
-      const t = Math.min(fl.t, 1);
-      const target = new THREE.Vector3(0, -0.55, -0.9).applyMatrix4(cam.matrixWorld);
-      fl.obj.position.lerpVectors(fl.from, target, t * t * (3 - 2 * t));
-      fl.obj.scale.setScalar(1 - 0.5 * t);
-      if (t >= 1) { S.remove(fl.obj); flying.splice(i, 1); }
+      fl.t += dt / fl.dur;
+      const t = Math.min(fl.t, 1), e = ease(t);
+      fl.obj.position.lerpVectors(fl.from, fl.to(), e);
+      fl.obj.position.y += Math.sin(Math.PI * t) * (fl.arc ?? 0.12);
+      fl.obj.scale.setScalar(fl.s0 + (fl.s1 - fl.s0) * e);
+      if (fl.q1) fl.obj.quaternion.slerpQuaternions(fl.q0, fl.q1, e);
+      if (t >= 1) { flying.splice(i, 1); fl.done(); }
     }
     // fotolar yükləndikcə ilk saniyələrdə kölgə yenilənir
     if (frames < 90 && frames % 30 === 0) R.shadowMap.needsUpdate = true;
+    // maskotların yüngül idle hərəkəti: nəfəs (scale y ±1%) və yırğalanma; hazır animasiya varsa o oynayır
+    if (standees.length) {
+      const t = performance.now() / 1000;
+      for (const st of standees) {
+        if (st.mixer) st.mixer.update(dt);
+        else {
+          st.rig.rotation.z = Math.sin(t * 0.9 + st.ph) * 0.025;
+          st.rig.rotation.x = Math.sin(t * 0.6 + st.ph) * 0.01;
+        }
+        st.rig.scale.y = st.base.y * (1 + Math.sin(t * 1.6 + st.ph) * 0.01);
+      }
+      if (!lite && frames % 12 === 0 && Math.hypot(pos.x - 5, pos.z - 7) < 9) R.shadowMap.needsUpdate = true;
+    }
     frames++;
     R.render(S, cam);
   }
@@ -704,11 +986,85 @@ export function createGame(o: GameOptions): GameController {
   const show = (index: number) => setVisible(index, true);
   return {
     lock,
+    setStick(x, y) { stick.x = paused ? 0 : x; stick.y = paused ? 0 : y; },
     setMove(m, on) { if (on && !paused) moves.add(m); else moves.delete(m); },
-    putBack: show,
-    reset() { items.forEach((_, i) => show(i)); pos.set(-2.5, EYE, 9); yaw = 0; pitch = -0.08; pace.f = pace.s = 0; moves.clear(); },
-    setPaused(p) { paused = p; if (p) { moves.clear(); drag = null; hover = null; pace.f = pace.s = 0; mark(-1); o.onHover(null, 0, 0); if (locked()) document.exitPointerLock(); } },
+    confirm,
+    release,
+    putBack(key) {
+      inCart.delete(key);
+      const h = cartItems.get(key);
+      cartItems.delete(key);
+      if (!h) { show(key); return; }
+      // arabadan rəfdəki öz yerinə geri uçur
+      const from = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3();
+      h.updateWorldMatrix(true, false);
+      h.matrixWorld.decompose(from, q0, sc);
+      detach(h);
+      h.position.copy(from);
+      h.quaternion.copy(q0);
+      h.scale.copy(sc);
+      S.add(h);
+      const it = items[key], to = new THREE.Vector3(), q1 = new THREE.Quaternion();
+      it.matrix.decompose(to, q1, new THREE.Vector3());
+      to.y += SPEC[it.id].h / 2;
+      flying.push({ obj: h, from, to: () => to, s0: sc.x, s1: 1, q0, q1, t: 0, dur: 0.5, done: () => { S.remove(h); show(key); } });
+    },
+    checkout(onScan, onDone0) {
+      const list = [...cartItems.keys()];
+      if (!list.length) { onDone0(); return; }
+      scanning = true;
+      moves.clear(); stick.x = stick.y = 0;
+      const onDone = () => { scanning = false; onDone0(); };
+      cartItems.forEach((x) => { x.visible = false; });
+      const start = new THREE.Vector3(-1.0, 0, 0.12), scan = new THREE.Vector3(SCAN_X, 0, 0.12), end = new THREE.Vector3(0.05, 0, 0.12), bag = new THREE.Vector3(0.95, 0, 0.12);
+      const tq = till.quaternion.clone();
+      list.forEach((key, n) => {
+        const id = items[key].id, spec = SPEC[id], lift = 1.025 + spec.h / 2;
+        tasks.push({ t: n * 1.3, fn: () => {
+          const h = new THREE.Group(), m = prototype(id).clone();
+          m.position.y = -spec.h / 2;
+          h.add(m);
+          cartG.getWorldPosition(h.position);
+          S.add(h);
+          beltClones.push(h);
+          const at = (v: THREE.Vector3, y = lift) => new THREE.Vector3(v.x, y, v.z);
+          flying.push({ obj: h, from: h.position.clone(), to: () => till.localToWorld(at(start)), s0: 0.55, s1: 1, q0: h.quaternion.clone(), q1: tq, t: 0, dur: 0.5, done: () => {
+            S.remove(h); till.add(h); h.position.copy(at(start)); h.quaternion.identity(); h.scale.setScalar(1);
+            // lentlə skanerə
+            flying.push({ obj: h, arc: 0, from: h.position.clone(), to: () => at(scan), s0: 1, s1: 1, q0: h.quaternion.clone(), t: 0, dur: 0.55, done: () => {
+              beep(); scanPulse = 0.45; onScan(id);
+              tasks.push({ t: 0.5, fn: () => {
+                flying.push({ obj: h, arc: 0, from: h.position.clone(), to: () => at(end), s0: 1, s1: 1, q0: h.quaternion.clone(), t: 0, dur: 0.3, done: () => {
+                  flying.push({ obj: h, arc: 0.18, from: h.position.clone(), to: () => at(bag, 1.3), s0: 1, s1: 0.25, q0: h.quaternion.clone(), t: 0, dur: 0.45, done: () => {
+                    till.remove(h);
+                    if (n === list.length - 1) tasks.push({ t: 0.3, fn: onDone });
+                  } });
+                } });
+              } });
+            } });
+          } });
+        } });
+      });
+    },
+    unscan() { cartItems.forEach((x) => { x.visible = true; }); },
+    reset() {
+      tasks.length = 0; scanPulse = 0; scanning = false;
+      beltClones.splice(0).forEach((x) => detach(x));
+      cartItems.forEach((x) => { x.visible = true; });
+      detach(held?.holder);
+      held = null;
+      flying.splice(0).forEach((fl) => detach(fl.obj));
+      cartItems.forEach((x) => detach(x));
+      cartItems.clear();
+      inCart.clear();
+      items.forEach((_, i) => show(i)); pos.set(-2.5, EYE, 9); yaw = 0; pitch = -0.08; pace.f = pace.s = 0; moves.clear(); },
+    setPaused(p) {
+      paused = p;
+      if (p && held) { const h = held; held = null; S.remove(h.holder); setVisible(h.index, true); o.onInspect(null, -1); }
+      if (p) { moves.clear(); stick.x = stick.y = 0; drag = null; hover = null; pace.f = pace.s = 0; mark(-1); o.onHover(null, 0, 0); if (locked()) document.exitPointerLock(); } },
     dispose() {
+      disposed = true;
+      void audio?.close();
       cancelAnimationFrame(raf);
       ro.disconnect();
       document.removeEventListener('pointerlockchange', lockChange);
@@ -723,6 +1079,7 @@ export function createGame(o: GameOptions): GameController {
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointerleave', leave);
       canvas.removeEventListener('touchstart', hold);
+      canvas.removeEventListener('contextmenu', noMenu);
       S.traverse((obj) => {
         const m = obj as THREE.Mesh;
         m.geometry?.dispose();

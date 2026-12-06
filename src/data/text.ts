@@ -45,7 +45,7 @@ export const TEXT = {
   catalog: {
     eyebrow: 'Bu həftə',
     title: 'Endirimli məhsullar',
-    lead: 'Məhsulu aşağıdakı arabaya sürüşdürün və ya “+” düyməsinə basın.',
+    lead: '',
     allProducts: 'Bütün məhsullar',
     details: (n: string, p: string) => `${n}, ${p} – ətraflı bax və ya arabaya sürüşdür`,
     addTo: (n: string) => `${n} – səbətə at`
