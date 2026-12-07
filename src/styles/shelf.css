@@ -1,17 +1,88 @@
 /* Endirimli məhsullar: məhsul xanaları, etiketlər və sürüşdürmə elementləri */
 
-.shelf { position: relative; padding: 22px 18px 8px; border-radius: 26px; border: 1px solid color-mix(in srgb, var(--c-border) 55%, transparent); background: var(--c-surface); box-shadow: var(--shadow-1); }
-.shelf__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); column-gap: 14px; row-gap: 18px; }
 .shelf-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
 
-/* ---- Məhsul xanası: foto + etiket ---- */
-.slot { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 20px; background: color-mix(in srgb, var(--c-surface-2) 55%, var(--c-surface)); border: 1px solid color-mix(in srgb, var(--c-border) 45%, transparent); box-shadow: 0 10px 26px -18px rgb(0 0 0 / .55); transition: transform .3s var(--ease-out), box-shadow .3s; }
-.slot:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -18px rgb(0 0 0 / .65); }
+/* ---- Rəf divarı: tam arxa divar, məhsullar taxtaların üstündə dayanır ---- */
+.shelf { --glass: light-dark(rgb(255 255 255 / .75), rgb(255 255 255 / .16)); --glass-edge: light-dark(rgb(255 214 150 / .9), rgb(255 205 130 / .5)); --spot: light-dark(rgb(255 205 110 / .55), rgb(255 190 90 / .32));
+  overflow: visible;
+  position: relative; padding: 8px 20px 22px; border-radius: 28px; border: 7px solid var(--c-shelf-frame);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 139px, color-mix(in srgb, var(--c-text) 5%, transparent) 139px 140px),
+    linear-gradient(180deg, var(--c-shelf-wall), var(--c-shelf-wall-2));
+  box-shadow: inset 0 22px 34px -22px rgb(0 0 0 / .4), inset 0 -10px 24px -18px rgb(0 0 0 / .25), var(--shadow-1); }
+/* rəfin üstündən düşən yumşaq isti işıq zolağı */
+.shelf::before { content: ""; position: absolute; inset: 0 0 auto; height: 70px; border-radius: 21px 21px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--c-yellow) 20%, transparent), transparent); opacity: .4; pointer-events: none; }
+.shelf__grid { --per: 2; container-type: inline-size; list-style: none; margin: 0; padding: 28px 0 24px; display: flex; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.shelf__grid::-webkit-scrollbar { display: none; }
+
+.slot { --info-w: 250px; position: relative; flex: 0 0 calc(100cqw / var(--per)); min-width: 0; scroll-snap-align: start; transition: flex-basis .55s var(--ease-out); }
+/* məhsul seçiləndə yanında yer açılır: qonşu məhsullar kənara çəkilir, məlumat orada görünür */
+.slot.is-open { flex-basis: calc(100cqw / var(--per) + var(--info-w)); }
+.slot__stage, .slot__stage .item { width: calc(100cqw / var(--per)); }
+.slot__stage { flex: none; }
+.slot__lip { width: 100%; }
+.info { position: absolute; z-index: 6; left: calc(100cqw / var(--per) - 8px); top: 4px; width: calc(var(--info-w) - 14px); display: grid; align-content: start; gap: 4px; color: var(--c-text); animation: info-in .5s .12s var(--ease-out) both; }
+@keyframes info-in { from { opacity: 0; transform: translateX(-14px); } }
+.info__name { margin: 0; font-size: clamp(17px, 1.6vw, 21px); font-weight: 800; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.info__size { margin: 0; color: var(--c-muted); font-size: 13px; }
+.info__price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 8px 0 0; }
+.info__price strong { color: var(--c-red); font-size: 24px; letter-spacing: -.02em; }
+.info__price s { color: var(--c-muted); font-size: 13px; }
+.info__price em { font-style: normal; padding: 2px 8px; border-radius: 999px; background: var(--c-red-solid); color: #fff; font-size: 11.5px; font-weight: 700; }
+.info__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.info__actions .btn { min-height: 38px; padding-inline: 14px; font-size: 13.5px; }
+.info__close { position: absolute; top: -2px; right: 0; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--c-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.info__close:hover { background: color-mix(in srgb, var(--c-text) 10%, transparent); }
 .slot.enter { animation: slot-in .5s var(--ease-out) both; animation-delay: calc(var(--n) * 35ms); }
 @keyframes slot-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-.slot__stage { position: relative; height: 108px; margin: 8px 8px 0; border-radius: 14px; overflow: hidden; background: var(--c-surface-2); }
-.slot__stage .stamp { top: 8px; right: 8px; }
-.slot__lip { display: none; }
+.slot.is-open { z-index: 20; }
+.slot__stage { position: relative; height: 138px; }
+.slot__stage .stamp { top: 10px; right: 12%; z-index: 4; }
+/* rəf taxtası: sıradakı bütün xanalarda davamlı görünür */
+.slot__lip { position: relative; z-index: 3; display: block; height: 14px; margin-top: -8px; background: linear-gradient(180deg, rgb(255 255 255 / .55), var(--glass) 45%, var(--glass-edge));
+  backdrop-filter: blur(6px); border-bottom: 1px solid rgb(255 255 255 / .5);
+  box-shadow: 0 16px 18px -12px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .7); }
+/* məhsulun taxta üzərində yumşaq kölgəsi */
+.slot__lip::before { content: ""; position: absolute; left: 16%; right: 16%; top: -3px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .4), transparent); filter: blur(2px); }
+/* rəfdəki foto: bir az 3D əyilib, üzərinə gələndə düzəlib qalxır */
+.slot .item__front { inset: 14px 16% 12px; transform-origin: 50% 100%; transform: perspective(520px) rotateX(5deg); }
+.slot .item__front .pimg { border-radius: 12px; box-shadow: 0 10px 18px -8px rgb(0 0 0 / .6), 0 0 0 3px rgb(255 255 255 / .85); }
+.slot__stage::before { content: ""; position: absolute; inset: -10% -6% 0; z-index: 0; border-radius: 50%; background: radial-gradient(closest-side, var(--spot), transparent); opacity: 0; transition: opacity .45s; pointer-events: none; }
+.slot.is-open .slot__stage::before { opacity: 1; }
+/* üzərinə gələndə yuxarıdakı şüşə rəfin altındakı LED zolaq yanır və isti işıq divara yayılır (referans videodakı kimi) */
+.slot::before { content: ""; position: absolute; z-index: 5; left: 3%; width: calc(100cqw / var(--per) * .94); top: -24px; height: 9px; border-radius: 2px 2px 3px 3px; pointer-events: none;
+  background: linear-gradient(180deg, rgb(190 235 215 / .22), rgb(255 255 255 / .1) 55%, rgb(255 255 255 / .16) 55%, rgb(255 255 255 / .08));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); transition: background .4s, box-shadow .4s; }
+.slot__stage::after { content: ""; position: absolute; z-index: 1; left: -4%; right: -4%; top: -16px; bottom: -6px; pointer-events: none; opacity: 0; transition: opacity .5s var(--ease-out); mix-blend-mode: screen; filter: blur(3px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  background: linear-gradient(180deg, rgb(255 226 160 / .85), rgb(255 212 140 / .5) 30%, rgb(255 200 125 / .22) 65%, rgb(255 195 120 / .06)); }
+.slot__lip::after { content: ""; position: absolute; left: 6%; right: 6%; top: 0; height: 9px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .45s var(--ease-out); mix-blend-mode: screen;
+  background: radial-gradient(ellipse at 50% 20%, rgb(255 244 215 / .95), rgb(255 222 155 / .45) 48%, transparent 72%); }
+.slot .item__front { transition: transform .35s var(--ease-out), opacity .25s, filter .45s; }
+.slot:has(.item:focus-visible)::before, .slot.is-open::before { background: linear-gradient(180deg, rgb(190 235 215 / .3), rgb(255 252 235 / .55) 52%, #fff7dc 52%, #fff2c8); box-shadow: 0 0 6px 1px rgb(255 232 170 / .9), 0 6px 18px 2px rgb(255 214 135 / .65); }
+.slot:has(.item:focus-visible) .slot__stage::after, .slot:has(.item:focus-visible) .slot__lip::after { opacity: 1; }
+.slot:has(.item:focus-visible) .item__front { filter: brightness(1.1) saturate(1.06); }
+@media (hover: hover) {
+  .slot:hover::before { background: linear-gradient(180deg, rgb(190 235 215 / .3), rgb(255 252 235 / .55) 52%, #fff7dc 52%, #fff2c8); box-shadow: 0 0 6px 1px rgb(255 232 170 / .9), 0 6px 18px 2px rgb(255 214 135 / .65); }
+  .slot:hover .slot__stage::after, .slot:hover .slot__lip::after { opacity: 1; }
+  .slot:hover .item__front { filter: brightness(1.1) saturate(1.06); }
+}
+.slot.is-open .slot__stage::after, .slot.is-open .slot__lip::after { opacity: 1; }
+.slot.is-lifted::before { background: linear-gradient(180deg, rgb(190 235 215 / .22), rgb(255 255 255 / .1) 55%, rgb(255 255 255 / .16) 55%, rgb(255 255 255 / .08)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); }
+.slot.is-lifted .slot__lip::after { opacity: 0; }
+.slot.is-lifted .slot__stage::after { opacity: 0; }
+.slot.is-open .item__front { transform: perspective(520px) translateY(-6px) scale(1.14); }
+.slot.is-open { z-index: 20; }
+.shelf.has-open .slot:not(.is-open) .item__front { opacity: .5; filter: saturate(.75); transform: perspective(520px) rotateX(5deg) scale(.95); }
+.shelf.has-open .slot:not(.is-open) .stamp { opacity: .5; }
+.slot .stamp { transition: opacity .3s; }
+
+/* şəffaf fonlu məhsul: çərçivəsiz, rəfin üstündə dayanır, yumşaq kölgə atır */
+.slot .item__front.is-cut { inset: 6px 8% 8px; transform: none; transform-origin: 50% 100%; }
+.slot .item__front.is-cut .pimg { object-fit: contain; object-position: 50% 100%; border-radius: 0; box-shadow: none; filter: drop-shadow(0 8px 6px rgb(0 0 0 / .35)) drop-shadow(0 2px 2px rgb(0 0 0 / .2)); }
+.slot .item:hover .item__front.is-cut { transform: translateY(-4px) scale(1.05); }
+.slot.is-open .item__front.is-cut { transform: translateY(-6px) scale(1.16); }
+.shelf.has-open .slot:not(.is-open) .item__front.is-cut { transform: scale(.95); }
 
 /* Foto düyməsi (siçanla/barmaqla tutulub arabaya sürüşdürülür) */
 .item {
@@ -19,12 +90,14 @@
   display: flex; align-items: center; justify-content: center;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
-.item:focus-visible { outline-offset: -2px; }
+.item:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; border-radius: 14px; }
 .item__front { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: transform .3s var(--ease-out), opacity .25s; }
 .item__front .pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
 .item:hover .item__front, .item:focus-visible .item__front { transform: translateY(-3px) scale(1.04); }
 .item.is-pressing .item__front { animation: press .35s linear; }
 .slot.is-lifted .item__front { opacity: .22; transform: scale(.9); filter: grayscale(1); }
+.slot .item:hover .item__front, .slot .item:focus-visible .item__front { transform: perspective(520px) translateY(-4px) scale(1.04); }
+.slot.is-lifted .item__front { transform: perspective(520px) scale(.9); }
 @keyframes press { to { transform: translateY(-4px) scale(1.06); } }
 
 /* Qiymət etiketi */
@@ -66,29 +139,25 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .drag-ghost .pimg, .fly .pimg { object-fit: cover; border-radius: 10px; box-shadow: 0 8px 20px rgb(0 0 0 / .3); }
 
 @media (max-width: 640px) {
-  .shelf { padding: 12px 10px 2px; }
-  .shelf__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; row-gap: 12px; }
-  .slot__stage { height: 92px; }
-  .tag { padding: 8px; }
+  .shelf { padding: 4px 12px 8px; border-width: 5px; }
+  .slot__stage { height: 120px; }
+  .slot { --info-w: 156px; }
+  .info__actions { flex-direction: column; align-items: stretch; }
+  /* telefonda məlumat daha hündürdür: açılanda karuselin altında yer ayrılır */
+  .shelf__grid { transition: padding-bottom .4s var(--ease-out); }
+  .shelf.has-open .shelf__grid { padding-bottom: 96px; }
+  .info__name { font-size: 16px; }
+  .info__price strong { font-size: 20px; }
+  .info__actions .btn { min-height: 34px; padding-inline: 12px; font-size: 12.5px; }
 }
-
-@media (min-width: 641px) {
-  .shelf__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+@media (min-width: 641px) { .shelf__grid { --per: 3; } }
+@media (min-width: 900px) { .shelf__grid { --per: 4; } }
 @media (min-width: 1100px) {
-  .shelf__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .slot__stage { height: clamp(108px, 9vw, 170px); }
+  .shelf__grid { --per: 6; }
+  .slot__stage { height: clamp(138px, 10.5vw, 190px); }
 }
-
-/* ana səhifə: endirimli məhsullar bir sırada, karusel */
-.carousel .shelf__grid { --per: 2; --gap: 10px; display: flex; gap: var(--gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-block: 4px 12px; }
-.carousel .shelf__grid::-webkit-scrollbar { display: none; }
-.carousel .slot { flex: 0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)); scroll-snap-align: start; }
-@media (min-width: 641px) { .carousel .shelf__grid { --per: 3; --gap: 14px; } }
-@media (min-width: 900px) { .carousel .shelf__grid { --per: 4; } }
-@media (min-width: 1100px) { .carousel .shelf__grid { --per: 6; } }
 /* oxlar maskotdan (z-index 45) üstdə qalır ki, həmişə basıla bilsin */
-.carousel__arrow { position: absolute; top: 42%; z-index: 48; width: 46px; height: 46px; display: grid; place-items: center; padding: 0 0 4px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-primary); font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 10px 24px -8px rgb(0 0 0 / .35); transition: background-color .2s, color .2s, opacity .2s, transform .2s var(--ease-out); }
+.carousel__arrow { position: absolute; top: 40%; z-index: 48; width: 46px; height: 46px; display: grid; place-items: center; padding: 0 0 4px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-primary); font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 10px 24px -8px rgb(0 0 0 / .35); transition: background-color .2s, color .2s, opacity .2s, transform .2s var(--ease-out); }
 .carousel__arrow--prev { left: -16px; }
 .carousel__arrow--next { right: -16px; }
 .carousel__arrow:hover:not(:disabled) { background: var(--c-primary); color: var(--c-primary-ink); transform: scale(1.08); }

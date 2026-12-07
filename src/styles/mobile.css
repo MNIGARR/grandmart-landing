@@ -38,11 +38,6 @@
   .cartbar__count { white-space: normal; line-height: 1.2; font-size: 13px; }
   .cartbar .btn, .cartbar button { padding-inline: 10px; font-size: 12.5px; }
 }
-@media (max-width: 400px) {
-  /* rəf kartı: qiymət və düymələr alt-alta */
-  .carousel .tag { grid-template-columns: minmax(0, 1fr); }
-  .carousel .tag__actions { justify-content: flex-end; }
-}
 
 @media (max-width: 640px) {
   /* oyun dəvəti: yalnız iki dairəvi şəkil qalır, siyahı kartının künclərində */

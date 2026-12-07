@@ -92,3 +92,15 @@ Yayımdan əvvəl lisenziya və müəllif göstərişini yoxlayın və ya öz fo
 - salt.jpg — https://commons.wikimedia.org/wiki/File:Rock_salt_(halitite)_(Billianwala_Salt_Member,_Salt_Range_Formation,_Ediacaran_to_Lower_Cambrian;_Khewra_Salt_Mine,_Salt_Range,_Pakistan)_14.jpg — James St. John, CC BY 2.0
 - cream.jpg — https://commons.wikimedia.org/wiki/File:White_Petrolatum1.jpg — Kiyok, CC BY-SA 3.0
 - deodorant.jpg — https://commons.wikimedia.org/wiki/File:Old_spice_deodorant_body_spray.jpg — Armbrust, Public domain
+
+## Rəfdəki şəffaf fonlu (kəsilmiş) məhsullar — public/products/cut/
+
+Mənbə: Wikimedia Commons. Yayımdan əvvəl lisenziya və müəllif göstərişini yoxlayın (CC BY-SA üçün müəllif və lisenziya göstərilməlidir).
+
+- apple.webp — https://commons.wikimedia.org/wiki/File:USDA_2026_Apple.png — U.S. Department of Health and Human Services, Public domain
+- tomato.webp — https://commons.wikimedia.org/wiki/File:USDA_2026_Tomato.png — U.S. Department of Health and Human Services, Public domain
+- chicken.webp — https://commons.wikimedia.org/wiki/File:Chicken.png — Tiia Monto, CC BY-SA 4.0
+- cheese.webp — https://commons.wikimedia.org/wiki/File:USDA_2026_Cheese.png — U.S. Department of Health and Human Services, Public domain
+- pasta.webp — https://commons.wikimedia.org/wiki/File:Spaghetti_(53257476437)_(cropped).png — Choo Yut Shing, CC BY 3.0
+- coffee.webp — https://commons.wikimedia.org/wiki/File:1._Sehati_Coffee_-_Baroko.png — Rudyasho, CC BY 4.0
+- razor.webp — https://commons.wikimedia.org/wiki/File:Razor.png — Tiia Monto, CC BY-SA 4.0

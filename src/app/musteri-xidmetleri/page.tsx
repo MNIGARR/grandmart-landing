@@ -42,7 +42,7 @@ export default function ServicePage() {
           <section className="svc__card svc__card--rent">
             <h2>{rent.title}</h2>
             <p>{rent.text}</p>
-            <Link className="btn btn--light" href="/partnyor">{rent.more}</Link>
+            <Link className="btn btn--light" href="/icare">{rent.more}</Link>
             {/* bəzək: mağaza binası */}
             <svg viewBox="0 0 200 120" aria-hidden="true">
               <path fill="#a80f16" d="M14 34h172v14H14z" />

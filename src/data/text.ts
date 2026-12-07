@@ -48,7 +48,9 @@ export const TEXT = {
     title: 'Endirimli məhsullar',
     lead: '',
     allProducts: 'Bütün məhsullar',
-    details: (n: string, p: string) => `${n}, ${p} – ətraflı bax və ya arabaya sürüşdür`,
+    more: 'Ətraflı',
+    close: 'Bağla',
+    details: (n: string, p: string) => `${n}, ${p} – məlumat üçün bas və ya arabaya sürüşdür`,
     addTo: (n: string) => `${n} – səbətə at`
   },
   product: {

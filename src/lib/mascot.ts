@@ -28,9 +28,10 @@ export const MASCOTS: Record<MascotId, Mascot> = {
 
 let chosen: MascotId | null = null;
 
-/** Telefonda (dar ekran) sayt qızın portret videosu ilə açılır; ?maskot= verilibsə adi (üfüqi) videolar qalır */
+/** Telefonda qızın portret videosu ilə açılış: hazırda söndürülüb (telefon da kompüter kimi təsadüfi maskot və üfüqi videolarla açılır). Yenidən yandırmaq üçün true edin. */
+const PHONE_PORTRAIT_INTRO = false;
 export function phoneVideo(): boolean {
-  return window.matchMedia('(max-width: 640px)').matches && !new URLSearchParams(window.location.search).get('maskot');
+  return PHONE_PORTRAIT_INTRO && window.matchMedia('(max-width: 640px)').matches && !new URLSearchParams(window.location.search).get('maskot');
 }
 
 /** Yalnız brauzerdə (effekt və hadisələrdə) çağırılır. Yoxlama üçün: ?maskot=oglan, ?maskot=qiz, ?maskot=robot */

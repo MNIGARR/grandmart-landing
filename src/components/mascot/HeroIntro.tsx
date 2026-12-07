@@ -222,8 +222,9 @@ export function HeroIntro() {
     const layout = () => {
       const w = root.clientWidth, h = root.clientHeight;
       // zoom: bu videoda qəhrəman və tökülən əşyalar başqalarından iri çəkilib – eyni ölçüyə salınır
+      // telefonda üfüqi video yanlardan az kəsilir (tökülən əşyalar daha kiçik görünür)
       // portret video ekranın enini tutur (hündürlük artıqdırsa yuxarıdan kəsilir); üfüqi video hündürlüyə uyğunlaşır
-      const fit = dims.w < dims.h ? w / dims.w : Math.min((h * dims.w) / dims.floor, w * 1.35) / dims.w;
+      const fit = dims.w < dims.h ? w / dims.w : Math.min((h * dims.w) / dims.floor, w * (w <= 640 ? 1.02 : 1.35)) / dims.w;
       const k = fit * (intro.zoom ?? 1);
       const width = k * dims.w;
       box = { left: (w - width) / 2, top: h - dims.floor * k, k };
