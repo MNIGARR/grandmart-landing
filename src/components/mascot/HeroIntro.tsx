@@ -13,6 +13,8 @@ import { getMascot, MASCOTS, phoneVideo, type MascotId } from '@/lib/mascot';
 interface Dims { w: number; h: number; floor: number; mark?: boolean }
 const LAND: Dims = { w: 1280, h: 720, floor: 700 };
 const PORTRAIT: Dims = { w: 720, h: 1280, floor: 1280, mark: false };
+/** oğlanın 1080p videosu: yığının dibi ~940-cı piksel; ondan aşağısı ekranın altından çıxır */
+const HD: Dims = { w: 1920, h: 1080, floor: 965, mark: false };
 const POUR_FROM = 0.05;
 /** dar/hündür ekranda tökülmə yaxın plandan göstərilir; yalnız tökülmə bitəndən sonra bu müddətdə (ms) uzaqlaşır */
 const ZOOM_OUT_MS = 2200;
@@ -28,11 +30,13 @@ const WHEEL_FULL = 900;     // tam çıxış üçün lazım olan sürüşdürmə
  * pourTo – yığın hazırdır, animasiya dayanır (s);
  * scrub – istifadəçi sürüşdürdükcə qəhrəman yığından çıxır (videonun from–full hissəsi), sonra özü uçur;
  * lift – qəhrəman uçur: bu andan videodan ayrılıb sağ kənara öz uçuşunu davam etdirir (s);
- * key – yaşıl fonun şəffaflaşma həddi (fonun yaşılı solğundursa aşağı olur).
+ * key – yaşıl fonun şəffaflaşma həddi (fonun yaşılı solğundursa aşağı olur);
+ * plate – videonun bu vaxtınadək (s) boş fon kadrı (0,05 s) ilə müqayisə edilir: bulanıq düşən əşyaların ətrafında yaşıl haşiyə qalmır.
  */
-interface Intro { src: string; hero: { x: number; y: number; w: number; h: number }; cut: Rect[]; land: number; pourTo: number; scrub: { from: number; full: number }; lift: number; key: [number, number]; zoom?: number; sharpen?: number; video?: Dims; noFlight?: boolean }
+interface Intro { src: string; hero: { x: number; y: number; w: number; h: number }; cut: Rect[]; land: number; pourTo: number; scrub: { from: number; full: number }; lift: number; key: [number, number]; zoom?: number; sharpen?: number; plate?: number; video?: Dims; noFlight?: boolean }
 const INTROS: Record<MascotId, Intro> = {
-  oglan: { src: '/brand/intro-megastore.mp4', hero: { x: 774, y: 300, w: 557, h: 626 }, cut: [[440, 1110, 508], [592, 668, 543]], land: 1.09, pourTo: 3.5, scrub: { from: 3.6, full: 5.0 }, lift: 6.72, key: [0.09, 0.28], zoom: 0.88, sharpen: 1.1 },
+  // 1080p video: qəhrəman videonun özündə yığından çıxıb uçur və yaxın planda qalır (noFlight – sprite uçuşu yoxdur, video bitəndə künc maskotu görünür)
+  oglan: { src: '/brand/intro-oglan.mp4', hero: { x: 0, y: 0, w: 1, h: 1 }, cut: [], land: 1, pourTo: 2.3, scrub: { from: 3.3, full: 5.6 }, lift: 9.9, key: [0.09, 0.28], zoom: 0.9, plate: 2.0, video: HD, noFlight: true },
   qiz: { src: '/brand/intro-qiz.mp4', hero: { x: 793, y: 242, w: 446, h: 502 }, cut: [[530, 1060, 470]], land: 1, pourTo: 3.5, scrub: { from: 3.6, full: 5.0 }, lift: 6.72, key: [0.09, 0.28] },
   robot: { src: '/brand/intro-robot.mp4', hero: { x: 752, y: 256, w: 451, h: 507 }, cut: [[610, 900, 497]], land: 1.015, pourTo: 4.5, scrub: { from: 5.1, full: 6.4 }, lift: 7.45, key: [0.06, 0.22] }
 };
@@ -73,7 +77,20 @@ if(plate<.5){for(int i=0;i<8;i++){float g=float(i)*.785398;vec2 dir=vec2(cos(g),
   vec3 q=texture2D(t,u+dir*4.5).rgb;float w=solid(q);w*=w*w*w;q.g=min(q.g,max(q.r,q.b));inner+=q*w;sum+=w;}}
 float rim=1.-low;
 c=clamp(c+(c-n)*mix(.55*(1.-rim)*(1.+sharp),sharp*still,plate),0.,1.);float d=c.g-max(c.r,c.b);float a;vec3 f;
-if(plate>.5){vec3 k=texture2D(b,u).rgb;float dk=max(k.g-max(k.r,k.b),.2);a=clamp((1.-d/dk-.06)/.9,0.,1.);f=clamp(c-(1.-a)*k,0.,a);f.g=min(f.g,max(f.r*mix(.85,.92,smoothstep(.9,1.,a)),f.b));}
+if(plate>.5){vec3 k=texture2D(b,u).rgb;float dk=max(k.g-max(k.r,k.b),.2);a=clamp((1.-d/dk-.06)/.9,0.,1.);
+// bulanıq kənarda şəffaflıq yuxarıdakı düsturla çox qiymətləndirilir (çəhrayı/qırmızı əşyada yaşıl qalır): yaxındakı bütöv piksellərdən əşyanın rəngi tapılır, şəffaflıq ona görə yenidən hesablanır
+vec3 o=vec3(0.);float mt=0.;
+if(a>.02){float ws=0.,wa=0.,lo=1.;
+for(int i=0;i<8;i++){float g=float(i)*.785398;vec2 dir=vec2(cos(g),sin(g))*p;
+for(int j=0;j<3;j++){vec2 q=u+dir*(j==0?10.:(j==1?26.:56.));
+vec3 sm=texture2D(t,q).rgb;vec3 kq=texture2D(b,q).rgb;
+float sa=clamp(1.-(sm.g-max(sm.r,sm.b))/max(kq.g-max(kq.r,kq.b),.2),0.,1.);lo=min(lo,sa);
+float w=sa*sa;w*=w*w;o+=(sm-(1.-sa)*kq)*w;wa+=sa*w;ws+=w;}}
+if(lo<.9&&ws>.1){o=clamp(o/wa,0.,1.);o.g=min(o.g,max(o.r,o.b)*.95);vec3 ok=o-k;float den=dot(ok,ok);
+mt=clamp((d-(o.g-max(o.r,o.b))-.04)/.2,0.,1.);
+if(den>.05)a=mix(a,clamp(dot(c-k,ok)/den,0.,a),mt);else mt=0.;}else mt=0.;}
+// kənarın rəngi əşyanın öz rəngindən götürülür (yaşıl çıxılanda yaranan bənövşəyi/tünd ləkə qalmasın); çox zəif iz atılır
+f=mix(clamp(c-(1.-a)*k,0.,a),a*o,mt*.7);float a2=clamp((a-.1)/.9,0.,1.);f*=a>.001?a2/a:0.;a=a2;f.g=min(f.g,max(f.r*mix(.85,.92,smoothstep(.9,1.,a)),f.b));}
 else{a=solid(c);
 // kənar təxminən 1 px içəri çəkilir
 a=smoothstep(.12,.95,mix(a,min(a,choke),.8));
@@ -258,6 +275,7 @@ export function HeroIntro() {
         root.classList.remove('is-loading');
         window.clearTimeout(timeout);
         timeout = window.setTimeout(end, 20000);
+        if (intro.plate) gfx.setPlate(video); // bu anda ekranda boş fon kadrıdır
         video.currentTime = POUR_FROM;
         video.play().catch(end);
       }
@@ -273,7 +291,7 @@ export function HeroIntro() {
         root.classList.add('is-lifting');
       }
       gfx.clear();
-      gfx.draw(video, 0, 1, NO_FIT, false, -1, liftAt ? intro.cut : undefined);
+      gfx.draw(video, 0, 1, NO_FIT, !!intro.plate && video.currentTime < intro.plate, -1, liftAt ? intro.cut : undefined);
       if (!liftAt) return;
       if (intro.noFlight) { if (now - liftAt > 1100) end(); return; }
 

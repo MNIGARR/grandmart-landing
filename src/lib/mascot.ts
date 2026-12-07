@@ -28,6 +28,9 @@ export const MASCOTS: Record<MascotId, Mascot> = {
 
 let chosen: MascotId | null = null;
 
+/** Müvəqqəti: false olanda sayt həmişə oğlan maskotla (və onun yeni videosu ilə) açılır. Təsadüfi seçimi qaytarmaq üçün true edin. ?maskot=qiz / ?maskot=robot yoxlama üçün yenə işləyir. */
+const RANDOM_START = false;
+
 /** Telefonda qızın portret videosu ilə açılış: hazırda söndürülüb (telefon da kompüter kimi təsadüfi maskot və üfüqi videolarla açılır). Yenidən yandırmaq üçün true edin. */
 const PHONE_PORTRAIT_INTRO = false;
 export function phoneVideo(): boolean {
@@ -38,7 +41,7 @@ export function phoneVideo(): boolean {
 export function getMascot(): MascotId {
   if (!chosen) {
     const forced = new URLSearchParams(window.location.search).get('maskot');
-    chosen = ORDER.find((id) => id === forced) ?? (phoneVideo() ? 'qiz' : ORDER[Math.floor(Math.random() * ORDER.length)]);
+    chosen = ORDER.find((id) => id === forced) ?? (phoneVideo() ? 'qiz' : RANDOM_START ? ORDER[Math.floor(Math.random() * ORDER.length)] : ORDER[0]);
   }
   return chosen;
 }
