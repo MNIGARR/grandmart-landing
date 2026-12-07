@@ -15,7 +15,7 @@ interface Mascot { sheets: string; hello: string; beam: { clip: 'talk' | 'thumbs
 export const MASCOTS: Record<MascotId, Mascot> = {
   oglan: {
     sheets: '/brand/oglan',
-    hello: 'Salam! Mən Kapitan M-əm – sizin alış-veriş qoruyucunuz.',
+    hello: 'Salam! Mən Kapitan M-əm – ağır səbətləri mənə tapşırın!',
     beam: { clip: 'talk', eyes: [[115.5, 62, 134.5, 60], [116, 62.5, 134, 60.5], [116, 63, 134.5, 61.5], [116, 64.5, 134, 62.5], [116, 66, 134.5, 64], [116, 67.5, 134, 65.5], [115.5, 68.5, 134.5, 67.5], [116, 71, 134.5, 68.5]] }
   },
   qiz: {

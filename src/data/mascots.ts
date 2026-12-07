@@ -13,9 +13,9 @@ export interface MascotProfile {
 export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
   oglan: {
     name: 'Kapitan M',
-    role: 'Alış-veriş qoruyucusu',
-    about: 'Megastore-un super qəhrəmanı. Endirimləri hamıdan əvvəl tapır, səbətinizi qoruyur və gözlərindən çıxan işıqla sizi lazım olan bölməyə aparır.',
-    traits: ['Endirim ovçusu', 'Yol göstərən', 'Cəld uçuş'],
+    role: 'Ağır səbətlərin qəhrəmanı',
+    about: 'Megastore-un ən güclü qəhrəmanı. Ağır səbətlər, böyük alış-veriş və iri paketlər onun işidir – su qabları, un və kartof kisələri ona yüngül gəlir. Səbətiniz nə qədər dolu olsa da, Kapitan M yanınızdadır.',
+    traits: ['Polad qollar', 'Ağır yük daşıyıcı', 'Dolu səbət dostu'],
     wave: 'talk'
   },
   qiz: {
