@@ -2,15 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getMascot, MASCOTS, type MascotId } from '@/lib/mascot';
+import { getMascot, MASCOTS, phoneVideo, type MascotId } from '@/lib/mascot';
 
 /**
  * Sayt açılanda giriş animasiyası (təsadüfi seçilən maskotun videosu): əvvəl simvollar tökülüb yığın olur, sonra istifadəçi sürüşdürdükcə maskot
  * yığından çıxır və uçmağa başlayır; uçuş ekranın sağ kənarında, sürüşdürmə zolağının yanında künc maskotunun yerində bitir.
  * Video yaşıl fonludur, fon WebGL ilə şəffaf edilir.
  */
-const VIDEO = { w: 1280, h: 720 };
-const FLOOR = 700;          // ön sıranın dibi ekranın alt kənarıdır: altda boş zolaq qalmır
+/** videonun ölçüsü; floor – ön sıranın dibi (ekranın alt kənarına söykənir, altda boş zolaq qalmır); mark=false – küncdə su nişanı yoxdur */
+interface Dims { w: number; h: number; floor: number; mark?: boolean }
+const LAND: Dims = { w: 1280, h: 720, floor: 700 };
+const PORTRAIT: Dims = { w: 720, h: 1280, floor: 1280, mark: false };
 const POUR_FROM = 0.05;
 /** dar/hündür ekranda tökülmə yaxın plandan göstərilir; yalnız tökülmə bitəndən sonra bu müddətdə (ms) uzaqlaşır */
 const ZOOM_OUT_MS = 2200;
@@ -28,12 +30,17 @@ const WHEEL_FULL = 900;     // tam çıxış üçün lazım olan sürüşdürmə
  * lift – qəhrəman uçur: bu andan videodan ayrılıb sağ kənara öz uçuşunu davam etdirir (s);
  * key – yaşıl fonun şəffaflaşma həddi (fonun yaşılı solğundursa aşağı olur).
  */
-interface Intro { src: string; hero: { x: number; y: number; w: number; h: number }; cut: Rect[]; land: number; pourTo: number; scrub: { from: number; full: number }; lift: number; key: [number, number]; zoom?: number; sharpen?: number }
+interface Intro { src: string; hero: { x: number; y: number; w: number; h: number }; cut: Rect[]; land: number; pourTo: number; scrub: { from: number; full: number }; lift: number; key: [number, number]; zoom?: number; sharpen?: number; video?: Dims; noFlight?: boolean }
 const INTROS: Record<MascotId, Intro> = {
   oglan: { src: '/brand/intro-megastore.mp4', hero: { x: 774, y: 300, w: 557, h: 626 }, cut: [[440, 1110, 508], [592, 668, 543]], land: 1.09, pourTo: 3.5, scrub: { from: 3.6, full: 5.0 }, lift: 6.72, key: [0.09, 0.28], zoom: 0.88, sharpen: 1.1 },
   qiz: { src: '/brand/intro-qiz.mp4', hero: { x: 793, y: 242, w: 446, h: 502 }, cut: [[530, 1060, 470]], land: 1, pourTo: 3.5, scrub: { from: 3.6, full: 5.0 }, lift: 6.72, key: [0.09, 0.28] },
   robot: { src: '/brand/intro-robot.mp4', hero: { x: 752, y: 256, w: 451, h: 507 }, cut: [[610, 900, 497]], land: 1.015, pourTo: 4.5, scrub: { from: 5.1, full: 6.4 }, lift: 7.45, key: [0.06, 0.22] }
 };
+/**
+ * Telefon: portret video (720x1280). Qəhrəman videonun özündə yığından çıxıb uçur və havada qalır; sprite uçuşu yoxdur –
+ * video bitəndə səhnə solur və künc maskotu görünür.
+ */
+const PHONE_INTRO: Intro = { src: '/brand/intro-phone.mp4', hero: { x: 0, y: 0, w: 1, h: 1 }, cut: [], land: 1, pourTo: 3.4, scrub: { from: 3.5, full: 6.3 }, lift: 9.8, key: [0.09, 0.28], video: PORTRAIT, noFlight: true };
 /** uçuş kadrları, ardınca dönüb dayanma (hər ikisi 23 kadr, videonun davamıdır) */
 const CLIPS = ['fly', 'flip'];
 const SHEET = { cell: { w: 320, h: 360 }, cols: 8, frames: 23 };
@@ -52,11 +59,11 @@ if (typeof window !== 'undefined' && window.location.pathname === '/' && !window
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 // box: [sol, sağ, aşağı] sahəsinin içi 1, kənarları yumşaq
 // plate=1: tökülmə videosu boş fon kadrı (b) ilə müqayisə edilir – bulanıq düşən məhsullar təbii qalır
-const FRAG = `precision highp float;varying vec2 v;uniform sampler2D t,b;uniform float top,op,s,plate,grow,sharp;uniform vec2 off,keyAt;uniform vec4 view;uniform vec3 hole,foot;
+const frag = (d: Dims) => `precision highp float;varying vec2 v;uniform sampler2D t,b;uniform float top,op,s,plate,grow,sharp;uniform vec2 off,keyAt;uniform vec4 view;uniform vec3 hole,foot;
 // pikselin qeyri-şəffaflığı (yaşıllıq nə qədər azdırsa, o qədər çox)
 float solid(vec3 c){return 1.-smoothstep(keyAt.x,keyAt.y,c.g-max(c.r,c.b));}
-vec4 key(vec2 u){if((u.x>.85&&u.y>.915))return vec4(0.);
-vec3 c=texture2D(t,u).rgb;vec2 p=vec2(${(1 / VIDEO.w).toFixed(6)},${(1 / VIDEO.h).toFixed(6)});
+vec4 key(vec2 u){${d.mark === false ? '' : 'if((u.x>.85&&u.y>.915))return vec4(0.);'}
+vec3 c=texture2D(t,u).rgb;vec2 p=vec2(${(1 / d.w).toFixed(6)},${(1 / d.h).toFixed(6)});
 vec3 n=(texture2D(t,u+vec2(p.x,0.)).rgb+texture2D(t,u-vec2(p.x,0.)).rgb+texture2D(t,u+vec2(0.,p.y)).rgb+texture2D(t,u-vec2(0.,p.y)).rgb)*.25;
 float still=1.-smoothstep(.0,.12,c.g-max(c.r,c.b));
 // kənar təmizliyi: ətrafdakı 8 nöqtə – yaxında (2 px) fon varmı, içəridə (4,5 px) əşyanın öz rəngi nədir
@@ -81,21 +88,21 @@ float box(vec3 r,float x,float y){return (1.-smoothstep(r.z-3.,r.z+3.,y))*smooth
 void main(){vec2 w=v*view.xy+view.zw;float half_=view.x*.5;
 if(half_>.5){float x=w.x-.5;float q=x/half_;w.x=.5+x-sign(x)*min(half_-.5,.45*half_)*q*q;}
 vec2 u=(w-off)/s;
-if(u.x<0.||u.x>1.||u.y<0.||u.y>1.||w.y<top||w.y>${(FLOOR / VIDEO.h).toFixed(4)})discard;
+if(u.x<0.||u.x>1.||u.y<0.||u.y>1.||w.y<top||w.y>${(d.floor / d.h).toFixed(4)})discard;
 vec4 col=key(u);
 // təpə gümbəz şəklində böyüyür
 if(grow>=0.){float x=w.x*1280.,y=w.y*720.;float line=mix(660.,-120.,grow)+.0016*(x-645.)*(x-645.)+14.*sin(x*.07)+9.*sin(x*.19);col*=smoothstep(0.,36.,y-line);}
 // uçuş anında videodakı qəhrəman kəsilir: yığına toxunmayan düz sahə və (lazımdırsa) ayaqqabı üçün dar çıxıntı
-float x=u.x*1280.,y=u.y*720.;
+float x=u.x*${d.w}.,y=u.y*${d.h}.;
 if(hole.z>0.)col*=1.-box(hole,x,y);
 if(foot.z>0.)col*=1.-box(foot,x,y);
 gl_FragColor=col;}`;
 
-function setup(canvas: HTMLCanvasElement) {
+function setup(canvas: HTMLCanvasElement, d: Dims) {
   const gl = canvas.getContext('webgl');
   if (!gl) return null;
   const prog = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
+  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag(d)]] as const) {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, src);
     gl.compileShader(s);
@@ -143,7 +150,7 @@ function setup(canvas: HTMLCanvasElement) {
       gl.uniform1f(top, cut);
       gl.uniform1f(op, opacity);
       gl.uniform1f(scale, fit.scale);
-      gl.uniform2f(off, fit.x / VIDEO.w, fit.y / VIDEO.h);
+      gl.uniform2f(off, fit.x / d.w, fit.y / d.h);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   };
@@ -168,7 +175,9 @@ export function HeroIntro() {
       played = true;
       setShow(false);
     };
-    const gfx = setup(stage);
+    const intro = phoneVideo() ? PHONE_INTRO : INTROS[getMascot()];
+    const dims = intro.video ?? LAND;
+    const gfx = setup(stage, dims);
     const ctx = hero.getContext('2d');
     const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     // "3g" qiymətləndirməsi etibarsızdır (yaxşı internetdə də çıxır): yalnız qənaət rejimi və 2g
@@ -203,7 +212,6 @@ export function HeroIntro() {
       root.classList.toggle('is-waiting', !released && video.paused && !video.seeking && progress < 0.08);
     };
     const id = getMascot();
-    const intro = INTROS[id];
     const { scrub, pourTo } = intro;
     gfx.setKey(intro.key);
     gfx.setSharpen(intro.sharpen ?? 0);
@@ -214,9 +222,11 @@ export function HeroIntro() {
     const layout = () => {
       const w = root.clientWidth, h = root.clientHeight;
       // zoom: bu videoda qəhrəman və tökülən əşyalar başqalarından iri çəkilib – eyni ölçüyə salınır
-      const k = (Math.min((h * VIDEO.w) / FLOOR, w * 1.35) / VIDEO.w) * (intro.zoom ?? 1);
-      const width = k * VIDEO.w;
-      box = { left: (w - width) / 2, top: h - FLOOR * k, k };
+      // portret video ekranın enini tutur (hündürlük artıqdırsa yuxarıdan kəsilir); üfüqi video hündürlüyə uyğunlaşır
+      const fit = dims.w < dims.h ? w / dims.w : Math.min((h * dims.w) / dims.floor, w * 1.35) / dims.w;
+      const k = fit * (intro.zoom ?? 1);
+      const width = k * dims.w;
+      box = { left: (w - width) / 2, top: h - dims.floor * k, k };
       // ekranın həqiqi piksel ölçüsündə çəkilir
       const ratio = Math.min(window.devicePixelRatio, 2560 / w, touch ? 1.5 : 3);
       stage.width = Math.round(w * ratio);
@@ -226,13 +236,13 @@ export function HeroIntro() {
     /** kamera: 1 – adi görünüş; böyük qiymətdə alt-mərkəzə nisbətən yaxınlaşdırır */
     const aim = (zoom: number) => {
       const w = root.clientWidth, h = root.clientHeight;
-      const k = box.k * zoom, width = VIDEO.w * k;
-      gfx.setView(w / width, h / (VIDEO.h * k), -(w - width) / 2 / width, -(h - FLOOR * k) / (VIDEO.h * k));
+      const k = box.k * zoom, width = dims.w * k;
+      gfx.setView(w / width, h / (dims.h * k), -(w - width) / 2 / width, -(h - dims.floor * k) / (dims.h * k));
     };
     /** videonun yuxarısı ekranın başına çatması üçün lazım olan yaxınlaşdırma (geniş ekranda 1) */
     const pourZoom = (since: number) => {
       // 0.9: videonun yumşaq yuxarı kənarı da ekrandan kənarda qalsın
-      const near = box.top > 0 ? root.clientHeight / (FLOOR * box.k * 0.9) : 1;
+      const near = box.top > 0 ? root.clientHeight / (dims.floor * box.k * 0.9) : 1;
       const t = Math.min(1, Math.max(0, since / ZOOM_OUT_MS));
       // başlanğıcda və sonda sürət sıfırdır; qüvvət üstü ilə – uzaqlaşma gözə bərabər görünür
       return near ** (1 - t * t * t * (t * (t * 6 - 15) + 10));
@@ -264,6 +274,7 @@ export function HeroIntro() {
       gfx.clear();
       gfx.draw(video, 0, 1, NO_FIT, false, -1, liftAt ? intro.cut : undefined);
       if (!liftAt) return;
+      if (intro.noFlight) { if (now - liftAt > 1100) end(); return; }
 
       const t = Math.min(1, (now - liftAt) / FLIGHT_MS);
       const target = document.querySelector('.marti__canvas')?.getBoundingClientRect();

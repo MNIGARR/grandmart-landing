@@ -1,6 +1,7 @@
 /* Giriş animasiyası: başlığın altını örtür, sonda səhifəyə yol verir */
 .intro { position: fixed; inset: var(--header-h) 0 0; z-index: 46; overflow: hidden; }
-.intro::before { content: ''; position: absolute; inset: 0; background: var(--c-bg); transition: opacity .8s ease .2s; }
+.intro { --intro-glow: light-dark(rgb(0 0 0 / 0), rgb(215 25 32 / .26)); --intro-floor: light-dark(rgb(0 0 0 / .38), rgb(255 110 80 / .3)); }
+.intro::before { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 100%, var(--intro-glow), transparent 75%), var(--c-bg); transition: opacity .8s ease .2s; }
 .intro video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .intro__stage { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1s ease .3s; }
 .intro__hero { display: none; position: fixed; left: 0; top: 0; height: auto; pointer-events: none; filter: drop-shadow(0 18px 14px rgb(0 0 0 / .28)); }
@@ -13,7 +14,7 @@ html:not(.js) .intro { display: none; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
 
 /* məhsullar yerə tökülüb: altda yumşaq kölgə */
-.intro::after { content: ''; position: absolute; left: 0; right: 0; bottom: -40px; height: 110px; background: radial-gradient(50% 50% at 50% 50%, rgb(0 0 0 / .38), transparent 100%); transition: opacity 1s ease .3s; pointer-events: none; }
+.intro::after { content: ''; position: absolute; left: 0; right: 0; bottom: -40px; height: 110px; background: radial-gradient(50% 50% at 50% 50%, var(--intro-floor), transparent 100%); transition: opacity 1s ease .3s; pointer-events: none; }
 .intro.is-lifting::after { opacity: 0; }
 .intro__stage { z-index: 1; }
 
@@ -23,8 +24,8 @@ html:not(.js) .intro { display: none; }
 
 /* gözləmə: "Aşağı sürüşdürün" */
 .intro { touch-action: none; }
-.intro__hint { position: absolute; z-index: 2; left: 50%; top: 18px; translate: -50% 0; display: grid; justify-items: center; gap: 4px; padding: 8px 18px; border: 0; background: none; color: var(--c-text); font: inherit; font-size: 17px; font-weight: 800; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-.intro__hint svg { width: 30px; height: 30px; color: var(--c-primary); animation: intro-nudge 1.2s ease-in-out infinite; }
+.intro__hint { position: absolute; z-index: 2; left: 50%; top: 18px; translate: -50% 0; display: grid; justify-items: center; gap: 2px; padding: 8px 18px; border: 0; background: none; color: var(--c-muted); font: inherit; font-size: 15px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.intro__hint svg { width: 24px; height: 24px; stroke-width: 2; opacity: .75; color: var(--c-primary); animation: intro-nudge 1.2s ease-in-out infinite; }
 .intro.is-waiting .intro__hint { opacity: 1; visibility: visible; transition-delay: .35s; }
 @keyframes intro-nudge { 50% { translate: 0 8px; } }
-@media (max-width: 640px) { .intro__hint { left: 50%; top: 24px; font-size: 16px; } }
+@media (max-width: 640px) { .intro__hint { left: 50%; top: 24px; font-size: 14.5px; } }

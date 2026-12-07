@@ -184,3 +184,11 @@
   .game__pad { display: none; }
 }
 @media (pointer: coarse) and (max-width: 640px) { .game__stick { bottom: 172px; width: 120px; height: 120px; } }
+.game__check--warn { background: var(--c-yellow); color: #3a1500; box-shadow: 0 0 0 8px color-mix(in srgb, var(--c-yellow) 25%, transparent); }
+
+/* səbətin yekunu: məhsul sayı və ümumi məbləğ */
+.game__sum { flex: none; display: grid; align-content: center; gap: 1px; min-width: 104px; padding: 8px 14px; border-radius: var(--r-md); background: rgb(28 12 11 / .82); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(10px); color: #fff; }
+.game__sum span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #c4ada9; }
+.game__sum b { font-size: 13px; font-weight: 600; color: #e9dcd9; }
+.game__sum strong { font-size: 19px; font-weight: 800; color: var(--c-yellow); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .game__sum { grid-auto-flow: column; justify-content: space-between; align-items: baseline; padding: 6px 14px; } }

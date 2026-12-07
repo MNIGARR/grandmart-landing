@@ -20,6 +20,7 @@ export const TEXT = {
     { href: '#loyalliq', label: 'Ozio' },
     { href: '/xeberler', label: 'Xəbərlər' },
     { href: '/musteri-xidmetleri', label: 'Müştəri xidmətləri' },
+    { href: '/karyera', label: 'Karyera' },
     { href: '#elaqe', label: 'Əlaqə' }
   ],
   news: {

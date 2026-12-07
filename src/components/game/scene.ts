@@ -3,6 +3,8 @@
  * React tərəfi yalnız HUD-u idarə edir; səhnə `onPick`, `onHover`, `onZone` ilə xəbər verir.
  */
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CHECKOUT, SHELF_FACES, type ShelfFace } from '@/data/game';
 import { MASCOTS, type MascotId } from '@/lib/mascot';
 
@@ -101,25 +103,42 @@ export function createGame(o: GameOptions): GameController {
   const cam = new THREE.PerspectiveCamera(66, 1, 0.05, 80);
   cam.rotation.order = 'YXZ';
 
-  S.add(new THREE.HemisphereLight(0xffffff, 0x8a857a, 0.72));
+  // yumşaq otaq işığı: parlaq səthlərdə real əksolunma, kölgələr isə yumşaq
+  const pmrem = new THREE.PMREMGenerator(R);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  S.add(new THREE.HemisphereLight(0xfffaf5, 0x8a857a, 0.66));
   const sun = new THREE.DirectionalLight(0xfff3df, 0.42);
   sun.position.set(5, 11, 6);
   sun.castShadow = !lite;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -17, near: 1, far: 32 });
   sun.shadow.bias = -0.0006;
+  sun.shadow.radius = 4;
   S.add(sun);
 
   /* ---------- köməkçilər ---------- */
   const mat = (color: string | number, extra: THREE.MeshStandardMaterialParameters = {}) =>
-    new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, ...extra });
+    new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, envMap: envTex, envMapIntensity: 0.18, ...extra });
   const add = <T extends THREE.Object3D>(obj: T, x: number, y: number, z: number, parent: THREE.Object3D = S): T => {
     obj.position.set(x, y, z);
     parent.add(obj);
     return obj;
   };
+  // kənarları azca yumrulanmış qutular: sərt kəsik kənarlar real görünmür
+  const geos = new Map<string, THREE.BufferGeometry>();
+  const boxGeo = (w: number, h: number, d: number) => {
+    const key = `${w}|${h}|${d}`;
+    let g = geos.get(key);
+    if (!g) {
+      const m = Math.min(w, h, d);
+      g = m >= 0.04 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(0.03, m * 0.3)) : new THREE.BoxGeometry(w, h, d);
+      geos.set(key, g);
+    }
+    return g;
+  };
   const box = (w: number, h: number, d: number, m: THREE.Material | THREE.Material[], x: number, y: number, z: number, parent?: THREE.Object3D, shadow = true) => {
-    const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    const q = new THREE.Mesh(boxGeo(w, h, d), m);
     q.castShadow = shadow;
     q.receiveShadow = true;
     return add(q, x, y, z, parent);
@@ -161,7 +180,7 @@ export function createGame(o: GameOptions): GameController {
   });
   floorMap.wrapS = floorMap.wrapT = THREE.RepeatWrapping;
   floorMap.repeat.set(22, 28);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 28), mat(0xffffff, { map: floorMap, roughness: 0.28, metalness: 0.12 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 28), mat(0xffffff, { map: floorMap, roughness: 0.3, metalness: 0.05, envMapIntensity: 0.1 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   add(floor, 0, 0, -1);
@@ -570,25 +589,58 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
   /* ---------- birinci şəxsin arabası (ekranın altında; divar/rəfə girib kəsilməsin deyə həmişə üstdə çəkilir) ---------- */
   S.add(cam);
   const overlay = <T extends THREE.Material>(m: T) => { m.depthTest = false; return m; };
-  const wireO = overlay(mat(0xc9d0d4, { metalness: 0.7, roughness: 0.3 }));
   const redO = overlay(mat(0xd71920, { roughness: 0.35 }));
   const cartG = add(new THREE.Group(), 0, -0.4, -1.05, cam);
+  const cartBase = { s: 0.72, y: -0.4 };
+  let cartBump = 0; // məhsul düşəndə araba azca yırğalanır
   cartG.rotation.x = 0.4;
-  cartG.scale.setScalar(0.72);
   const ob = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => {
     const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
     q.renderOrder = 20;
     return add(q, x, y, z, cartG);
   };
-  ob(0.86, 0.012, 0.56, overlay(mat(0x8f979b, { transparent: true, opacity: 0.5, roughness: 0.5 })), 0, 0, 0);
-  for (let i = -4; i <= 4; i++) ob(0.007, 0.007, 0.56, wireO, i * 0.105, 0.002, 0);
-  [0.08, 0.16, 0.24].forEach((y) => {
-    [-0.28, 0.28].forEach((z) => ob(0.86, 0.009, 0.009, wireO, 0, y, z));
-    [-0.43, 0.43].forEach((x) => ob(0.009, 0.009, 0.56, wireO, x, y, 0));
-  });
-  [-0.43, 0.43].forEach((x) => [-0.28, 0.28].forEach((z) => ob(0.009, 0.25, 0.009, wireO, x, 0.12, z)));
-  ob(0.94, 0.045, 0.045, redO, 0, 0.27, 0.3);
-  [-0.4, 0.4].forEach((x) => ob(0.035, 0.22, 0.035, redO, x, 0.17, 0.3));
+  /** iki nöqtə arasında dəyirmi boru (məftil / dəstək) */
+  const tube = (a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) => {
+    const len = a.distanceTo(b);
+    const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), m);
+    q.position.copy(a).add(b).multiplyScalar(0.5);
+    q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    q.renderOrder = 20;
+    cartG.add(q);
+    return q;
+  };
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const chrome = overlay(mat(0xe6ebee, { metalness: 0.35, roughness: 0.35, envMapIntensity: 0.6 }));
+  const yellowO = overlay(mat(0xffd23f, { roughness: 0.4 }));
+  // taban: yarışıq plastik + məftil şəbəkəsi
+  ob(0.74, 0.014, 0.5, overlay(mat(0x8f979b, { transparent: true, opacity: 0.5, roughness: 0.5 })), 0, 0, 0);
+  for (let i = -3; i <= 3; i++) tube(V(i * 0.115, 0.006, -0.25), V(i * 0.115, 0.006, 0.25), 0.004, chrome);
+  for (let k = -2; k <= 2; k++) tube(V(-0.37, 0.006, k * 0.1), V(0.37, 0.006, k * 0.1), 0.004, chrome);
+  // yuxarı genişlənən dörd divar: şaquli məftillər və üfüqi halqalar
+  const BW = 0.37, BD = 0.25, TW = 0.45, TD = 0.31, H = 0.28;
+  const corner = (sx: number, sz: number, top: boolean) => (top ? V(sx * TW, H, sz * TD) : V(sx * BW, 0, sz * BD));
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) tube(corner(sx, sz, false), corner(sx, sz, true), 0.009, chrome);
+  const lerp3 = (a: THREE.Vector3, b: THREE.Vector3, t: number) => a.clone().lerp(b, t);
+  const cartWall = (c0: [number, number], c1: [number, number], n: number) => {
+    const b0 = corner(c0[0], c0[1], false), b1 = corner(c1[0], c1[1], false), t0 = corner(c0[0], c0[1], true), t1 = corner(c1[0], c1[1], true);
+    for (let k = 1; k < n; k++) tube(lerp3(b0, b1, k / n), lerp3(t0, t1, k / n), 0.0045, chrome);
+    for (const h of [0.34, 0.68]) tube(lerp3(b0, t0, h), lerp3(b1, t1, h), 0.0045, chrome);
+  };
+  cartWall([-1, -1], [1, -1], 8); // ön
+  cartWall([-1, 1], [1, 1], 8); // arxa (alıcıya yaxın)
+  cartWall([-1, -1], [-1, 1], 5);
+  cartWall([1, -1], [1, 1], 5);
+  // yuxarı halqa
+  for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]] as const) tube(corner(a[0], a[1], true), corner(b[0], b[1], true), 0.012, chrome);
+  // tutacaq: qırmızı plastik, iki dəstəklə; ortasında sarı zolaq
+  const hy = H + 0.13, hz = TD + 0.1;
+  tube(V(-0.36, H, TD), V(-0.36, hy, hz), 0.012, chrome);
+  tube(V(0.36, H, TD), V(0.36, hy, hz), 0.012, chrome);
+  tube(V(-0.47, hy, hz), V(0.47, hy, hz), 0.026, redO);
+  tube(V(-0.1, hy, hz), V(0.1, hy, hz), 0.03, yellowO);
+  // alt çərçivə
+  tube(V(-BW, -0.02, -BD), V(-BW, -0.02, BD), 0.01, chrome);
+  tube(V(BW, -0.02, -BD), V(BW, -0.02, BD), 0.01, chrome);
 
   // 3D maskotlar: bir dəfə yüklənir; hazır olanda şəkil lövhəsi dəyişir, xəta olarsa lövhə qalır
   const standees: { rig: THREE.Group; base: THREE.Vector3; ph: number; mixer?: THREE.AnimationMixer }[] = [];
@@ -808,6 +860,7 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
         h.holder.rotation.set(0, h.index * 2.1, 0);
         cartG.add(h.holder);
         cartItems.set(h.index, h.holder);
+        cartBump = 1;
       }
     });
   }
@@ -874,8 +927,8 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
     cam.aspect = w / h;
     cam.fov = cam.aspect < 1 ? 84 : 66;
     // dar ekranda görüş bucağı geniş olur: araba da kiçik çəkilir
-    cartG.scale.setScalar(cam.aspect < 1 ? 0.46 : 0.72);
-    cartG.position.y = cam.aspect < 1 ? -0.5 : -0.4;
+    cartBase.s = cam.aspect < 1 ? 0.46 : 0.72;
+    cartBase.y = cam.aspect < 1 ? -0.5 : -0.4;
     cam.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize);
@@ -943,6 +996,10 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
       canvas.style.cursor = index >= 0 ? 'pointer' : 'default';
     }
 
+    cartBump = Math.max(0, cartBump - dt * 3.2);
+    const bump = Math.sin(cartBump * Math.PI);
+    cartG.scale.setScalar(cartBase.s * (1 + bump * 0.04));
+    cartG.position.y = cartBase.y - bump * 0.03;
     for (let i = tasks.length - 1; i >= 0; i--) {
       tasks[i].t -= dt;
       if (tasks[i].t <= 0) { const [{ fn }] = tasks.splice(i, 1); fn(); }

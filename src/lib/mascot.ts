@@ -22,17 +22,22 @@ export const MASCOTS: Record<MascotId, Mascot> = {
   robot: {
     sheets: '/brand/robot',
     hello: 'Salam! Mən Megastore robotuyam – sizin alış-veriş köməkçinizəm.',
-    beam: { clip: 'talk', eyes: [[150, 84.5, 172, 69.5], [149.5, 84.5, 172.5, 69.5], [149.5, 86.5, 172, 70.5], [149.5, 88, 172, 72.5], [149.5, 90.5, 172, 74.5], [149, 92, 172, 76.5], [149.5, 94, 172, 78], [149.5, 95.5, 172, 79.5]] }
+    beam: { clip: 'talk', eyes: [[128.4, 69, 173.2, 68.6], [128.4, 69, 173.2, 68.6], [128.7, 70.1, 172.8, 69.9], [128, 71.3, 172.4, 71.9], [127.8, 72.5, 172.2, 73.8], [128, 74.4, 172.2, 75.4], [128.4, 76.1, 172.5, 77.3], [128.3, 77.3, 173, 78.5]] }
   }
 };
 
 let chosen: MascotId | null = null;
 
+/** Telefonda (dar ekran) sayt qızın portret videosu ilə açılır; ?maskot= verilibsə adi (üfüqi) videolar qalır */
+export function phoneVideo(): boolean {
+  return window.matchMedia('(max-width: 640px)').matches && !new URLSearchParams(window.location.search).get('maskot');
+}
+
 /** Yalnız brauzerdə (effekt və hadisələrdə) çağırılır. Yoxlama üçün: ?maskot=oglan, ?maskot=qiz, ?maskot=robot */
 export function getMascot(): MascotId {
   if (!chosen) {
     const forced = new URLSearchParams(window.location.search).get('maskot');
-    chosen = ORDER.find((id) => id === forced) ?? ORDER[Math.floor(Math.random() * ORDER.length)];
+    chosen = ORDER.find((id) => id === forced) ?? (phoneVideo() ? 'qiz' : ORDER[Math.floor(Math.random() * ORDER.length)]);
   }
   return chosen;
 }

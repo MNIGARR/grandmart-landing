@@ -11,5 +11,7 @@ export const ICON_PATHS: Record<string, string> = {
   mail: '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>',
   instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor"/>',
   linkedin: '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
+  growth: '<path d="M4 20h16"/><path d="M6 20v-5M11 20v-9M16 20v-12"/><path d="m5 9 5-4 3 2 6-4M15 3h4v4"/>',
+  team: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3A4.5 4.5 0 0 1 15 18.5V20M15.5 14.2A4 4 0 0 1 21 18v2"/>',
   building: '<path d="M5 21V4h9v17M14 9h5v12M3 21h18"/><path d="M8 8h3M8 12h3M8 16h3"/>'
 };

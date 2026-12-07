@@ -235,6 +235,11 @@ export function Game() {
       <p className="game__msg" role="status">{message}</p>
 
       <div className="game__bottom">
+        <div className="game__sum" aria-live="polite">
+          <span>Səbət</span>
+          <b>{basket.length} məhsul</b>
+          <strong>{money(basket.reduce((t, b) => t + PRODUCT_BY_ID[b.id].price, 0))}</strong>
+        </div>
         <ul className="game__basket" aria-label="Oyun səbəti (geri qoymaq üçün klikləyin)">
           {basket.map((b) => (
             <li key={b.key}>
@@ -277,11 +282,14 @@ export function Game() {
             )}
             {phase === 'wrong' && (
               <>
-                <h2 id="gameCardTitle">Siyahı düz deyil</h2>
-                <p>Növbəti mərhələyə keçmək üçün səbət siyahı ilə tam eyni olmalıdır.</p>
+                <span className="game__check game__check--warn" aria-hidden="true">!</span>
+                <h2 id="gameCardTitle">{missing.length > 0 ? 'Bəzi məhsullar çatışmır' : 'Səbətdə artıq məhsul var'}</h2>
+                <p>{missing.length > 0
+                  ? 'Siyahıdakı hər şey səbətdə olmadan ödəniş tamamlanmır. Rəflərə qayıdıb çatışanları götürün və yenidən cəhd edin.'
+                  : 'Siyahıda olmayan məhsullar səbətdədir. Onları rəfə qaytarın və yenidən cəhd edin.'}</p>
                 {missing.length > 0 && <><h3>Çatışmır</h3><ul className="game__need">{missing.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul></>}
                 {extra.length > 0 && <><h3>Artıqdır (səbətdə üstünə klikləyib qaytarın)</h3><ul className="game__need is-bad">{extra.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul></>}
-                <button className="btn btn--primary" type="button" onClick={play}>Davam et</button>
+                <button className="btn btn--primary" type="button" onClick={() => { play(); flash(missing.length > 0 ? 'Çatışan məhsulları götürüb kassaya qayıdın' : 'Artıq məhsulları rəfə qaytarıb kassaya qayıdın'); }}>Yenidən cəhd et</button>
               </>
             )}
             {phase === 'won' && (
