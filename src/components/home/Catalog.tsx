@@ -44,6 +44,8 @@ function Slot({ p, index, open, onToggle, onClose }: SlotProps) {
         <span className="stamp" aria-label={`${d}% endirim`}>−{d}%</span>
       </div>
       <div className="slot__lip" aria-hidden="true" />
+      {/* vitrin etiketi: rəfin kənarında qiymət (məlumat düymənin adında da var) */}
+      <span className="slot__price" aria-hidden="true"><b>{money(p.price)}</b><s>{money(p.old ?? p.price)}</s></span>
       {open && (
         <div className="info" role="group" aria-label={p.name}>
           <button className="info__close" type="button" aria-label={TEXT.catalog.close} onClick={onClose}>×</button>

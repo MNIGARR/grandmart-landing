@@ -55,6 +55,7 @@ export function ProductCard({ product: p, index = 0 }: { product: Product; index
           onClick={(e) => { e.stopPropagation(); add(p.id, { from: e.currentTarget.closest('.pcard')?.querySelector('.item__front') }); }}
         >
           {BASKET}
+          <span aria-hidden="true">{TEXT.product.add}</span>
         </button>
       </div>
     </li>

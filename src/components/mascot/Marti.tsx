@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getMascot, MASCOTS, nextMascot, swapMascot } from '@/lib/mascot';
+import { getMascot, MASCOT_PICK, MASCOTS, nextMascot, swapMascot, type MascotId } from '@/lib/mascot';
 import { MartiPlayer, type MartiAction } from './MartiPlayer';
 
 /** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, slayd və bölmə düymələri */
@@ -199,7 +199,13 @@ export function Marti() {
 
   useEffect(() => () => swapTimers.current.forEach((t) => window.clearTimeout(t)), []);
 
-  if (pathname === '/oyun') return null;
+  // "Maskotlarımız" bölməsində seçilən maskot küncdəkini əvəz edir
+  const swapRef = useRef<(to?: MascotId) => void>(() => {});
+  useEffect(() => {
+    const onPick = (e: Event) => swapRef.current((e as CustomEvent<MascotId>).detail);
+    window.addEventListener(MASCOT_PICK, onPick);
+    return () => window.removeEventListener(MASCOT_PICK, onPick);
+  }, []);
 
   const react = () => {
     if (move.action !== 'idle' && move.action !== 'fly') return; // başlanmış hərəkət yarımçıq kəsilməsin
@@ -208,10 +214,11 @@ export function Marti() {
     say(HELLO[hello.current]);
   };
 
-  /** Fırlanıb yox olur, o biri maskot kimi geri qayıdır */
-  const swap = () => {
+  /** Fırlanıb yox olur, o biri (və ya seçilən) maskot kimi geri qayıdır */
+  const swap = (to: MascotId = nextMascot()) => {
     if (swapping || swapBusy.current) return;
-    const arrive = () => { swapMascot(); setSwaps((n) => n + 1); play('thumbs'); };
+    if (to === getMascot()) { play('thumbs'); say(MASCOTS[to].hello, 3200); return; }
+    const arrive = () => { swapMascot(to); setSwaps((n) => n + 1); play('thumbs'); };
     const greet = () => { setSwapping(false); say(MASCOTS[getMascot()].hello, 3200); };
     window.clearTimeout(bubbleTimer.current);
     setBubble(null);
@@ -223,7 +230,7 @@ export function Marti() {
       setSwapping(true);
       swapTimers.current = [window.setTimeout(arrive, SWAP_MS / 2), window.setTimeout(greet, SWAP_MS)];
     };
-    const other = MASCOTS[nextMascot()];
+    const other = MASCOTS[to];
     const next = new Image();
     next.src = `${other.sheets}/thumbs.webp`;
     if (next.complete) { spin(); return; }
@@ -232,11 +239,15 @@ export function Marti() {
     next.onerror = () => { swapBusy.current = false; };
   };
 
+  useEffect(() => { swapRef.current = swap; });
+
   /** toxunuş/klik: kənarda duran maskot dəyişir, ortada olan hərəkət edir */
   const activate = () => {
     if (atSide(rootRef.current!)) swap();
     else react();
   };
+
+  if (pathname === '/oyun') return null;
 
   return (
     <>

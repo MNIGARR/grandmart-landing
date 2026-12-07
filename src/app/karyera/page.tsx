@@ -8,9 +8,9 @@ import { TEXT } from '@/data/text';
 
 export const metadata: Metadata = { title: CAREER.title, description: CAREER.lead };
 
-/** nümunəvi (mock) işçi portretləri – real əməkdaşların şəkilləri ilə əvəz olunmalıdır */
-const PEOPLE = ['/brand/career/person-1.jpg', '/brand/career/person-2.jpg', '/brand/career/person-3.jpg'];
-const ROLES = ['Satış məsləhətçisi', 'Kassir', 'Anbar əməkdaşı'];
+/** nümunəvi (mock) işçi portretləri (Unsplash, pulsuz lisenziya – public/brand/career/CREDITS.md) – real əməkdaşların şəkilləri ilə əvəz olunmalıdır */
+const PEOPLE = [1, 2, 3, 4, 5, 6].map((n) => `/brand/career/staff-${n}.jpg`);
+const ROLES = ['Satış məsləhətçisi', 'Mağaza meneceri', 'İnsan resursları', 'Marketoloq', 'Kassir', 'Regional menecer'];
 function Person({ n, caption = true }: { n: number; caption?: boolean }) {
   return (
     <figure className="career__person">
@@ -69,11 +69,11 @@ export default function CareerPage() {
             <h2 id="careerCommit">{CAREER.commitTitle}</h2>
             <p>{CAREER.commitText}</p>
           </div>
-          <div className="career__commit-art" aria-hidden="true"><Person n={2} /><Person n={0} /><Person n={1} /></div>
+          <div className="career__commit-art" aria-hidden="true"><Person n={2} /><Person n={3} /><Person n={4} /></div>
         </section>
 
         <section className="career__perks" aria-labelledby="careerPerks">
-          <div className="career__hex" aria-hidden="true"><Person n={0} caption={false} /></div>
+          <div className="career__hex" aria-hidden="true"><Person n={5} caption={false} /></div>
           <div>
             <h2 id="careerPerks">{CAREER.perksTitle}</h2>
             <ul>{CAREER.perks.map((t) => <li key={t}>{t}</li>)}</ul>

@@ -3,10 +3,16 @@
 import { useRef, useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Icon } from '@/components/ui/Icon';
-import { LEASE as L } from '@/data/lease';
+import { Select } from '@/components/ui/Select';
+import { LEASE as L, PLACES } from '@/data/lease';
 
 const OK_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
 const MAX = 10 * 1024 * 1024;
+/** küçə siyahısındakı "özüm yazacam" seçiminin dəyəri */
+const OTHER = '__other';
+const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
+type PlaceKey = 'city' | 'district' | 'street';
+const EMPTY_PLACE: Record<PlaceKey, string> = { city: '', district: '', street: '' };
 
 function valid(f: (typeof L.fields)[number], v: string): boolean {
   const s = v.trim();
@@ -24,6 +30,21 @@ export function LeaseForm() {
   const [files, setFiles] = useState<File[]>([]);
   const [drag, setDrag] = useState(false);
   const [fileErr, setFileErr] = useState('');
+  // şəhər → rayon → küçə: yuxarıdakı dəyişəndə aşağıdakılar sıfırlanır
+  const [place, setPlace] = useState(EMPTY_PLACE);
+  const pickPlace = (name: PlaceKey, v: string) => {
+    setPlace((p) => (name === 'city' ? { city: v, district: '', street: '' } : name === 'district' ? { ...p, district: v, street: '' } : { ...p, street: v }));
+    setErrors((e) => ({ ...e, [name]: '' }));
+    // "özüm yazacam" seçiləndə kursor dərhal yazı sahəsinə keçir
+    if (v === OTHER) requestAnimationFrame(() => document.getElementById(`ls-${name}`)?.focus());
+  };
+  const placeOptions = (name: PlaceKey) => {
+    if (name === 'city') return opts(Object.keys(PLACES));
+    if (name === 'district') return place.city ? opts(Object.keys(PLACES[place.city])) : [];
+    return [...(place.city && place.district ? opts(PLACES[place.city][place.district]) : []), { value: OTHER, label: L.streetOther }];
+  };
+  /** üst sahə seçilməyibsə siyahı bağlıdır və bunu deyir */
+  const placeHint = (name: PlaceKey) => (name === 'district' && !place.city ? L.pickCityFirst : name === 'street' && !place.district ? L.pickDistrictFirst : '');
 
   const addFiles = (list: FileList | null) => {
     if (!list) return;
@@ -41,10 +62,11 @@ export function LeaseForm() {
     L.fields.forEach((f) => { if (!valid(f, String(data.get(f.name) ?? ''))) next[f.name] = f.error; });
     setErrors(next);
     const first = Object.keys(next)[0];
-    if (first) { (form.elements.namedItem(first) as HTMLInputElement).focus(); return; }
+    if (first) { document.getElementById(`ls-${first}`)?.focus(); return; }
     toast(L.sent, 'success', '✓', 5000);
     form.reset();
     setFiles([]);
+    setPlace(EMPTY_PLACE);
   };
 
   return (
@@ -53,11 +75,32 @@ export function LeaseForm() {
       <div className="lease-form__grid">
         {L.fields.map((f) => (
           <div className="lease-field" key={f.name}>
-            <input
-              id={`ls-${f.name}`} name={f.name} type={f.type} autoComplete={f.auto} placeholder={f.label} aria-label={f.label}
-              inputMode={f.name === 'area' ? 'decimal' : undefined}
-              aria-invalid={errors[f.name] ? true : undefined} aria-describedby={`ls-${f.name}-err`}
-            />
+            {f.type === 'select' ? (() => {
+              const key = f.name as PlaceKey, v = place[key], other = v === OTHER;
+              return (
+                <>
+                  <Select
+                    id={other ? `ls-${f.name}-pick` : `ls-${f.name}`} aria-label={f.label} aria-describedby={`ls-${f.name}-err`}
+                    placeholder={placeHint(key) || f.label} disabled={!!placeHint(key)}
+                    value={v} options={placeOptions(key)} onChange={(nv) => pickPlace(key, nv)}
+                    aria-invalid={errors[f.name] && !other ? true : undefined}
+                  />
+                  {other ? (
+                    <input
+                      className="lease-field__other" id={`ls-${f.name}`} name={f.name} type="text" autoComplete="address-line1"
+                      placeholder={L.streetOtherPh} aria-label={L.streetOtherPh}
+                      aria-invalid={errors[f.name] ? true : undefined} aria-describedby={`ls-${f.name}-err`}
+                    />
+                  ) : <input type="hidden" name={f.name} value={v} />}
+                </>
+              );
+            })() : (
+              <input
+                id={`ls-${f.name}`} name={f.name} type={f.type} autoComplete={f.auto} placeholder={f.label} aria-label={f.label}
+                inputMode={f.name === 'area' ? 'decimal' : undefined}
+                aria-invalid={errors[f.name] ? true : undefined} aria-describedby={`ls-${f.name}-err`}
+              />
+            )}
             <span className="field__error" id={`ls-${f.name}-err`}>{errors[f.name]}</span>
           </div>
         ))}

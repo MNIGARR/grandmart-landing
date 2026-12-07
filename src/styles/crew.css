@@ -1,0 +1,54 @@
+/* Maskotlarımız: hər maskotun kartı – canlı fiqur, ad, rol, bacarıqlar və "köməkçim olsun" düyməsi */
+
+.crew { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+
+.crew__card { --tone: var(--c-brand); --tone-2: var(--c-yellow);
+  position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 26px; text-align: center;
+  border: 1px solid color-mix(in srgb, var(--c-border) 70%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 9%, var(--c-surface)), var(--c-surface) 58%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 14px 30px -20px rgb(0 0 0 / .35);
+  transition: transform .35s var(--ease-out), box-shadow .35s, border-color .35s; }
+.crew__card--qiz { --tone: #f2b400; --tone-2: #2a1d1b; }
+.crew__card--robot { --tone: #8a96a3; --tone-2: var(--c-brand); }
+.crew__card.is-current { border-color: color-mix(in srgb, var(--tone) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent), 0 18px 36px -22px rgb(0 0 0 / .4); }
+@media (hover: hover) {
+  .crew__card:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgb(0 0 0 / .05), 0 24px 40px -22px rgb(0 0 0 / .45); }
+  .crew__card:hover .crew__glow { opacity: 1; transform: scale(1.08); }
+}
+
+/* səhnə: arxada rəngli işıq, ayaq altında dairəvi podium */
+.crew__stage { position: relative; height: 270px; display: grid; place-items: end center; padding-bottom: 18px; }
+.crew__glow { position: absolute; left: 50%; top: 18px; width: 240px; height: 240px; margin-left: -120px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 45%, transparent), color-mix(in srgb, var(--tone-2) 12%, transparent) 60%, transparent);
+  opacity: .75; transition: opacity .4s, transform .6s var(--ease-out); }
+.crew__podium { position: absolute; left: 50%; bottom: 12px; width: 170px; height: 34px; margin-left: -85px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c-text) 22%, transparent), transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tone) 40%, transparent); }
+.crew__canvas { position: relative; z-index: 1; width: auto; height: 240px; aspect-ratio: 320 / 360; animation: crew-bob 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * -1s); }
+@keyframes crew-bob { 50% { translate: 0 -6px; } }
+.crew__badge { position: absolute; z-index: 2; top: 14px; left: 50%; translate: -50% 0; padding: 4px 12px; border-radius: 999px; white-space: nowrap;
+  background: var(--tone); color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 6px 14px -6px rgb(0 0 0 / .4); }
+.crew__card--qiz .crew__badge { color: var(--c-on-yellow); }
+.crew__card--robot .crew__badge { background: #4f5a66; }
+
+.crew__body { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; padding: 4px 22px 22px; }
+.crew__role { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--c-text); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.crew__name { margin: 2px 0 0; font-size: clamp(22px, 2.2vw, 28px); letter-spacing: -.02em; }
+.crew__about { margin: 0; color: var(--c-muted); font-size: 14.5px; line-height: 1.55; text-wrap: pretty; }
+.crew__traits { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.crew__traits li { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--c-border); background: var(--c-surface-2); font-size: 12.5px; font-weight: 600; }
+.crew__pick { margin-top: auto; align-self: stretch; min-height: 44px; border: 0; border-radius: 999px; background: var(--c-primary); color: var(--c-primary-ink); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background-color .2s, transform .2s var(--ease-out); }
+.crew__body > .crew__traits { margin-bottom: 10px; }
+.crew__pick:hover { background: var(--c-primary-strong); }
+.crew__pick:active { transform: scale(.98); }
+.crew__pick[aria-pressed="true"] { background: color-mix(in srgb, var(--tone) 18%, var(--c-surface-2)); color: var(--c-text); cursor: default; }
+
+@media (max-width: 899px) {
+  /* planşet və telefonda kartlar yan-yana sürüşdürülür */
+  .crew { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(clamp(16px, 4vw, 72px) * -1); padding: 4px clamp(16px, 4vw, 72px) 10px; scroll-padding-inline: clamp(16px, 4vw, 72px); }
+  .crew::-webkit-scrollbar { display: none; }
+  .crew__card { flex: 0 0 min(300px, 82%); scroll-snap-align: start; }
+  .crew__stage { height: 230px; }
+  .crew__canvas { height: 205px; }
+}
+@media (prefers-reduced-motion: reduce) { .crew__canvas { animation: none; } }

@@ -8,8 +8,8 @@ import { getMascot, MASCOTS } from '@/lib/mascot';
  * Marti-nin hərəkətləri: referans videodan fonu ayrılmış kadr dəstləri (public/brand/oglan/*.webp),
  * canvas üzərində saniyədə 24 kadr oynadılır.
  */
-const CELL = { w: 320, h: 360, cols: 8 };
-const FPS = 24;
+export const CELL = { w: 320, h: 360, cols: 8 };
+export const FPS = 24;
 
 export type MartiAction = 'idle' | 'fly' | 'flip' | 'talk' | 'thumbs';
 
@@ -23,7 +23,7 @@ const CLIPS: Record<MartiAction, { frames: number; loop?: number }> = {
 };
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
-function frameAt(action: MartiAction, n: number): number | null {
+export function frameAt(action: MartiAction, n: number): number | null {
   const { frames, loop } = CLIPS[action];
   if (n < frames) return n;
   if (loop === undefined) return null;

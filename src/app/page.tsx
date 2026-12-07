@@ -3,6 +3,7 @@ import { Campaigns } from '@/components/home/Campaigns';
 import { Catalog } from '@/components/home/Catalog';
 import { Hero } from '@/components/home/Hero';
 import { LoyaltyCard } from '@/components/home/LoyaltyCard';
+import { Mascots } from '@/components/home/Mascots';
 import { GameTeaser } from '@/components/home/GameTeaser';
 import { HeroIntro } from '@/components/mascot/HeroIntro';
 
@@ -15,6 +16,7 @@ export default function HomePage() {
       <Catalog />
       <Campaigns />
       <LoyaltyCard />
+      <Mascots />
       <B2B />
     </>
   );

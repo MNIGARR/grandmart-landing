@@ -43,6 +43,13 @@
 .lease-field input::placeholder { color: var(--c-muted); }
 .lease-field input:focus { outline: none; border-color: var(--c-primary); background: var(--c-surface); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 16%, transparent); }
 .lease-field [aria-invalid="true"] { border-color: var(--c-red); }
+/* açılan siyahılar mətn sahələri ilə eyni görünür */
+.lease-field .sel__btn { min-height: 54px; padding: 0 16px 0 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--c-border) 60%, transparent); background: var(--c-surface-2); font-weight: 500; }
+.lease-field .sel__btn:hover:not(:disabled), .lease-field .sel.is-open .sel__btn { border-color: var(--c-primary); background: var(--c-surface); }
+.lease-field .sel__btn:focus-visible { border-radius: 16px; }
+.lease-field .sel__btn[aria-invalid="true"] { border-color: var(--c-red); }
+.lease-field .sel__list { width: 100%; }
+.lease-field__other { margin-top: 8px; }
 .lease-drop { position: relative; display: grid; justify-items: center; gap: 6px; padding: 30px 20px; border-radius: 22px; border: 2px dashed color-mix(in srgb, var(--c-primary) 35%, var(--c-border)); background: color-mix(in srgb, var(--c-primary) 4%, var(--c-surface-2)); text-align: center; cursor: pointer; transition: background-color .2s, border-color .2s; }
 .lease-drop:hover, .lease-drop.is-over, .lease-drop:focus-within { border-color: var(--c-primary); background: color-mix(in srgb, var(--c-primary) 9%, var(--c-surface-2)); }
 .lease-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

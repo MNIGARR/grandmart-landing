@@ -14,6 +14,7 @@ interface Props {
   id?: string;
   className?: string;
   onBlur?: () => void;
+  disabled?: boolean;
   'aria-label'?: string;
   'aria-invalid'?: boolean;
   'aria-describedby'?: string;

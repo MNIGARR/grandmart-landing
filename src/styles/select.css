@@ -5,6 +5,7 @@
 .sel__btn:hover, .sel.is-open .sel__btn { border-color: var(--c-primary); }
 .sel__btn:focus-visible { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 20%, transparent); border-radius: var(--r-md); }
 .sel__btn[aria-invalid="true"] { border-color: var(--c-red); }
+.sel__btn:disabled { opacity: .55; cursor: not-allowed; border-color: var(--c-border); }
 .sel__btn svg { flex: none; width: 18px; height: 18px; transition: rotate .2s var(--ease-out); }
 .sel.is-open .sel__btn svg { rotate: 180deg; }
 .sel__placeholder { color: var(--c-muted); font-weight: 500; }

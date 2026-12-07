@@ -33,10 +33,11 @@ const WHEEL_FULL = 900;     // tam çıxış üçün lazım olan sürüşdürmə
  * key – yaşıl fonun şəffaflaşma həddi (fonun yaşılı solğundursa aşağı olur);
  * plate – videonun bu vaxtınadək (s) boş fon kadrı (0,05 s) ilə müqayisə edilir: bulanıq düşən əşyaların ətrafında yaşıl haşiyə qalmır.
  */
-interface Intro { src: string; hero: { x: number; y: number; w: number; h: number }; cut: Rect[]; land: number; pourTo: number; scrub: { from: number; full: number }; lift: number; key: [number, number]; zoom?: number; sharpen?: number; plate?: number; video?: Dims; noFlight?: boolean }
+interface Intro { src: string; hero: { x: number; y: number; w: number; h: number }; cut: Rect[]; land: number; pourTo: number; scrub: { from: number; full: number }; lift: number; key: [number, number]; zoom?: number; sharpen?: number; plate?: number; video?: Dims; noFlight?: boolean; far?: number }
 const INTROS: Record<MascotId, Intro> = {
   // 1080p video: qəhrəman videonun özündə yığından çıxıb uçur və yaxın planda qalır (noFlight – sprite uçuşu yoxdur, video bitəndə künc maskotu görünür)
-  oglan: { src: '/brand/intro-oglan.mp4', hero: { x: 0, y: 0, w: 1, h: 1 }, cut: [], land: 1, pourTo: 2.3, scrub: { from: 3.3, full: 5.6 }, lift: 9.9, key: [0.09, 0.28], zoom: 0.9, plate: 2.0, video: HD, noFlight: true },
+  // far: tökülmə bitəndən sonra kamera bərabər uzaqlaşır – videoda yaxına uçan oğlan ekrana sığsın
+  oglan: { src: '/brand/intro-oglan.mp4', hero: { x: 0, y: 0, w: 1, h: 1 }, cut: [], land: 1, pourTo: 2.3, scrub: { from: 3.3, full: 5.6 }, lift: 9.9, key: [0.09, 0.28], zoom: 0.9, plate: 2.0, video: HD, noFlight: true, far: 0.74 },
   qiz: { src: '/brand/intro-qiz.mp4', hero: { x: 793, y: 242, w: 446, h: 502 }, cut: [[530, 1060, 470]], land: 1, pourTo: 3.5, scrub: { from: 3.6, full: 5.0 }, lift: 6.72, key: [0.09, 0.28] },
   robot: { src: '/brand/intro-robot.mp4', hero: { x: 752, y: 256, w: 451, h: 507 }, cut: [[610, 900, 497]], land: 1.015, pourTo: 4.5, scrub: { from: 5.1, full: 6.4 }, lift: 7.45, key: [0.06, 0.22] }
 };
@@ -63,7 +64,7 @@ if (typeof window !== 'undefined' && window.location.pathname === '/' && !window
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 // box: [sol, sağ, aşağı] sahəsinin içi 1, kənarları yumşaq
 // plate=1: tökülmə videosu boş fon kadrı (b) ilə müqayisə edilir – bulanıq düşən məhsullar təbii qalır
-const frag = (d: Dims) => `precision highp float;varying vec2 v;uniform sampler2D t,b;uniform float top,op,s,plate,grow,sharp;uniform vec2 off,keyAt;uniform vec4 view;uniform vec3 hole,foot;
+const frag = (d: Dims) => `precision highp float;varying vec2 v;uniform sampler2D t,b;uniform float top,op,s,plate,grow,sharp,zf;uniform vec2 off,keyAt;uniform vec4 view;uniform vec3 hole,foot;
 // pikselin qeyri-şəffaflığı (yaşıllıq nə qədər azdırsa, o qədər çox)
 float solid(vec3 c){return 1.-smoothstep(keyAt.x,keyAt.y,c.g-max(c.r,c.b));}
 vec4 key(vec2 u){${d.mark === false ? '' : 'if((u.x>.85&&u.y>.915))return vec4(0.);'}
@@ -100,13 +101,17 @@ c.g=mix(c.g,min(c.g,max(c.r*.84,c.b)),rim);
 if(sum>.3)c=mix(c,inner/sum,rim*.85);
 f=c*a;}
 return vec4(f,a)*op*smoothstep(0.,.08,u.y*step(.5,plate)+1.-step(.5,plate));}
-// səhnə ekranın tam enindədir: video kənarlara doğru tədricən enləndirilir (mərkəz dəyişmir, təkrar yoxdur)
+// səhnə ekranın tam enindədir: video kənarlara doğru tədricən enləndirilir (mərkəz dəyişmir, təkrar yoxdur);
+// uzaqlaşanda (zf<1) enləndirmə əsas görünüşə görə qalır – bütün şəkil eni və hündürlüyü ilə bərabər kiçilir
 float box(vec3 r,float x,float y){return (1.-smoothstep(r.z-3.,r.z+3.,y))*smoothstep(r.x-3.,r.x+3.,x)*(1.-smoothstep(r.y-3.,r.y+3.,x));}
-void main(){vec2 w=v*view.xy+view.zw;float half_=view.x*.5;
-if(half_>.5){float x=w.x-.5;float q=x/half_;w.x=.5+x-sign(x)*min(half_-.5,.45*half_)*q*q;}
+void main(){vec2 w=v*view.xy+view.zw;float half_=view.x*.5*min(zf,1.);
+if(half_>.5){float x=w.x-.5;float c=min(half_-.5,.45*half_);float ax=abs(x);
+w.x=.5+sign(x)*(ax<half_?ax-c*(ax/half_)*(ax/half_):half_-c+(ax-half_)*(1.-2.*c/half_));}
 vec2 u=(w-off)/s;
 if(u.x<0.||u.x>1.||u.y<0.||u.y>1.||w.y<top||w.y>${(d.floor / d.h).toFixed(4)})discard;
 vec4 col=key(u);
+// uzaqlaşanda videonun yan kənarları (yığın orada kəsilir) yumşaq itir
+float fe=.06*clamp((1.-zf)*5.,0.,1.);if(fe>0.)col*=smoothstep(0.,fe,u.x)*smoothstep(0.,fe,1.-u.x);
 // təpə gümbəz şəklində böyüyür
 if(grow>=0.){float x=w.x*1280.,y=w.y*720.;float line=mix(660.,-120.,grow)+.0016*(x-645.)*(x-645.)+14.*sin(x*.07)+9.*sin(x*.19);col*=smoothstep(0.,36.,y-line);}
 // uçuş anında videodakı qəhrəman kəsilir: yığına toxunmayan düz sahə və (lazımdırsa) ayaqqabı üçün dar çıxıntı
@@ -140,7 +145,7 @@ function setup(canvas: HTMLCanvasElement, d: Dims) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   }
   gl.uniform1i(gl.getUniformLocation(prog, 'b'), 1);
-  const [top, op, scale, off, plate, view, grow, hole, foot] = ['top', 'op', 's', 'off', 'plate', 'view', 'grow', 'hole', 'foot'].map((n) => gl.getUniformLocation(prog, n));
+  const [top, op, scale, off, plate, view, grow, hole, foot, zf] = ['top', 'op', 's', 'off', 'plate', 'view', 'grow', 'hole', 'foot', 'zf'].map((n) => gl.getUniformLocation(prog, n));
   // sonra çəkilən kadr əvvəlkinin üstünə düşür
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -152,7 +157,7 @@ function setup(canvas: HTMLCanvasElement, d: Dims) {
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.clear(gl.COLOR_BUFFER_BIT);
     },
-    setView: (x: number, y: number, zx: number, zy: number) => gl.uniform4f(view, x, y, zx, zy),
+    setView: (x: number, y: number, zx: number, zy: number, zoom: number) => { gl.uniform4f(view, x, y, zx, zy); gl.uniform1f(zf, zoom); },
     setPlate: (video: HTMLVideoElement) => {
       gl.activeTexture(gl.TEXTURE1);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
@@ -251,19 +256,20 @@ export function HeroIntro() {
       stage.height = Math.round(h * ratio);
       aim(1);
     };
-    /** kamera: 1 – adi görünüş; böyük qiymətdə alt-mərkəzə nisbətən yaxınlaşdırır */
+    /** kamera: 1 – adi görünüş; böyük qiymətdə alt-mərkəzə nisbətən yaxınlaşdırır, kiçikdə uzaqlaşdırır */
     const aim = (zoom: number) => {
       const w = root.clientWidth, h = root.clientHeight;
       const k = box.k * zoom, width = dims.w * k;
-      gfx.setView(w / width, h / (dims.h * k), -(w - width) / 2 / width, -(h - dims.floor * k) / (dims.h * k));
+      gfx.setView(w / width, h / (dims.h * k), -(w - width) / 2 / width, -(h - dims.floor * k) / (dims.h * k), zoom);
     };
-    /** videonun yuxarısı ekranın başına çatması üçün lazım olan yaxınlaşdırma (geniş ekranda 1) */
+    /** tökülmə: videonun yuxarısı ekranın başına çatması üçün lazım olan yaxınlaşdırma (geniş ekranda 1); sonra intro.far-a qədər bərabər uzaqlaşır */
     const pourZoom = (since: number) => {
       // 0.9: videonun yumşaq yuxarı kənarı da ekrandan kənarda qalsın
       const near = box.top > 0 ? root.clientHeight / (dims.floor * box.k * 0.9) : 1;
       const t = Math.min(1, Math.max(0, since / ZOOM_OUT_MS));
       // başlanğıcda və sonda sürət sıfırdır; qüvvət üstü ilə – uzaqlaşma gözə bərabər görünür
-      return near ** (1 - t * t * t * (t * (t * 6 - 15) + 10));
+      const far = intro.far ?? 1;
+      return near * (far / near) ** (t * t * t * (t * (t * 6 - 15) + 10));
     };
 
     const frame = (now: number) => {
