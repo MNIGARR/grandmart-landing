@@ -137,7 +137,7 @@ export function HeroIntro() {
       if (cached) return cached;
       // ekranda videonun eni (cihaz pikseli; intro.css-dəki .intro__frame kimi): telefonda 720p bəs edir
       const w = root.clientWidth, h = root.clientHeight;
-      const frameW = Math.min(Math.max(w, (h * 16) / 9), Math.min(w, (h * 16) / 9) * 1.12);
+      const frameW = w / h > 16 / 9 ? w : Math.min((h * 16) / 9, w * 1.12); // intro.css ilə eyni ölçü
       const big = frameW * Math.min(window.devicePixelRatio, 2) > 1500;
       const res = await fetch(big ? SRC.hd : SRC.sd, { signal: ctrl.signal });
       if (!res.ok || !res.body) throw new Error('video');
