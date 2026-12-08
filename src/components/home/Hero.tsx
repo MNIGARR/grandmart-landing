@@ -47,7 +47,7 @@ export function Hero() {
   useEffect(() => {
     if (paused || prefersReducedMotion()) return;
     const timer = window.setInterval(() => {
-      if (document.hidden || document.querySelector('.intro')) return;
+      if (document.hidden || document.querySelector('.intro:not(.is-hidden)')) return;
       setFront((front + 1) % COUNT);
     }, AUTO_MS);
     return () => window.clearInterval(timer);

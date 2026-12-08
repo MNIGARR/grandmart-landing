@@ -1,4 +1,4 @@
-/** Sayt hər açılışda təsadüfi maskotla (və onun giriş videosu ilə) açılır; kənarda duran maskota toxunanda növbəti ilə əvəzlənir. */
+/** Küncdəki maskot: kənarda duran maskota toxunanda növbəti ilə əvəzlənir; "Maskotlarımız" bölməsindən də seçilə bilər. */
 export type MascotId = 'oglan' | 'qiz' | 'robot';
 export const ORDER: MascotId[] = ['oglan', 'qiz', 'robot'];
 /** "Maskotlarımız" bölməsi küncdəki maskotu seçir (detail: MascotId) */
@@ -32,20 +32,14 @@ export const MASCOTS: Record<MascotId, Mascot> = {
 
 let chosen: MascotId | null = null;
 
-/** Müvəqqəti: false olanda sayt həmişə oğlan maskotla (və onun yeni videosu ilə) açılır. Təsadüfi seçimi qaytarmaq üçün true edin. ?maskot=qiz / ?maskot=robot yoxlama üçün yenə işləyir. */
+/** Müvəqqəti: false olanda küncdə həmişə oğlan maskot olur. Təsadüfi seçimi qaytarmaq üçün true edin. ?maskot=qiz / ?maskot=robot yoxlama üçün yenə işləyir. */
 const RANDOM_START = false;
-
-/** Telefonda qızın portret videosu ilə açılış: hazırda söndürülüb (telefon da kompüter kimi təsadüfi maskot və üfüqi videolarla açılır). Yenidən yandırmaq üçün true edin. */
-const PHONE_PORTRAIT_INTRO = false;
-export function phoneVideo(): boolean {
-  return PHONE_PORTRAIT_INTRO && window.matchMedia('(max-width: 640px)').matches && !new URLSearchParams(window.location.search).get('maskot');
-}
 
 /** Yalnız brauzerdə (effekt və hadisələrdə) çağırılır. Yoxlama üçün: ?maskot=oglan, ?maskot=qiz, ?maskot=robot */
 export function getMascot(): MascotId {
   if (!chosen) {
     const forced = new URLSearchParams(window.location.search).get('maskot');
-    chosen = ORDER.find((id) => id === forced) ?? (phoneVideo() ? 'qiz' : RANDOM_START ? ORDER[Math.floor(Math.random() * ORDER.length)] : ORDER[0]);
+    chosen = ORDER.find((id) => id === forced) ?? (RANDOM_START ? ORDER[Math.floor(Math.random() * ORDER.length)] : ORDER[0]);
   }
   return chosen;
 }

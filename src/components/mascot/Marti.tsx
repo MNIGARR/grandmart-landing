@@ -141,7 +141,7 @@ export function Marti() {
       if (!el || !view || prefersReducedMotion()) return;
       if (el.getAttribute('target') === '_blank') return; // yeni pəncərə gecikdirilsə, brauzer onu bloklaya bilər
       if (!view.dataset.frame) return; // maskotun şəkli hələ yüklənməyib
-      if (document.querySelector('.intro')) return; // maskot hələ yığından çıxmayıb – işıq da yoxdur
+      if (document.querySelector('.intro:not(.is-hidden)')) return; // giriş videosu ekrandadır – maskot görünmür
       if (el.dataset.martiGo) { delete el.dataset.martiGo; return; }
       if (el.getAttribute('aria-expanded') === 'true') return; // açıq menyunu bağlamaq gecikməsin
       e.preventDefault();
@@ -185,7 +185,7 @@ export function Marti() {
   useEffect(() => {
     let hi = 0;
     const greet = () => {
-      if (document.querySelector('.intro')) { hi = window.setTimeout(greet, 500); return; }
+      if (document.querySelector('.intro:not(.is-hidden)')) { hi = window.setTimeout(greet, 500); return; }
       play('talk');
       say(MASCOTS[getMascot()].hello, 3800);
     };
