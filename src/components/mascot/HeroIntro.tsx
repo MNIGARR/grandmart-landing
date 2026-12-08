@@ -46,12 +46,19 @@ export function HeroIntro() {
   const [startOpen] = useState(() => !played);
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const ambientRef = useRef<HTMLCanvasElement>(null);
   const advanceRef = useRef<() => void>(() => {});
   const skipRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const root = rootRef.current, video = videoRef.current;
     if (!root || !video) return;
+    const ambient = ambientRef.current?.getContext('2d');
+    let drawnAt = -1;
+    // kadr hazır olandan sonra (axtarış bitəndə) bulanıq fon yenidən çəkilir
+    const redraw = () => { drawnAt = -1; };
+    video.addEventListener('seeked', redraw);
+    video.addEventListener('loadeddata', redraw);
     /** open – video ekrandadır; leaving – sayta keçid gedir; closed – sayt görünür */
     let mode: 'open' | 'leaving' | 'closed' = startOpen ? 'open' : 'closed';
     let raf = 0, timeout = 0, last = 0, ready = false, loading = false, finish = false, upPx = 0, wantedAt = 0;
@@ -117,13 +124,21 @@ export function HeroIntro() {
       root.style.setProperty('--out', out.toFixed(3));
       root.classList.toggle('is-waiting', target < 0.02);
       root.classList.toggle('is-talking', video.currentTime >= TALK[0] && video.currentTime < TALK[1]);
+      // videonun örtmədiyi yer (telefonda yuxarı-aşağı, enli ekranda yanlar) onun öz bulanıq rəngləri ilə dolur
+      if (ambient && drawnAt !== video.currentTime && !video.seeking) {
+        drawnAt = video.currentTime;
+        ambient.drawImage(video, 0, 0, ambient.canvas.width, ambient.canvas.height);
+      }
       if (finish && shown >= 0.995) leave();
     };
 
     // video bütöv yüklənir (blob): sürüşdürəndə hər yerə dərhal keçmək olur, şəbəkə gözlənmir
     const fetchVideo = async () => {
       if (cached) return cached;
-      const big = Math.max(window.innerWidth, window.innerHeight) * Math.min(window.devicePixelRatio, 2) > 1500;
+      // ekranda videonun eni (cihaz pikseli; intro.css-dəki .intro__frame kimi): telefonda 720p bəs edir
+      const w = root.clientWidth, h = root.clientHeight;
+      const frameW = Math.min(Math.max(w, (h * 16) / 9), Math.min(w, (h * 16) / 9) * 1.12);
+      const big = frameW * Math.min(window.devicePixelRatio, 2) > 1500;
       const res = await fetch(big ? SRC.hd : SRC.sd, { signal: ctrl.signal });
       if (!res.ok || !res.body) throw new Error('video');
       const total = Number(res.headers.get('content-length')) || 0;
@@ -244,6 +259,8 @@ export function HeroIntro() {
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', onScroll);
+      video.removeEventListener('seeked', redraw);
+      video.removeEventListener('loadeddata', redraw);
       video.removeAttribute('src');
       video.load();
     };
@@ -252,6 +269,7 @@ export function HeroIntro() {
   return (
     <div ref={rootRef} className={startOpen ? 'intro' : 'intro is-hidden'}>
       {/* çərçivə videonun "cover" ölçüsündədir: köpük videodakı yerində qalır */}
+      <canvas ref={ambientRef} className="intro__ambient" width={48} height={27} aria-hidden="true" />
       <div className="intro__frame">
         <video ref={videoRef} className="intro__video" muted playsInline preload="none" poster={POSTER} aria-hidden="true" />
         <svg className="intro__bubble" viewBox="0 0 1920 1080" aria-hidden="true"><path d={BUBBLE} /></svg>

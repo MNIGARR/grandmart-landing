@@ -1,10 +1,25 @@
 /* Giriş videosu: başlığın altını örtür, sürüşdürmə ilə oynayır; sonda temanın rənginə (ağ/qara) bulanıqlaşaraq sayta keçir */
 .intro { --out: 0; --loaded: 0; position: fixed; inset: var(--header-h) 0 0; z-index: 46; overflow: hidden; background: #05060d; touch-action: none; }
 .intro { container-type: size; }
-/* videonun "cover" ölçüsü (16:9, ekranı tam örtür, mərkəzdə): köpük video ilə birlikdə yerləşir */
-.intro__frame { position: absolute; left: 50%; top: 50%; width: max(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; translate: -50% -50%;
+/*
+ * Videonun çərçivəsi (16:9, mərkəzdə; köpük video ilə birlikdə yerləşir): ekranı örtür, amma heç bir tərəfdən ~12%-dən çox
+ * kəsilmir – telefonda, üfüqi telefonda və çox enli ekranda üç maskot da görünür, qalan yer bulanıq fonla dolur.
+ */
+.intro__frame { position: absolute; left: 50%; top: 50%; aspect-ratio: 16 / 9; translate: -50% -50%;
+  width: min(max(100cqw, 100cqh * 16 / 9), min(100cqw, 100cqh * 16 / 9) * 1.12);
   /* maskotlar qapıya yaxınlaşdıqca görüntü bulanıqlaşır və bir az yaxınlaşır (içəri giriş hissi) */
   filter: blur(calc(var(--out) * 22px)); transform: scale(calc(1 + var(--out) * .08)); transform-origin: 50% 62%; }
+/* videonun örtmədiyi yer onun öz bulanıq rəngləri ilə dolur */
+.intro__ambient { position: absolute; inset: -12%; width: 124%; height: 124%; filter: blur(28px) saturate(1.25) brightness(.72); }
+/* video ekranı tam örtmürsə (16:9 / 1.12 = 1.59-dan hündür və ya 16:9 × 1.12 = 1.99-dan enli ekran), boş tərəfdəki kənar fona yumşaq qarışır */
+@container (aspect-ratio < 1.587) {
+  /* yuxarıda dar: nitq köpüyü kadrın lap yuxarısındadır */
+  .intro__frame { -webkit-mask-image: linear-gradient(transparent, #000 2.4%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 2.4%, #000 90%, transparent); }
+}
+@container (aspect-ratio > 1.99) {
+  .intro__frame { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+}
+@container (orientation: portrait) { .intro__frame { top: 46%; } }
 .intro__video, .intro__bubble { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* oğlanın köpüyü: videodakı köpüklə eyni forma və yer */
 .intro__bubble { pointer-events: none; opacity: 0; scale: .9; transform-origin: 39% 31%; transition: opacity .12s, scale .18s var(--ease-out); }
