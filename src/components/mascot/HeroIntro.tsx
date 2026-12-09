@@ -20,9 +20,16 @@ type Version = {
   talk?: [number, number];
   /** 16:9-dan enli video (en/hündürlük): kompüterdə bütöv görünür, yuxarı-aşağıda tünd zolaq qalır (intro.css: .intro--wide) */
   wide?: number;
+  /**
+   * hərəkətlərin bitdiyi anlar (s): hər sürüşdürmə videonu növbəti ana qədər özü oynadır (yuxarı – əvvəlkinə geri).
+   * Yoxdursa, video sürüşdürməni addım-addım izləyir.
+   */
+  beats?: number[];
 };
 const VERSIONS: Record<IntroVersion, Version> = {
-  son: { src: { hd: '/brand/intro3c-1080.mp4', sd: '/brand/intro3c-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940 },
+  son: { src: { hd: '/brand/intro3d-1080.mp4', sd: '/brand/intro3d-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940,
+    // robot yaxınlaşır · digərləri onun yanına gəlir · danışırlar · robot dünyanı skan edir · Yerə, marketin qarşısına enirlər · içəri (sayt)
+    beats: [1.04, 2.04, 3.6, 6.28, 8.07] },
   yeni: { src: { hd: '/brand/intro2-1080.mp4', sd: '/brand/intro2-720.mp4' }, poster: '/brand/intro2-poster.webp', end: 10 },
   kohne: { src: { hd: '/brand/intro-1080.mp4', sd: '/brand/intro-720.mp4' }, poster: '/brand/intro-poster.webp', end: 10.4, talk: [2.55, 3.875] },
 };
@@ -63,7 +70,7 @@ export function HeroIntro() {
 }
 
 function Intro({ version, replay, run }: { version: IntroVersion; replay: boolean; run: number }) {
-  const { src: SRC, poster: POSTER, end: END, talk: TALK, wide: WIDE } = VERSIONS[version];
+  const { src: SRC, poster: POSTER, end: END, talk: TALK, wide: WIDE, beats: BEATS } = VERSIONS[version];
   const [startOpen] = useState(() => !played || replay);
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -86,8 +93,11 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     /** yuxarı jest səhifə artıq başda dayananda başlayıb (aşağıdan sürətlə qalxanda ətalət videonu açmasın) */
     let fromTop = false, wheelAt = 0;
     let target = 0, shown = 0; // sürüşdürmənin istədiyi və ekrandakı nisbət (0–1)
+    let vel = 0; // hərəkətlərə bölünmüş videoda oynatma sürəti (nisbət/s, işarəli)
     const ctrl = new AbortController();
     shownRun = Math.max(shownRun, run);
+    /** hərəkətlərin sonları (nisbət, 0–1): video yalnız bunlarda dayanır */
+    const stops = BEATS ? [0, ...BEATS.map((b) => b / END), 1] : null;
 
     const close = () => {
       if (mode === 'closed') return;
@@ -111,7 +121,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       if (mode !== 'closed' || !ready) return false;
       mode = 'open';
       shown = 1;
-      target = BLUR_FROM - 0.01; // bulanıqlıqdan çıxış özü oynayır, sonra sürüşdürmə ilə geri gedir
+      // bulanıqlıqdan çıxış özü oynayır, sonra sürüşdürmə ilə geri gedir
+      target = stops ? stops[stops.length - 2] : BLUR_FROM - 0.01;
       finish = false;
       root.style.setProperty('--out', '1');
       root.classList.remove('is-hidden', 'is-leaving');
@@ -129,7 +140,16 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       if (amount < 0 && target > BLUR_FROM) target = BLUR_FROM - 0.01;
       if (amount < 0) finish = false;
     };
-    advanceRef.current = () => push(0.3);
+    /** növbəti (1) və ya əvvəlki (-1) hərəkətin sonuna qədər oynadır; oynayarkən təkrar sürüşdürmə bir hərəkət də əlavə edir */
+    const step = (dir: number) => {
+      if (!stops || !ready || mode !== 'open') return;
+      const i = stops.findIndex((p) => p >= target - 1e-4);
+      target = stops[Math.min(stops.length - 1, Math.max(0, i + dir))];
+      // tərsinə dönəndə əvvəlki istiqamətdəki sürət dərhal sıfırlanır
+      if (Math.sign(target - shown) !== Math.sign(vel)) vel = 0;
+      finish = target === 1;
+    };
+    advanceRef.current = () => (stops ? step(1) : push(0.3));
     skipRef.current = () => { target = 1; leave(); };
 
     const frame = (now: number) => {
@@ -137,14 +157,27 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       const dt = last ? now - last : 16;
       last = now;
       if (!ready || mode === 'closed') return;
-      shown += (target - shown) * (1 - Math.exp(-dt / SMOOTH_MS));
-      if (Math.abs(target - shown) < 0.0005) shown = target;
+      if (stops) {
+        // adi sürətlə oynayır (bir neçə hərəkət birdən istənibsə və ya geri gedəndə bir az tez): yumşaq başlayır,
+        // hərəkətin sonuna yaxınlaşanda yavaşlayıb dayanır – kadr birdən donmur
+        const dist = target - shown, gap = Math.abs(dist);
+        const full = (Math.abs(dist) > 0.25 ? 1.8 : dist < 0 ? 1.5 : 1) / END;
+        const want = gap < 1e-4 ? 0 : Math.sign(dist) * Math.min(full, Math.max(0.12 / END, Math.sqrt(2 * gap * 2.2 / END)));
+        vel += (want - vel) * (1 - Math.exp(-dt / 160));
+        const next = shown + vel * dt / 1000;
+        // hədəfi keçmir
+        if ((next - target) * Math.sign(dist) >= 0 || gap < 1e-4) { shown = target; vel = 0; } else shown = next;
+      } else {
+        shown += (target - shown) * (1 - Math.exp(-dt / SMOOTH_MS));
+        if (Math.abs(target - shown) < 0.0005) shown = target;
+      }
       const t = shown * END;
       // açar kadrlar sıxdır (hər 6 kadrda bir) – axtarış sürətlidir; əvvəlki bitməyibsə növbəti gözləyir
       if (!video.seeking && Math.abs(video.currentTime - t) > 1 / 48) video.currentTime = t;
       const out = Math.min(1, Math.max(0, (shown - BLUR_FROM) / (1 - BLUR_FROM)));
       root.style.setProperty('--out', out.toFixed(3));
-      root.classList.toggle('is-waiting', target < 0.02);
+      // hərəkət bitib, növbəti sürüşdürmə gözlənilir
+      root.classList.toggle('is-waiting', stops ? shown === target && target < 1 : target < 0.02);
       if (TALK) root.classList.toggle('is-talking', video.currentTime >= TALK[0] && video.currentTime < TALK[1]);
       // videonun örtmədiyi yer (telefonda yuxarı-aşağı, enli ekranda yanlar) onun öz bulanıq rəngləri ilə dolur
       if (ambient && drawnAt !== video.currentTime && !video.seeking) {
@@ -231,26 +264,33 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     };
 
     // giriş ekrandaykən səhifə sürüşmür: sürüşdürmə videonu irəli/geri aparır
-    let touchY = 0;
+    let touchY = 0, swipe = 0;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return; // böyütmə
       const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
       // 250 ms fasilədən sonra gələn təkər hərəkəti yeni jestdir
       const now = performance.now();
-      if (now - wheelAt > 250) { fromTop = window.scrollY <= 0; upPx = 0; }
+      const fresh = now - wheelAt > 250;
+      if (fresh) { fromTop = window.scrollY <= 0; upPx = 0; }
       wheelAt = now;
       if (mode === 'closed') { if (dy < 0 && pull(-dy)) e.preventDefault(); else if (dy > 0) upPx = 0; return; }
       e.preventDefault();
-      push(dy / WHEEL_FULL);
+      // hərəkətlərə bölünmüş videoda bir jest (ətalət də daxil) – bir hərəkət
+      if (stops) { if (fresh && dy) step(Math.sign(dy)); }
+      else push(dy / WHEEL_FULL);
     };
-    const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0].clientY; upPx = 0; fromTop = window.scrollY <= 0; };
+    const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0].clientY; upPx = 0; swipe = 0; fromTop = window.scrollY <= 0; };
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length > 1) return;
       const y = e.touches[0].clientY, dy = touchY - y;
       touchY = y;
       if (mode === 'closed') { if (dy < 0 && pull(-dy * 1.5)) e.preventDefault(); return; }
       e.preventDefault();
-      push(dy / (window.innerHeight * 2.4));
+      if (!stops) { push(dy / (window.innerHeight * 2.4)); return; }
+      // bir sürüşdürmə (barmaq qalxanadək) – bir hərəkət
+      if (Math.abs(swipe) >= 40) return;
+      swipe += dy;
+      if (Math.abs(swipe) >= 40) step(Math.sign(swipe));
     };
     const onKey = (e: KeyboardEvent) => {
       if (mode === 'closed') {
@@ -260,10 +300,10 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         return;
       }
       if (e.key === 'Escape') { skipRef.current(); return; }
-      const step = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? 0.1 : ['ArrowUp', 'PageUp'].includes(e.key) ? -0.1 : 0;
-      if (!step || (e.target as Element).closest('input, button, a, textarea')) return;
+      const delta = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? 0.1 : ['ArrowUp', 'PageUp'].includes(e.key) ? -0.1 : 0;
+      if (!delta || (e.target as Element).closest('input, button, a, textarea')) return;
       e.preventDefault();
-      push(step);
+      if (stops) { if (!e.repeat) step(Math.sign(delta)); } else push(delta);
     };
     // başlıqdakı keçidlə səhifə aşağı gedərsə giriş bağlanır
     const onScroll = () => { if (mode === 'open' && window.scrollY > 40) close(); };
@@ -287,7 +327,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       video.removeAttribute('src');
       video.load();
     };
-  }, [startOpen, version, run, replay, SRC, END, TALK, WIDE]);
+  }, [startOpen, version, run, replay, SRC, END, TALK, WIDE, BEATS]);
 
   return (
     <div ref={rootRef} className={(WIDE ? 'intro intro--wide' : 'intro') + (startOpen ? '' : ' is-hidden')}>
