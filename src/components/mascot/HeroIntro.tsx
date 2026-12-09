@@ -1,18 +1,31 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
+import { getIntro, getIntroServer, subscribeIntro, type IntroVersion } from '@/lib/intro';
 
 /**
  * Sayt açılanda giriş videosu: maskotlar kosmosdan Yerə enib Megastore-a gəlir. Video sürüşdürmə ilə idarə olunur
  * (aşağı – irəli, yuxarı – geri). Maskotlar marketin qapısına yaxınlaşanda görüntü temanın rənginə (ağ/qara) bulanıqlaşaraq
  * keçir və sayt həmin bulanıqlıqdan açılır. Sayt açılandan sonra səhifənin ən yuxarısında yuxarı sürüşdürəndə video
- * eyni bulanıqlıqdan geri qayıdır və arxaya oynayır. Videonun boş rəfli sonu fayldan kəsilib.
+ * eyni bulanıqlıqdan geri qayıdır və arxaya oynayır. Bir neçə versiya var (bax: lib/intro.ts): "son" əsasdır, qalanları
+ * başlıqdakı müvəqqəti siyahıdan seçilir.
  */
-const SRC = { hd: '/brand/intro-1080.mp4', sd: '/brand/intro-720.mp4' };
-const POSTER = '/brand/intro-poster.webp';
-/** videonun son kadrı (s): maskotlar qapının qarşısındadır */
-const END = 10.4;
+type Version = {
+  src: { hd: string; sd: string };
+  poster: string;
+  /** videonun son kadrı (s): maskotlar marketin qapısındadır, boş rəflər görünmür */
+  end: number;
+  /** oğlan danışanda üstdən qoyulan köpük (yalnız köhnə videoda; yenisində köpük videonun özündədir) */
+  talk?: [number, number];
+  /** 16:9-dan enli video (en/hündürlük): kompüterdə bütöv görünür, yuxarı-aşağıda tünd zolaq qalır (intro.css: .intro--wide) */
+  wide?: number;
+};
+const VERSIONS: Record<IntroVersion, Version> = {
+  son: { src: { hd: '/brand/intro3c-1080.mp4', sd: '/brand/intro3c-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940 },
+  yeni: { src: { hd: '/brand/intro2-1080.mp4', sd: '/brand/intro2-720.mp4' }, poster: '/brand/intro2-poster.webp', end: 10 },
+  kohne: { src: { hd: '/brand/intro-1080.mp4', sd: '/brand/intro-720.mp4' }, poster: '/brand/intro-poster.webp', end: 10.4, talk: [2.55, 3.875] },
+};
 /** sürüşdürmə nisbəti: bu andan bulanıqlaşma başlayır; NEXT-dən sonra qalanı özü oynayır */
 const BLUR_FROM = 0.86;
 const AUTO_FROM = 0.9;
@@ -21,10 +34,9 @@ const WHEEL_FULL = 2600;
 /** videonun sürüşdürməyə çatma sürəti (ms): kiçik – daha sərt, böyük – daha yumşaq */
 const SMOOTH_MS = 140;
 /**
- * Videoda qız danışanda (3.875 s) ağ köpük çıxır, oğlan danışanda (2.55–3.875 s) çıxmır: həmin vaxt eyni köpük
+ * Köhnə videoda qız danışanda (3.875 s) ağ köpük çıxır, oğlan danışanda (2.55–3.875 s) çıxmır: həmin vaxt eyni köpük
  * videonun eyni yerinə (1920x1080 koordinatlarında) üstdən qoyulur – qızın köpüyü gələndə o artıq orada olur.
  */
-const TALK: [number, number] = [2.55, 3.875];
 const BUBBLE = 'M947 27C1116.6 27 1254 87 1254 161C1254 214 1185 259 1132 279L1175 332L1085 291C1041 293 995 295 947 295C893 295 852 293 826 289L740 338L770 283C703 263 640 215 640 161C640 87 777.4 27 947 27Z';
 /** bulanıqlıqdan sayta keçid (ms; intro.css ilə eyni) */
 const OUT_MS = 900;
@@ -34,8 +46,10 @@ const RETURN_PX = 80;
 const LOAD_MS = 15000;
 
 let played = false; // sayt daxilində ana səhifəyə qayıdanda özü açılmır (yuxarı sürüşdürəndə açılır)
-/** yüklənmiş video (blob) – ana səhifəyə qayıdanda və video geri açılanda yenidən yüklənmir */
-let cached = '';
+/** yüklənmiş videolar (blob) – ana səhifəyə qayıdanda və video geri açılanda yenidən yüklənmir */
+const cached: Partial<Record<IntroVersion, string>> = {};
+/** başlıqdakı düymə ilə istənən sonuncu oynatma (lib/intro.ts-dəki run) artıq göstərilib */
+let shownRun = 0;
 // səhifə yenilənəndə brauzer köhnə sürüşdürmə yerini bərpa etməsin – yoxsa giriş buraxılır
 if (typeof window !== 'undefined' && window.location.pathname === '/' && !window.location.hash) window.history.scrollRestoration = 'manual';
 
@@ -43,7 +57,14 @@ if (typeof window !== 'undefined' && window.location.pathname === '/' && !window
 export const introOpen = () => !!document.querySelector('.intro:not(.is-hidden)');
 
 export function HeroIntro() {
-  const [startOpen] = useState(() => !played);
+  const { version, run } = useSyncExternalStore(subscribeIntro, getIntro, getIntroServer);
+  // düymə basılanda giriş yenidən qurulur və seçilmiş versiya əvvəldən açılır
+  return <Intro key={run} version={version} replay={run > shownRun} run={run} />;
+}
+
+function Intro({ version, replay, run }: { version: IntroVersion; replay: boolean; run: number }) {
+  const { src: SRC, poster: POSTER, end: END, talk: TALK, wide: WIDE } = VERSIONS[version];
+  const [startOpen] = useState(() => !played || replay);
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const ambientRef = useRef<HTMLCanvasElement>(null);
@@ -66,6 +87,7 @@ export function HeroIntro() {
     let fromTop = false, wheelAt = 0;
     let target = 0, shown = 0; // sürüşdürmənin istədiyi və ekrandakı nisbət (0–1)
     const ctrl = new AbortController();
+    shownRun = Math.max(shownRun, run);
 
     const close = () => {
       if (mode === 'closed') return;
@@ -123,7 +145,7 @@ export function HeroIntro() {
       const out = Math.min(1, Math.max(0, (shown - BLUR_FROM) / (1 - BLUR_FROM)));
       root.style.setProperty('--out', out.toFixed(3));
       root.classList.toggle('is-waiting', target < 0.02);
-      root.classList.toggle('is-talking', video.currentTime >= TALK[0] && video.currentTime < TALK[1]);
+      if (TALK) root.classList.toggle('is-talking', video.currentTime >= TALK[0] && video.currentTime < TALK[1]);
       // videonun örtmədiyi yer (telefonda yuxarı-aşağı, enli ekranda yanlar) onun öz bulanıq rəngləri ilə dolur
       if (ambient && drawnAt !== video.currentTime && !video.seeking) {
         drawnAt = video.currentTime;
@@ -134,10 +156,11 @@ export function HeroIntro() {
 
     // video bütöv yüklənir (blob): sürüşdürəndə hər yerə dərhal keçmək olur, şəbəkə gözlənmir
     const fetchVideo = async () => {
-      if (cached) return cached;
+      if (cached[version]) return cached[version];
       // ekranda videonun eni (cihaz pikseli; intro.css-dəki .intro__frame kimi): telefonda 720p bəs edir
       const w = root.clientWidth, h = root.clientHeight;
-      const frameW = w / h > 16 / 9 ? w : Math.min((h * 16) / 9, w * 1.12); // intro.css ilə eyni ölçü
+      const ar = WIDE ?? 16 / 9;
+      const frameW = w / h > (WIDE ? 1.587 : ar) ? Math.min(w, h * ar) : Math.min(Math.max(w, h * ar), Math.min(w, h * ar) * 1.12); // intro.css ilə eyni ölçü
       const big = frameW * Math.min(window.devicePixelRatio, 2) > 1500;
       const res = await fetch(big ? SRC.hd : SRC.sd, { signal: ctrl.signal });
       if (!res.ok || !res.body) throw new Error('video');
@@ -152,8 +175,7 @@ export function HeroIntro() {
         got += value.length;
         if (total) root.style.setProperty('--loaded', (got / total).toFixed(3));
       }
-      cached = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
-      return cached;
+      return (cached[version] = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })));
     };
     const load = async () => {
       loading = true;
@@ -176,9 +198,10 @@ export function HeroIntro() {
     const slow = !!net && (net.saveData || /2g/.test(net.effectiveType ?? ''));
     const off = slow || prefersReducedMotion();
     if (mode === 'open') {
-      // ünvanda bölmə varsa (#...), istifadəçi ora gedir – giriş göstərilmir
-      if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' });
-      if (off || window.location.hash) {
+      // ünvanda bölmə varsa (#...), istifadəçi ora gedir – giriş göstərilmir (düymə ilə istənibsə göstərilir)
+      const toSection = !replay && !!window.location.hash;
+      if (!toSection) window.scrollTo({ top: 0, behavior: 'instant' });
+      if (off || toSection) {
         mode = 'leaving';
         timeout = window.setTimeout(close, 0);
       } else {
@@ -192,7 +215,7 @@ export function HeroIntro() {
         timeout = window.setTimeout(giveUp, LOAD_MS);
         load().catch(failed);
       }
-    } else if (cached && !off) load().catch(failed);
+    } else if (cached[version] && !off) load().catch(failed);
     raf = requestAnimationFrame(frame);
 
     /** sayt açıqdır, səhifənin başındayıq və istifadəçi yuxarı sürüşdürür: video geri açılır */
@@ -264,15 +287,15 @@ export function HeroIntro() {
       video.removeAttribute('src');
       video.load();
     };
-  }, [startOpen]);
+  }, [startOpen, version, run, replay, SRC, END, TALK, WIDE]);
 
   return (
-    <div ref={rootRef} className={startOpen ? 'intro' : 'intro is-hidden'}>
+    <div ref={rootRef} className={(WIDE ? 'intro intro--wide' : 'intro') + (startOpen ? '' : ' is-hidden')}>
       {/* çərçivə videonun "cover" ölçüsündədir: köpük videodakı yerində qalır */}
       <canvas ref={ambientRef} className="intro__ambient" width={48} height={27} aria-hidden="true" />
       <div className="intro__frame">
         <video ref={videoRef} className="intro__video" muted playsInline preload="none" poster={POSTER} aria-hidden="true" />
-        <svg className="intro__bubble" viewBox="0 0 1920 1080" aria-hidden="true"><path d={BUBBLE} /></svg>
+        {TALK && <svg className="intro__bubble" viewBox="0 0 1920 1080" aria-hidden="true"><path d={BUBBLE} /></svg>}
       </div>
       <span className="intro__veil" aria-hidden="true" />
       <span className="intro__bar" aria-hidden="true" />

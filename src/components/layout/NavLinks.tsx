@@ -8,6 +8,8 @@ import { navTarget, navUrl } from '@/lib/nav';
 
 /** Ozio başlıqda göstərilmir (altlıqdakı keçid qalır) */
 const ITEMS = TEXT.nav.filter((n) => n.href !== '#loyalliq');
+/** geniş ekranda Oyun sətirdə deyil, başlığın sağında ayrıca düymədir (Header.tsx); telefon menyusunda siyahıda qalır */
+export const GAME = ITEMS.find((n) => n.href === '#virtual')!;
 
 /**
  * Əsas menyu: ana səhifədə hazırda görünən bölmə vurğulanır. Sətrə sığmayan keçidlər
@@ -76,7 +78,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="nav__wrap" ref={wrapRef}>
       <ul className="nav__links" ref={listRef}>
-        {ITEMS.map((n, i) => <li key={n.href} className={i < fit ? undefined : 'is-over'}>{link(n)}</li>)}
+        {ITEMS.map((n, i) => <li key={n.href} className={[n === GAME && 'nav__game', i >= fit && 'is-over'].filter(Boolean).join(' ') || undefined}>{link(n)}</li>)}
       </ul>
       {fit < ITEMS.length && (
         <>
@@ -84,7 +86,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
           <ul className="nav__more-list" id="navMore" hidden={!open}>
-            {ITEMS.slice(fit).map((n) => <li key={n.href}>{link(n)}</li>)}
+            {ITEMS.slice(fit).filter((n) => n !== GAME).map((n) => <li key={n.href}>{link(n)}</li>)}
           </ul>
         </>
       )}

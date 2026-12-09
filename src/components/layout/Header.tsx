@@ -1,14 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useShop } from '@/components/providers/ShopProvider';
 import { useUI } from '@/components/providers/UIProvider';
 import { Logo } from '@/components/ui/Logo';
+import { Select } from '@/components/ui/Select';
 import { TEXT } from '@/data/text';
+import { getIntro, getIntroServer, INTRO_TABS, playIntro, subscribeIntro, type IntroVersion } from '@/lib/intro';
 import { MegaMenu } from './MegaMenu';
-import { NavLinks } from './NavLinks';
+import { navTarget, navUrl } from '@/lib/nav';
+import { GAME, NavLinks } from './NavLinks';
 import { ThemeToggle } from './ThemeToggle';
 
 const delay = (s: number) => ({ '--intro-delay': `${s}s` }) as CSSProperties;
@@ -22,6 +25,15 @@ export function Header() {
   const { cart } = useShop();
   const { openCart } = useUI();
   const pathname = usePathname();
+  const router = useRouter();
+  // müvəqqəti: giriş videosunun versiyalarına baxmaq üçün siyahı (eyni versiyanı seçmək onu yenidən oynadır)
+  const introVersion = useSyncExternalStore(subscribeIntro, getIntro, getIntroServer).version;
+  const switchIntro = (v: string) => {
+    setMenuOpen(false);
+    setMegaOpen(false);
+    playIntro(v as IntroVersion);
+    if (pathname !== '/') router.push('/');
+  };
 
   // səhifə dəyişəndə açıq menyular avtomatik bağlanır
   const [menuPath, setMenuPath] = useState(pathname);
@@ -79,6 +91,12 @@ export function Header() {
             </svg>
             <span>{TEXT.mega.button}</span>
           </button>
+          <Link className="btn btn--primary game-btn" href={navUrl(GAME.href)} {...navTarget(GAME.href)} onClick={() => setMenuOpen(false)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7.5 7h9a5 5 0 0 1 4.8 6.4l-1 3.4a2.4 2.4 0 0 1-4.1.9L14 15.5h-4l-2.2 2.2a2.4 2.4 0 0 1-4.1-.9l-1-3.4A5 5 0 0 1 7.5 7z" /><path d="M8 10v3M6.5 11.5h3" /><circle cx="16" cy="11" r=".6" fill="currentColor" /><circle cx="17.5" cy="12.8" r=".6" fill="currentColor" />
+            </svg>
+            <span>{GAME.label}</span>
+          </Link>
           <Link className="partner-btn" href="/partnyor" aria-current={pathname === '/partnyor' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
             {TEXT.partner.button}
           </Link>
@@ -93,6 +111,13 @@ export function Header() {
             <span className="count-pill" data-zero={cart.length === 0}>{cart.length}</span>
           </button>
           <ThemeToggle />
+          <Select
+            className="intro-pick"
+            value={introVersion}
+            options={INTRO_TABS.map((t) => ({ value: t.id, label: t.label }))}
+            onChange={switchIntro}
+            aria-label="Giriş videosunun versiyası"
+          />
           <button
             ref={menuBtnRef}
             className="icon-btn menu-btn"

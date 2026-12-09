@@ -3,7 +3,16 @@
 .shelf-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
 
 /* ---- Rəf divarı: tam arxa divar, məhsullar taxtaların üstündə dayanır ---- */
-.shelf { --glass: light-dark(rgb(255 255 255 / .75), rgb(255 255 255 / .16)); --glass-edge: light-dark(rgb(255 214 150 / .9), rgb(255 205 130 / .5)); --spot: light-dark(rgb(255 205 110 / .55), rgb(255 190 90 / .32));
+.shelf {
+  /* şüşə rəf: üst səth şəffafdır, ön kənar şüşənin qalınlığı kimi yaşılımtıl görünür */
+  --glass-top: light-dark(rgb(228 248 242 / .3), rgb(190 245 225 / .07));
+  --glass-top-front: light-dark(rgb(255 255 255 / .5), rgb(210 255 240 / .16));
+  --glass-back: light-dark(rgb(255 255 255 / .85), rgb(220 255 245 / .3));
+  --glass-face: light-dark(rgb(150 212 192 / .9), rgb(120 205 180 / .62));
+  --glass-face-2: light-dark(rgb(88 160 140 / .85), rgb(55 130 110 / .58));
+  --glass-shine: light-dark(#fff, rgb(225 255 245 / .85));
+  --glass-glow: light-dark(rgb(110 200 170 / .5), rgb(120 230 195 / .26));
+  --spot: light-dark(rgb(255 205 110 / .55), rgb(255 190 90 / .32));
   overflow: visible;
   position: relative; padding: 8px 20px 22px; border-radius: 28px; border: 7px solid var(--c-shelf-frame);
   /* vitrinin dərinliyi: yuxarıdan işıqlı, kənarlara və aşağıya doğru tündləşən arxa divar */
@@ -14,10 +23,6 @@
 /* vitrinin yuxarısındakı LED zolaq və ondan düşən isti işıq */
 .shelf::before { content: ""; position: absolute; inset: 0 0 auto; height: 80px; border-radius: 21px 21px 0 0; pointer-events: none;
   background: linear-gradient(180deg, rgb(255 238 200 / .85) 0 3px, color-mix(in srgb, var(--c-yellow) 16%, transparent) 3px, transparent); opacity: .55; }
-/* ön şüşə: zəif çəp parıltı (basmağa mane olmur) */
-.shelf::after { content: ""; position: absolute; inset: 0; z-index: 25; border-radius: 21px; pointer-events: none;
-  background: linear-gradient(110deg, transparent 0 30%, rgb(255 255 255 / .06) 30% 37%, transparent 37% 58%, rgb(255 255 255 / .035) 58% 61%, transparent 61%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
 .shelf__grid { --per: 2; container-type: inline-size; list-style: none; margin: 0; padding: 28px 0 14px; display: flex; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .shelf__grid::-webkit-scrollbar { display: none; }
 
@@ -42,44 +47,71 @@
 .slot.enter { animation: slot-in .5s var(--ease-out) both; animation-delay: calc(var(--n) * 35ms); }
 @keyframes slot-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .slot.is-open { z-index: 20; }
-.slot__stage { position: relative; height: 138px; }
+.slot__stage { --stage-h: 138px; position: relative; height: var(--stage-h); }
 .slot__stage .stamp { top: 36px; right: 24%; z-index: 4; }
 /* rəfin kənarındakı qiymət etiketi */
 .slot__price { display: flex; justify-content: center; align-items: baseline; gap: 6px; width: calc(100cqw / var(--per)); margin-top: 9px; font-size: 12px; line-height: 1; white-space: nowrap; transition: opacity .3s; }
 .slot__price b { padding: 4px 8px 3px; border-radius: 6px; background: light-dark(#fff, rgb(255 255 255 / .92)); color: var(--c-red-solid); font-size: 13px; font-weight: 800; letter-spacing: -.01em; box-shadow: 0 3px 8px -3px rgb(0 0 0 / .35); }
 .slot__price s { color: var(--c-muted); }
 .shelf.has-open .slot:not(.is-open) .slot__price { opacity: .5; }
-/* rəf taxtası: sıradakı bütün xanalarda davamlı görünür */
-.slot__lip { position: relative; z-index: 3; display: block; height: 14px; margin-top: -8px; background: linear-gradient(180deg, rgb(255 255 255 / .55), var(--glass) 45%, var(--glass-edge));
-  backdrop-filter: blur(6px); border-bottom: 1px solid rgb(255 255 255 / .5);
-  box-shadow: 0 16px 18px -12px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .7); }
+/*
+ * Şüşə rəf (sıradakı bütün xanalarda davamlı): bir az yuxarıdan baxılır –
+ *   0–12px  üst səth: şəffaf (arxa divar görünür), arxa tili incə işıq xətti, önə doğru parıltı artır;
+ *   12px    ön üst til: parlaq xətt;
+ *   13–21px ön kənar (şüşənin qalınlığı): yaşılımtıl, alt tili də işıqlıdır;
+ *   altında şüşədən keçən yaşılımtıl işıq və yumşaq kölgə.
+ */
+.slot__lip { position: relative; z-index: 3; display: block; height: 22px; margin-top: -14px;
+  background:
+    linear-gradient(180deg, transparent, var(--glass-top-front)) 0 1px / 100% 11px no-repeat,
+    linear-gradient(180deg, var(--glass-back) 0 1px, var(--glass-top) 1px 12px, var(--glass-shine) 12px 13px,
+      var(--glass-face) 13px, var(--glass-face-2) calc(100% - 1px), var(--glass-shine) calc(100% - 1px));
+  backdrop-filter: blur(1.5px) saturate(1.35);
+  box-shadow: 0 7px 12px -7px var(--glass-glow), 0 18px 18px -14px rgb(0 0 0 / .38); }
 /* məhsulun taxta üzərində yumşaq kölgəsi */
-.slot__lip::before { content: ""; position: absolute; left: 16%; right: 16%; top: -3px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .4), transparent); filter: blur(2px); }
+.slot__lip::before { content: ""; position: absolute; left: 20%; right: 20%; top: 2px; height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .26), transparent); filter: blur(2px); }
+/* məhsulun şüşədəki zəif əksi (üst səthə düşür) */
+.slot .item__front .pimg { -webkit-box-reflect: below 1px linear-gradient(transparent 91%, rgb(0 0 0 / .32)); }
 /* rəfdəki foto: bir az 3D əyilib, üzərinə gələndə düzəlib qalxır */
 .slot .item__front { inset: 52px 32% 12px; transform-origin: 50% 100%; transform: perspective(520px) rotateX(5deg); }
 .slot .item__front .pimg { border-radius: 12px; box-shadow: 0 10px 18px -8px rgb(0 0 0 / .6), 0 0 0 3px rgb(255 255 255 / .85); }
 .slot__stage::before { content: ""; position: absolute; inset: -10% -6% 0; z-index: 0; border-radius: 50%; background: radial-gradient(closest-side, var(--spot), transparent); opacity: .3; transition: opacity .45s; pointer-events: none; }
 .slot.is-open .slot__stage::before { opacity: 1; }
 /* üzərinə gələndə yuxarıdakı şüşə rəfin altındakı LED zolaq yanır və isti işıq divara yayılır (referans videodakı kimi) */
-.slot::before { content: ""; position: absolute; z-index: 5; left: 3%; width: calc(100cqw / var(--per) * .94); top: -24px; height: 9px; border-radius: 2px 2px 3px 3px; pointer-events: none;
-  background: linear-gradient(180deg, rgb(190 235 215 / .22), rgb(255 255 255 / .1) 55%, rgb(255 255 255 / .16) 55%, rgb(255 255 255 / .08));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); transition: background .4s, box-shadow .4s; }
-.slot__stage::after { content: ""; position: absolute; z-index: 1; left: -4%; right: -4%; top: -16px; bottom: -6px; pointer-events: none; opacity: 0; transition: opacity .5s var(--ease-out); mix-blend-mode: screen; filter: blur(3px);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-  background: linear-gradient(180deg, rgb(255 226 160 / .85), rgb(255 212 140 / .5) 30%, rgb(255 200 125 / .22) 65%, rgb(255 195 120 / .06)); }
-.slot__lip::after { content: ""; position: absolute; left: 6%; right: 6%; top: 0; height: 9px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .45s var(--ease-out); mix-blend-mode: screen;
+.slot::before { content: ""; position: absolute; z-index: 5; left: calc(100cqw / var(--per) * .2); width: calc(100cqw / var(--per) * .6); top: -24px; height: 9px; border-radius: 2px 2px 3px 3px; pointer-events: none;
+  background: linear-gradient(180deg, var(--glass-face), var(--glass-face-2) 55%, var(--glass-top) 55%, transparent);
+  border-top: 1px solid var(--glass-shine); backdrop-filter: blur(2px) saturate(1.4);
+  box-shadow: 0 1px 0 rgb(255 255 255 / .12); transition: background .4s, box-shadow .4s; }
+/*
+ * LED-dən düşən işıq: zolağın uclarından sağa və sola 45° bucaqla açılan şüa. Şüa hündürlüyü (--h) qədər hər tərəfə
+ * enlənir – element hər yandan --h qədər genişdir. Yan kənarlar kəskin deyil: iki 45°-lik qradiyent maska (--soft
+ * enində yumşaq keçid) kəsişir; işıq LED-in altında parlaq halodan başlayıb aşağı və yanlara doğru sönür.
+ */
+.slot__stage::after { --w: calc(100cqw / var(--per)); --h: calc(var(--stage-h) + 22px); --soft: 26px;
+  /* 45°-lik kənarın qradiyent xətti boyunca məsafəsi (hər iki tərəf üçün eyni) */
+  --edge: calc((var(--h) + var(--w) * .2) / 1.4142);
+  content: ""; position: absolute; z-index: 1; left: calc(var(--h) * -1); right: calc(var(--h) * -1); top: -16px; bottom: -6px; pointer-events: none; opacity: 0; transition: opacity .5s var(--ease-out); mix-blend-mode: screen;
+  --cone: linear-gradient(135deg, transparent calc(var(--edge) - var(--soft)), #000 calc(var(--edge) + var(--soft))),
+    linear-gradient(225deg, transparent calc(var(--edge) - var(--soft)), #000 calc(var(--edge) + var(--soft))),
+    radial-gradient(52% 130% at 50% 0%, #000 20%, transparent 100%);
+  -webkit-mask-image: var(--cone); -webkit-mask-composite: source-in, source-in; mask-image: var(--cone); mask-composite: intersect;
+  background:
+    radial-gradient(calc(var(--w) * .42) 46px at 50% 0%, rgb(255 240 205 / .75), transparent),
+    linear-gradient(180deg, rgb(255 226 165 / .62), rgb(255 214 145 / .36) 35%, rgb(255 202 130 / .14) 75%, rgb(255 195 120 / .04));
+  filter: blur(4px); }
+.slot__lip::after { content: ""; position: absolute; left: -8%; right: -8%; top: 0; height: 9px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .45s var(--ease-out); mix-blend-mode: screen;
   background: radial-gradient(ellipse at 50% 20%, rgb(255 244 215 / .95), rgb(255 222 155 / .45) 48%, transparent 72%); }
 .slot .item__front { transition: transform .35s var(--ease-out), opacity .25s, filter .45s; }
-.slot:has(.item:focus-visible)::before, .slot.is-open::before { background: linear-gradient(180deg, rgb(190 235 215 / .3), rgb(255 252 235 / .55) 52%, #fff7dc 52%, #fff2c8); box-shadow: 0 0 6px 1px rgb(255 232 170 / .9), 0 6px 18px 2px rgb(255 214 135 / .65); }
+.slot:has(.item:focus-visible)::before, .slot.is-open::before { background: linear-gradient(180deg, rgb(190 235 215 / .3), rgb(255 252 235 / .55) 52%, #fff7dc 52%, #fff2c8); box-shadow: 0 0 6px 1px rgb(255 232 170 / .9), 0 6px 18px 2px rgb(255 214 135 / .65), 0 2px 34px 14px rgb(255 214 135 / .3); }
 .slot:has(.item:focus-visible) .slot__stage::after, .slot:has(.item:focus-visible) .slot__lip::after { opacity: 1; }
 .slot:has(.item:focus-visible) .item__front { filter: brightness(1.1) saturate(1.06); }
 @media (hover: hover) {
-  .slot:hover::before { background: linear-gradient(180deg, rgb(190 235 215 / .3), rgb(255 252 235 / .55) 52%, #fff7dc 52%, #fff2c8); box-shadow: 0 0 6px 1px rgb(255 232 170 / .9), 0 6px 18px 2px rgb(255 214 135 / .65); }
+  .slot:hover::before { background: linear-gradient(180deg, rgb(190 235 215 / .3), rgb(255 252 235 / .55) 52%, #fff7dc 52%, #fff2c8); box-shadow: 0 0 6px 1px rgb(255 232 170 / .9), 0 6px 18px 2px rgb(255 214 135 / .65), 0 2px 34px 14px rgb(255 214 135 / .3); }
   .slot:hover .slot__stage::after, .slot:hover .slot__lip::after { opacity: 1; }
   .slot:hover .item__front { filter: brightness(1.1) saturate(1.06); }
 }
 .slot.is-open .slot__stage::after, .slot.is-open .slot__lip::after { opacity: 1; }
-.slot.is-lifted::before { background: linear-gradient(180deg, rgb(190 235 215 / .22), rgb(255 255 255 / .1) 55%, rgb(255 255 255 / .16) 55%, rgb(255 255 255 / .08)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); }
+.slot.is-lifted::before { background: linear-gradient(180deg, var(--glass-face), var(--glass-face-2) 55%, var(--glass-top) 55%, transparent); box-shadow: 0 1px 0 rgb(255 255 255 / .12); }
 .slot.is-lifted .slot__lip::after { opacity: 0; }
 .slot.is-lifted .slot__stage::after { opacity: 0; }
 .slot.is-open .item__front { transform: perspective(520px) translateY(-6px) scale(1.14); }
@@ -151,7 +183,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 
 @media (max-width: 640px) {
   .shelf { padding: 4px 12px 8px; border-width: 5px; }
-  .slot__stage { height: 120px; }
+  .slot__stage { --stage-h: 120px; }
   .slot { --info-w: 156px; }
   .info__actions { flex-direction: column; align-items: stretch; }
   /* telefonda məlumat daha hündürdür: açılanda karuselin altında yer ayrılır */
@@ -165,7 +197,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 @media (min-width: 900px) { .shelf__grid { --per: 4; } }
 @media (min-width: 1100px) {
   .shelf__grid { --per: 6; }
-  .slot__stage { height: clamp(138px, 10.5vw, 190px); }
+  .slot__stage { --stage-h: clamp(138px, 10.5vw, 190px); }
 }
 /* oxlar maskotdan (z-index 45) üstdə qalır ki, həmişə basıla bilsin */
 .carousel__arrow { position: absolute; top: 40%; z-index: 48; width: 46px; height: 46px; display: grid; place-items: center; padding: 0 0 4px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-primary); font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 10px 24px -8px rgb(0 0 0 / .35); transition: background-color .2s, color .2s, opacity .2s, transform .2s var(--ease-out); }

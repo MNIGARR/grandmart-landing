@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ServiceCenter } from '@/components/service/ServiceCenter';
 import { SERVICE } from '@/data/service';
@@ -42,17 +43,9 @@ export default function ServicePage() {
           <section className="svc__card svc__card--rent">
             <h2>{rent.title}</h2>
             <p>{rent.text}</p>
+            {/* Megastore filialının fotosu: kartın boş qalan hissəsini doldurur */}
+            <Image className="svc__rent-photo" src="/brand/store-front.webp" alt="Megastore supermarketinin binası" width={1200} height={675} sizes="(max-width: 760px) 90vw, 560px" />
             <Link className="btn btn--light" href="/icare">{rent.more}</Link>
-            {/* bəzək: mağaza binası */}
-            <svg viewBox="0 0 200 120" aria-hidden="true">
-              <path fill="#a80f16" d="M14 34h172v14H14z" />
-              <path fill="#fff" d="M22 48h156v66H22z" />
-              <path fill="#ffd400" d="M62 14h76v22H62z" />
-              <path fill="#d71920" d="M86 32V18h6l8 8 8-8h6v14h-6v-7l-8 8-8-8v7z" />
-              <path fill="#9fd3e8" d="M30 58h34v46H30zM136 58h34v46h-34zM76 58h48v56H76z" />
-              <path stroke="#fff" strokeWidth="3" d="M100 58v56M47 58v46M153 58v46" />
-              <path fill="#4a090d" d="M8 114h184v4H8z" />
-            </svg>
           </section>
         </div>
         <ServiceCenter />

@@ -13,7 +13,11 @@
 .svc__card--rent h2 { max-width: 12em; }
 .svc__card--rent p { max-width: 30ch; }
 .svc__card--rent .btn { margin-top: auto; }
-.svc__card--rent svg { position: absolute; right: -6px; bottom: 0; width: min(46%, 250px); }
+.svc__card--rent > :not(.svc__rent-photo) { position: relative; z-index: 1; }
+/* filialın fotosu kartın sağ-aşağısında: çərçivəsizdir, kənarları (sol və yuxarı) kartın qırmızısına yavaş-yavaş qarışır */
+.svc__rent-photo { --fade: linear-gradient(90deg, transparent, #000 45%), linear-gradient(180deg, transparent, #000 16%);
+  position: absolute; right: 0; bottom: 0; width: 84%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; pointer-events: none;
+  -webkit-mask-image: var(--fade); -webkit-mask-composite: source-in; mask-image: var(--fade); mask-composite: intersect; }
 .svc__center { margin-top: var(--section-y); }
 .svc__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: 8px; }
 .svc__head h1 { font-size: clamp(28px, 3.6vw, 44px); }
@@ -62,7 +66,7 @@
 @media (max-width: 900px) { .svc__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .svc__cards, .svc__files, .rights__grid { grid-template-columns: minmax(0, 1fr); }
-  .svc__card--rent { min-height: 320px; }
-  .svc__card--rent svg { width: 190px; }
+  .svc__card--rent { min-height: 400px; }
+  .svc__rent-photo { width: 100%; --fade: linear-gradient(90deg, transparent, #000 30%), linear-gradient(180deg, transparent, #000 16%); }
 }
 @media (max-width: 520px) { .svc__row { grid-template-columns: minmax(0, 1fr); } }

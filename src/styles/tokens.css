@@ -30,7 +30,8 @@
   --shadow-2: 0 18px 48px rgb(0 0 0 / .18);
   --radius: 20px;
   --bar-h: 76px;
-  --header-h: 133px;
+  /* başlığın hündürlüyü: JS (Header.tsx) dəqiqini yazana qədər – səhifə açılanda giriş videosu düz başlığın altından başlasın */
+  --header-h: 81px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --font: var(--font-manrope), "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
@@ -44,3 +45,4 @@ html[data-theme="dark"] { color-scheme: dark; }
 @media (max-width: 640px) {
   :root { --bar-h: 68px; }
 }
+@media (max-width: 899px) { :root { --header-h: 61px; } }

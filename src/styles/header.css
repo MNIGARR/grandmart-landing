@@ -53,6 +53,8 @@
 .mega-btn { flex: none; min-height: 46px; padding-inline: 18px; border-radius: var(--r-sm); }
 .mega-btn svg { width: 20px; height: 20px; }
 .mega-btn .i-close { display: none; }
+.game-btn { flex: none; min-height: 42px; padding-inline: 18px; border-radius: var(--r-sm); text-decoration: none; }
+.game-btn svg { width: 22px; height: 22px; }
 .mega-btn[aria-expanded="true"] .i-open { display: none; }
 .mega-btn[aria-expanded="true"] .i-close { display: block; }
 .mega { position: absolute; top: 100%; left: 0; right: 0; z-index: 55; background: var(--c-surface); border-bottom: 1px solid var(--c-border); box-shadow: var(--shadow-2); max-height: calc(100dvh - var(--header-h) - 12px); overflow: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
@@ -119,34 +121,45 @@
   .nav__more, .nav__more-list { display: none; }
   .nav__links a { width: 100%; }
 }
+/* telefonda video siyahısı da başlığa sığsın */
+@media (max-width: 420px) { .brand { margin-right: 0; } .tools .icon-btn { min-width: 40px; width: 40px; } }
 @media (max-width: 380px) { .brand { margin-right: 0; } .logo { height: 36px; } .tools .icon-btn { min-width: 40px; width: 40px; } }
 
 .header__nav .mega-btn { min-height: 42px; }
 @media (max-width: 899px) {
   .header__nav { display: none; flex-wrap: wrap; gap: 8px; padding: 0 16px 10px; }
-  .header__nav .nav__wrap, .header__nav .partner-btn { display: none; }
+  .header__nav .nav__wrap, .header__nav .partner-btn, .header__nav .game-btn { display: none; }
   .header__nav .mega-btn { order: -1; width: 100%; }
   .header__nav.is-open { display: flex; }
   .header__nav.is-open .nav__wrap { display: block; flex-basis: 100%; }
   .header__nav.is-open .partner-btn { display: inline-flex; }
 }
 
-/* geniş ekran: loqo · tablar · səbət · tema · Məhsullar · Partnyorluq – bir sətirdə */
+/* geniş ekran: loqo · Məhsullar · tablar · səbət · tema · Oyun · Partnyorluq – bir sətirdə */
 @media (min-width: 900px) {
   .header__row { flex-wrap: nowrap; gap: 12px; padding-block: 10px; }
   .header__nav { display: contents; }
   .brand { order: 0; }
-  .nav__wrap { order: 1; margin-left: 0; }
-  .tools { order: 2; margin-left: 0; }
-  .header__nav .mega-btn { order: 3; }
-  .partner-btn { order: 4; height: 42px; }
+  .header__nav .mega-btn { order: 1; }
+  .nav__wrap { order: 2; margin-left: 0; }
+  .nav__links li.nav__game { display: none; }
+  .tools { order: 3; margin-left: 0; }
+  .game-btn { order: 4; }
+  .partner-btn { order: 5; height: 42px; }
 }
 @media (min-width: 900px) and (max-width: 1100px) {
   .header__row { gap: 8px; }
   .logo__name { display: none; }
   .tools .icon-btn { min-width: 48px; padding: 0 4px; }
-  .header__nav .mega-btn, .partner-btn { padding-inline: 12px; }
+  .header__nav .mega-btn, .game-btn, .partner-btn { padding-inline: 12px; }
 }
 @media (max-width: 899px) {
   .header__row .header__nav { order: 3; flex-basis: 100%; padding: 0 0 2px; }
 }
+
+/* müvəqqəti: giriş videosunun versiyası (Ən son / Yeni / Köhnə) */
+.intro-pick { align-self: center; }
+.intro-pick .sel__btn { min-height: 36px; gap: 6px; padding: 0 8px 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+.intro-pick .sel__btn svg { width: 15px; height: 15px; }
+.intro-pick .sel__list { left: auto; right: 0; font-size: 14px; }
+@media (max-width: 899px) { .intro-pick .sel__btn { min-height: 32px; gap: 3px; padding: 0 5px 0 9px; font-size: 12px; } .intro-pick .sel__btn svg { width: 13px; height: 13px; } }
