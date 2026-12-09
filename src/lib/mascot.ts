@@ -20,12 +20,12 @@ export const MASCOTS: Record<MascotId, Mascot> = {
   },
   qiz: {
     sheets: '/brand/marti-qiz',
-    hello: 'Salam! Mən Flash M-əm – yeni təklifləri ilk mən xəbər verirəm.',
+    hello: 'Salam! Mən MegaNovayam – yeni təklifləri ilk mən xəbər verirəm.',
     beam: { clip: 'talk', eyes: [[134, 73, 155, 71.5], [134, 74.5, 155, 72.5], [134, 75, 155, 73], [134, 75, 155, 73], [134, 71.5, 155, 69.5], [134, 70, 155, 68], [133.5, 65.5, 155, 63.5], [133, 62.5, 155.5, 60.5]] }
   },
   robot: {
     sheets: '/brand/robot',
-    hello: 'Salam! Mən Megatronam – sizin alış-veriş köməkçinizəm.',
+    hello: 'Salam! Mən Megadostam – sizin alış-veriş köməkçinizəm.',
     beam: { clip: 'talk', eyes: [[128.4, 69, 173.2, 68.6], [128.4, 69, 173.2, 68.6], [128.7, 70.1, 172.8, 69.9], [128, 71.3, 172.4, 71.9], [127.8, 72.5, 172.2, 73.8], [128, 74.4, 172.2, 75.4], [128.4, 76.1, 172.5, 77.3], [128.3, 77.3, 173, 78.5]] }
   }
 };

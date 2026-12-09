@@ -14,9 +14,14 @@
 .svc__card--rent p { max-width: 30ch; }
 .svc__card--rent .btn { margin-top: auto; }
 .svc__card--rent > :not(.svc__rent-photo) { position: relative; z-index: 1; }
+/* fotonun üstündə kartın rənginə yumşaq çalar: keçid sərt görünmür, şəkil kartla bir bütöv olur */
+.svc__card--rent::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--c-brand) 50%, transparent) 10%, color-mix(in srgb, var(--c-brand) 8%, transparent) 52%, transparent 75%),
+    linear-gradient(0deg, color-mix(in srgb, var(--c-brand-dark) 22%, transparent), transparent 30%); }
+.svc__card--rent h2 { text-shadow: 0 2px 14px rgb(120 0 8 / .45); }
 /* filialın fotosu kartın sağ-aşağısında: çərçivəsizdir, kənarları (sol və yuxarı) kartın qırmızısına yavaş-yavaş qarışır */
-.svc__rent-photo { --fade: linear-gradient(90deg, transparent, #000 45%), linear-gradient(180deg, transparent, #000 16%);
-  position: absolute; right: 0; bottom: 0; width: 84%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; pointer-events: none;
+.svc__rent-photo { --fade: radial-gradient(115% 160% at 96% 96%, #000 30%, rgb(0 0 0 / .8) 44%, rgb(0 0 0 / .45) 60%, rgb(0 0 0 / .15) 74%, transparent 88%), linear-gradient(180deg, transparent, #000 34%);
+  position: absolute; right: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; pointer-events: none; filter: saturate(.92) contrast(.94);
   -webkit-mask-image: var(--fade); -webkit-mask-composite: source-in; mask-image: var(--fade); mask-composite: intersect; }
 .svc__center { margin-top: var(--section-y); }
 .svc__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: 8px; }
@@ -67,6 +72,6 @@
 @media (max-width: 760px) {
   .svc__cards, .svc__files, .rights__grid { grid-template-columns: minmax(0, 1fr); }
   .svc__card--rent { min-height: 400px; }
-  .svc__rent-photo { width: 100%; --fade: linear-gradient(90deg, transparent, #000 30%), linear-gradient(180deg, transparent, #000 16%); }
+  .svc__rent-photo { --fade: radial-gradient(120% 150% at 80% 95%, #000 50%, transparent 84%), linear-gradient(180deg, transparent, #000 24%); }
 }
 @media (max-width: 520px) { .svc__row { grid-template-columns: minmax(0, 1fr); } }

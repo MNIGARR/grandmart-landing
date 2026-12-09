@@ -14,19 +14,19 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
   oglan: {
     name: 'Kapitan M',
     role: 'Ağır səbətlərin qəhrəmanı',
-    about: 'Megastore-un ən güclü qəhrəmanı. Ağır səbətlər, böyük alış-veriş və iri paketlər onun işidir – su qabları, un və kartof kisələri ona yüngül gəlir. Səbətiniz nə qədər dolu olsa da, Kapitan M yanınızdadır.',
+    about: 'Megastore-un ən güclü qəhrəmanı. Ağır səbətlər, böyük alış-veriş və iri paketlər onun işidir. Səbətiniz nə qədər dolu olsa da, Kapitan M yanınızdadır.',
     traits: ['Polad qollar', 'Ağır yük daşıyıcı', 'Dolu səbət dostu'],
     wave: 'talk'
   },
   qiz: {
-    name: 'Flash M',
+    name: 'MegaNova',
     role: 'Kampaniya bələdçisi',
     about: 'Şimşək sürətli qəhrəman. Yeni kampaniyaları, mövsümi təklifləri və Ozio bonuslarını ilk o xəbər verir – heç bir fürsət gözdən qaçmır.',
     traits: ['Şimşək sürəti', 'Yeni təkliflər', 'Ozio bonusları'],
     wave: 'talk'
   },
   robot: {
-    name: 'Megatron',
+    name: 'Megadost',
     role: 'Ağıllı köməkçi',
     about: 'Megastore-un ağıllı köməkçisi. Siyahınızı yadda saxlayır, qiymətləri müqayisə edir və virtual mağaza oyununda yol yoldaşınız olur.',
     traits: ['Siyahı yaddaşı', 'Qiymət hesablayıcı', 'Həmişə "əla!"'],
