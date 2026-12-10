@@ -20,16 +20,18 @@ const CLIPS: Record<MartiAction, { frames: number; loop?: number; fps?: number; 
   flip: { frames: 23 },
   talk: { frames: 15 },
   thumbs: { frames: 15 },
-  /** MegaFlash-ın şousu: ildırımla Megastore loqosunu çəkir (yalnız show: true olan maskotda var) */
-  show: { frames: 120, fps: 12, file: 'show-2' }
+  /** maskotun öz şousu: kadr sayı, sürət və fayl maskotdan gəlir (MASCOTS[...].show) */
+  show: { frames: 1 }
 };
+/** klipin parametrləri; şou görünən maskotun özünə məxsusdur */
+const clip = (id: MartiAction): { frames: number; loop?: number; fps?: number; file?: string } => (id === 'show' ? MASCOTS[getMascot()].show ?? CLIPS.show : CLIPS[id]);
 /** klipin kadr dəsti; dəyişəndə fayl adı da dəyişir ki, brauzer köhnəsini keşdən göstərməsin */
-const fileOf = (id: MartiAction) => `${MASCOTS[getMascot()].sheets}/${CLIPS[id].file ?? id}.webp`;
-const clipsOf = (show?: boolean) => (Object.keys(CLIPS) as MartiAction[]).filter((id) => id !== 'show' || show);
+const fileOf = (id: MartiAction) => `${MASCOTS[getMascot()].sheets}/${clip(id).file ?? id}.webp`;
+const clipsOf = (show?: unknown) => (Object.keys(CLIPS) as MartiAction[]).filter((id) => id !== 'show' || show);
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
 export function frameAt(action: MartiAction, n: number): number | null {
-  const { frames, loop } = CLIPS[action];
+  const { frames, loop } = clip(action);
   if (n < frames) return n;
   if (loop === undefined) return null;
   const span = frames - 1 - loop;
@@ -85,7 +87,7 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
         return;
       }
       if (!start) start = now;
-      const f = still ? 0 : frameAt(action, Math.floor(((now - start) * (CLIPS[action].fps ?? FPS)) / 1000));
+      const f = still ? 0 : frameAt(action, Math.floor(((now - start) * (clip(action).fps ?? FPS)) / 1000));
       if (f === null) { done.current(); return; }
       if (f !== last) {
         last = f;

@@ -1,62 +1,82 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { CELL, FPS, frameAt, type MartiAction } from '@/components/mascot/MartiPlayer';
+import Image from 'next/image';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Section } from '@/components/ui/Section';
 import { MASCOT_PROFILES, MASCOT_TEXT } from '@/data/mascots';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getMascot, MASCOT_CHANGE, MASCOT_PICK, MASCOTS, ORDER, type MascotId } from '@/lib/mascot';
+import { getMascot, MASCOT_CHANGE, MASCOT_PICK, ORDER, type MascotId } from '@/lib/mascot';
 
-/** Kartdakı canlı maskot: ekranda görünəndə duruş kadrları oynayır, üzərinə gələndə salamlaşır */
-function Sprite({ id, action, run, onDone }: { id: MascotId; action: MartiAction; run: number; onDone: () => void }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const done = useRef(onDone);
-  useEffect(() => { done.current = onDone; });
+/** Kart şəkilləri (qara fon təmizlənib); fayl adı dəyişəndə nömrəni artır – keş */
+const PHOTOS: Record<MascotId, { src: string; w: number; h: number }> = {
+  oglan: { src: '/brand/crew/oglan-1.webp', w: 342, h: 701 },
+  robot: { src: '/brand/crew/robot-1.webp', w: 329, h: 618 },
+  qiz: { src: '/brand/crew/qiz-1.webp', w: 343, h: 697 },
+};
 
-  useEffect(() => {
-    const canvas = ref.current, ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    const img = new Image();
-    img.src = `${MASCOTS[id].sheets}/${action}.webp`;
-    let raf = 0, start = 0, last = -1, visible = false;
-    const still = prefersReducedMotion();
-    const tick = (now: number) => {
-      raf = 0;
-      if (!img.complete || !img.naturalWidth) { raf = requestAnimationFrame(tick); return; }
-      if (!start) start = now;
-      const f = still ? 0 : frameAt(action, Math.floor(((now - start) * FPS) / 1000));
-      if (f === null) { done.current(); return; }
-      if (f !== last) {
-        last = f;
-        ctx.clearRect(0, 0, CELL.w, CELL.h);
-        ctx.drawImage(img, (f % CELL.cols) * CELL.w, Math.floor(f / CELL.cols) * CELL.h, CELL.w, CELL.h, 0, 0, CELL.w, CELL.h);
-      }
-      if (!still && visible) raf = requestAnimationFrame(tick);
-    };
-    // ekrandan kənarda olanda oynamır
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible && !raf) raf = requestAnimationFrame(tick);
-    });
-    io.observe(canvas);
-    raf = requestAnimationFrame(tick);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); };
-  }, [id, action, run]);
-
-  return <canvas ref={ref} className="crew__canvas" width={CELL.w} height={CELL.h} aria-hidden="true" />;
+/** yazılmış hissə + (hələ yazılmayan hissənin görünməyən kölgəsi: mətn yazılarkən sətirlər yerindən tərpənmir) */
+function Typed({ text, from, typed }: { text: string; from: number; typed: number }) {
+  const n = Math.max(0, Math.min(text.length, typed - from));
+  return (
+    <>
+      {text.slice(0, n)}
+      {typed >= from && n < text.length && <i className="crew__caret" />}
+      <span className="crew__ghost">{text.slice(n)}</span>
+    </>
+  );
 }
 
 function Card({ id, index, current }: { id: MascotId; index: number; current: boolean }) {
   const p = MASCOT_PROFILES[id];
-  const [move, setMove] = useState<{ action: MartiAction; run: number }>({ action: 'idle', run: 0 });
-  const wave = () => setMove((m) => (m.action === 'idle' ? { action: p.wave, run: m.run + 1 } : m));
+  const photo = PHOTOS[id];
+  // üzərinə gələndə / seçiləndə kiçik sıçrayış; animasiya bitəndə sıfırlanır
+  const [hop, setHop] = useState(false);
+  const wave = () => setHop(true);
+
+  // kartın arxa üzü: çevriləndə mətn AI yazısı kimi hərf-hərf yazılır
+  const b = p.back;
+  const [flipped, setFlipped] = useState(false);
+  const [typed, setTyped] = useState(0);
+  const total = b.alias.length + b.power.length + b.motto.length + b.story.length;
+  const flip = () => {
+    const next = !flipped;
+    setFlipped(next);
+    if (next) setTyped(prefersReducedMotion() ? total : 0);
+  };
+  useEffect(() => {
+    if (!flipped || prefersReducedMotion()) return;
+    let n = 0, tick = 0;
+    const start = window.setTimeout(() => { // çevrilmə bitəndə başlayır
+      tick = window.setInterval(() => {
+        n = Math.min(total, n + 3);
+        setTyped(n);
+        if (n >= total) window.clearInterval(tick);
+      }, 28);
+    }, 420);
+    return () => { window.clearTimeout(start); window.clearInterval(tick); };
+  }, [flipped, total]);
+  const o1 = b.alias.length, o2 = o1 + b.power.length, o3 = o2 + b.motto.length;
 
   return (
-    <li className={`crew__card crew__card--${id}${current ? ' is-current' : ''}`} style={{ '--i': index } as CSSProperties} onPointerEnter={wave}>
+    <li
+      className={`crew__card crew__card--${id}${current ? ' is-current' : ''}${flipped ? ' is-flipped' : ''}`}
+      style={{ '--i': index } as CSSProperties}
+      onPointerEnter={wave}
+      onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) flip(); }}
+    >
+      <div className="crew__flip">
+      <div className="crew__face crew__face--front" inert={flipped}>
       <div className="crew__stage">
         <span className="crew__glow" aria-hidden="true" />
         <span className="crew__podium" aria-hidden="true" />
-        <Sprite id={id} action={move.action} run={move.run} onDone={() => setMove((m) => ({ action: 'idle', run: m.run + 1 }))} />
+        <span className={`crew__fig${hop ? ' is-hop' : ''}`} onAnimationEnd={(e) => { if (e.animationName === 'crew-hop') setHop(false); }}>
+          {/* pose: hər maskotun öz canlı hərəkəti (crew.css); fx: külək xətləri / şimşək qığılcımı / robot gözü */}
+          <span className="crew__pose">
+            <span className="crew__fx crew__fx--back" aria-hidden="true"><i /><i /><i /></span>
+            <Image className="crew__photo" src={photo.src} width={photo.w} height={photo.h} alt={p.name} sizes="(max-width: 899px) 140px, 160px" />
+            <span className="crew__fx crew__fx--front" aria-hidden="true"><i /><i /></span>
+          </span>
+        </span>
         {current && <span className="crew__badge">{MASCOT_TEXT.current}</span>}
       </div>
       <div className="crew__body">
@@ -66,6 +86,7 @@ function Card({ id, index, current }: { id: MascotId; index: number; current: bo
         <ul className="crew__traits" aria-label={`${p.name}: bacarıqlar`}>
           {p.traits.map((t) => <li key={t}>{t}</li>)}
         </ul>
+        <button className="crew__more" type="button" aria-expanded={flipped} onClick={flip}>{MASCOT_TEXT.flip} <span aria-hidden="true">↻</span></button>
         <button
           className="crew__pick"
           type="button"
@@ -75,6 +96,19 @@ function Card({ id, index, current }: { id: MascotId; index: number; current: bo
         >
           {current ? `✓ ${MASCOT_TEXT.current}` : MASCOT_TEXT.pick}
         </button>
+      </div>
+      </div>
+      <div className="crew__face crew__face--back" style={{ '--pic': `url(${photo.src})` } as CSSProperties} inert={!flipped}>
+        <span className="crew__role">{p.name}</span>
+        <h4 className="crew__alias"><Typed text={b.alias} from={0} typed={typed} /></h4>
+        <div className="crew__sr sr-only">{b.alias}. {MASCOT_TEXT.labels.power}: {b.power}. {MASCOT_TEXT.labels.motto}: {b.motto}. {b.story}</div>
+        <dl className="crew__lore" aria-hidden="true">
+          <div><dt>{MASCOT_TEXT.labels.power}</dt><dd><Typed text={b.power} from={o1} typed={typed} /></dd></div>
+          <div><dt>{MASCOT_TEXT.labels.motto}</dt><dd className="crew__motto"><Typed text={b.motto} from={o2} typed={typed} /></dd></div>
+          <div><dt>{MASCOT_TEXT.labels.story}</dt><dd className="crew__story"><Typed text={b.story} from={o3} typed={typed} /></dd></div>
+        </dl>
+        <button className="crew__more crew__more--back" type="button" onClick={flip}>↻ {MASCOT_TEXT.flipBack}</button>
+      </div>
       </div>
     </li>
   );

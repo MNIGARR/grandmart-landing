@@ -3,30 +3,113 @@
 .crew { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 
 .crew__card { --tone: var(--c-brand); --tone-2: var(--c-yellow);
-  position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 26px; text-align: center;
+  position: relative; display: flex; text-align: center; cursor: pointer; border-radius: 26px;
+  transition: transform .35s var(--ease-out); }
+/* kart iki üzlüdür: ön – tanıtım, arxa – hekayə; kliklə çevrilir */
+/* Mətn bulanıq olmasın deyə: 3D qat yalnız çevrilərkən var; durğun halda hər üz identity çevrilmədədir (perspective hər üzün öz transform-undadır).
+   Arxa üz backface-visibility ilə yox, çevrilmənin ortasında (90°, kənarı görünəndə: simmetrik ease-in-out ilə düz ortada, .4s) visibility ilə gizlədilir. */
+.crew__flip { flex: 1; min-width: 0; display: grid; }
+.crew__face { grid-area: 1 / 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 26px;
+  transform: none;  
   border: 1px solid color-mix(in srgb, var(--c-border) 70%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 9%, var(--c-surface)), var(--c-surface) 58%);
   box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 14px 30px -20px rgb(0 0 0 / .35);
-  transition: transform .35s var(--ease-out), box-shadow .35s, border-color .35s; }
+  transition: transform .8s ease-in-out, visibility 0s .4s, box-shadow .35s, border-color .35s; }
+.crew__face--back { transform: perspective(1500px) rotateY(180deg); visibility: hidden; padding: 28px 24px 22px; gap: 12px; text-align: left; align-items: flex-start;
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tone) 24%, var(--c-surface)), var(--c-surface) 70%); }
 .crew__card--qiz { --tone: #f2b400; --tone-2: #2a1d1b; }
 .crew__card--robot { --tone: #8a96a3; --tone-2: var(--c-brand); }
-.crew__card.is-current { border-color: color-mix(in srgb, var(--tone) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent), 0 18px 36px -22px rgb(0 0 0 / .4); }
+.crew__card.is-flipped .crew__face--front { transform: perspective(1500px) rotateY(-180deg); visibility: hidden; }
+.crew__card.is-flipped .crew__face--back { transform: none; visibility: visible; }
+.crew__card.is-current .crew__face { border-color: color-mix(in srgb, var(--tone) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent), 0 18px 36px -22px rgb(0 0 0 / .4); }
 @media (hover: hover) {
-  .crew__card:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgb(0 0 0 / .05), 0 24px 40px -22px rgb(0 0 0 / .45); }
+  .crew__card:hover { transform: translateY(-4px); }
+  .crew__card:hover .crew__face { box-shadow: 0 2px 4px rgb(0 0 0 / .05), 0 24px 40px -22px rgb(0 0 0 / .45); }
   .crew__card:hover .crew__glow { opacity: 1; transform: scale(1.08); }
 }
 
 /* səhnə: arxada rəngli işıq, ayaq altında dairəvi podium */
-.crew__stage { position: relative; height: 270px; display: grid; place-items: end center; padding-bottom: 18px; }
+.crew__stage { position: relative; height: 320px; display: grid; place-items: end center; padding-bottom: 18px; }
 .crew__glow { position: absolute; left: 50%; top: 18px; width: 240px; height: 240px; margin-left: -120px; border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 45%, transparent), color-mix(in srgb, var(--tone-2) 12%, transparent) 60%, transparent);
   opacity: .75; transition: opacity .4s, transform .6s var(--ease-out); }
 .crew__podium { position: absolute; left: 50%; bottom: 12px; width: 170px; height: 34px; margin-left: -85px; border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--c-text) 22%, transparent), transparent);
   box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tone) 40%, transparent); }
-.crew__canvas { position: relative; z-index: 1; width: auto; height: 240px; aspect-ratio: 320 / 360; animation: crew-bob 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * -1s); }
+/* fiqur: robot şəkildə qısa olduğu üçün öz nisbətində kiçilir (ayaqlar podiumda bərabər dayanır) */
+.crew__stage { --fig: 285px; }
+.crew__fig { position: relative; z-index: 1; display: block; height: calc(var(--fig) * var(--fig-k, 1)); transform-origin: 50% 100%;
+  animation: crew-bob 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * -1s); }
+.crew__card--robot .crew__fig { --fig-k: .88; }
+.crew__photo { display: block; width: auto; height: 100%; filter: drop-shadow(0 10px 12px rgb(0 0 0 / .22)); transition: scale .4s var(--ease-out); }
+.crew__fig.is-hop { animation: crew-hop .6s var(--ease-out), crew-bob 3.2s ease-in-out infinite; animation-delay: 0s, calc(var(--i) * -1s); }
+@media (hover: hover) { .crew__card:hover .crew__photo { scale: 1.03; } }
+
+/* canlı duruş: şəkil + effektlər birlikdə hərəkət edir (ayaq altından), hər maskotun öz xarakteri var */
+.crew__pose { position: relative; display: block; height: 100%; transform-origin: 50% 100%; animation: var(--pose) ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
+.crew__photo { position: relative; z-index: 1; }
+.crew__fx { position: absolute; inset: 0; pointer-events: none; }
+.crew__fx--back { z-index: 0; }
+.crew__fx--front { z-index: 2; }
+.crew__fx i { position: absolute; display: block; }
+.crew__card:not(.crew__card--oglan) .crew__fx--back i,
+.crew__card--oglan .crew__fx--front i { display: none; }
+
+/* Kapitan M: dərindən nəfəs alır, sinəsini qabardır; plaşın arxasından külək xətləri keçir */
+.crew__card--oglan { --pose: crew-hero 4.6s; }
+@keyframes crew-hero {
+  0%, 100% { transform: none; }
+  25% { transform: scale(1.012, 1.022) rotate(-.6deg); }
+  50% { transform: scale(1, 1) rotate(.4deg); }
+  68% { transform: translateY(-3px) scale(1.03, 1.03) rotate(-.3deg); }
+  80% { transform: scale(1.005, 1.01); }
+}
+.crew__card--oglan .crew__fx--back i { left: -4%; height: 2px; width: 34%; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-text) 45%, transparent), transparent);
+  animation: crew-wind 2.4s linear infinite; opacity: 0; }
+.crew__card--oglan .crew__fx--back i:nth-child(1) { top: 34%; }
+.crew__card--oglan .crew__fx--back i:nth-child(2) { top: 50%; width: 26%; animation-delay: -.8s; }
+.crew__card--oglan .crew__fx--back i:nth-child(3) { top: 64%; width: 30%; animation-delay: -1.6s; }
+@keyframes crew-wind { 0% { translate: 40% 0; opacity: 0; } 20% { opacity: .9; } 70% { opacity: .5; } 100% { translate: -70% 0; opacity: 0; } }
+
+/* MegaFlash: yumruğunu qaldırıb-endirir, yanında şimşək qığılcımları çaxır */
+.crew__card--qiz { --pose: crew-flex 3.4s; }
+@keyframes crew-flex {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-1.4deg); }
+  42% { transform: translateY(-6px) rotate(1.6deg) scale(1.02); }
+  50% { transform: translateY(-4px) rotate(1.2deg) scale(1.025, 1.015); }
+  58% { transform: translateY(-6px) rotate(1.6deg) scale(1.02); }
+  78% { transform: rotate(-.6deg); }
+}
+.crew__card--qiz .crew__fx--front i { width: 13%; aspect-ratio: 1 / 1.6; background: #ffd400;
+  clip-path: polygon(58% 0, 18% 56%, 46% 56%, 32% 100%, 84% 38%, 54% 38%, 72% 0);
+  filter: drop-shadow(0 0 6px #ffd400); opacity: 0; animation: crew-spark 3.4s ease-out infinite; animation-delay: calc(var(--i) * -.7s); }
+.crew__card--qiz .crew__fx--front i:nth-child(1) { left: 85%; top: 12%; rotate: 18deg; }
+.crew__card--qiz .crew__fx--front i:nth-child(2) { left: 60%; top: 14%; width: 9%; rotate: -24deg; animation-name: crew-spark-2; }
+@keyframes crew-spark { 0%, 38% { opacity: 0; scale: .2; } 44% { opacity: 1; scale: 1.15; } 52% { opacity: .2; scale: .9; } 56% { opacity: 1; scale: 1; } 70%, 100% { opacity: 0; scale: .6; } }
+@keyframes crew-spark-2 { 0%, 44% { opacity: 0; scale: .2; } 50% { opacity: 1; scale: 1.1; } 62%, 100% { opacity: 0; scale: .5; } }
+
+/* MegaDost: yan-yana yellənir, başını əyir, gözlərini qırpır, baş işıqları yanıb-sönür */
+.crew__card--robot { --pose: crew-bot 4s; }
+@keyframes crew-bot {
+  0%, 100% { transform: none; }
+  18% { transform: rotate(-2.2deg) translateX(-2px); }
+  36% { transform: rotate(0) translateY(-4px) scale(1.01, .99); }
+  54% { transform: rotate(2.2deg) translateX(2px); }
+  72% { transform: rotate(0) translateY(-2px); }
+}
+/* göz qırpma: visorun rəngində qapaq yuxarıdan-aşağı bağlanıb açılır */
+.crew__card--robot .crew__fx--front i:nth-child(1) { left: 33%; top: 7%; width: 44%; height: 11.5%; border-radius: 45%;
+  background: radial-gradient(closest-side, #0a0507 78%, transparent); transform-origin: 50% 0; scale: 1 0; animation: crew-blink 4.6s infinite; }
+@keyframes crew-blink { 0%, 86%, 100% { scale: 1 0; } 89% { scale: 1 1; } 92% { scale: 1 0; } 94.5% { scale: 1 1; } 97% { scale: 1 0; } }
+/* üzün parıltısı */
+.crew__card--robot .crew__fx--front i:nth-child(2) { left: 30%; top: 2%; width: 52%; height: 22%; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgb(255 212 0 / .45), transparent); animation: crew-glow 2s ease-in-out infinite; }
+@keyframes crew-glow { 0%, 100% { opacity: .15; } 50% { opacity: .8; } }
 @keyframes crew-bob { 50% { translate: 0 -6px; } }
-.crew__badge { position: absolute; z-index: 2; top: 14px; left: 50%; translate: -50% 0; padding: 4px 12px; border-radius: 999px; white-space: nowrap;
+@keyframes crew-hop { 0% { transform: none; } 30% { transform: translateY(-16px) scale(1.02, .98); } 55% { transform: translateY(0) scale(1.04, .95); } 75% { transform: scale(.98, 1.02); } 100% { transform: none; } }
+.crew__badge { position: absolute; z-index: 2; top: 14px; left: 14px; padding: 4px 12px; border-radius: 999px; white-space: nowrap;
   background: var(--tone); color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 6px 14px -6px rgb(0 0 0 / .4); }
 .crew__card--qiz .crew__badge { color: var(--c-on-yellow); }
 .crew__card--robot .crew__badge { background: #4f5a66; }
@@ -48,7 +131,27 @@
   .crew { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(clamp(16px, 4vw, 72px) * -1); padding: 4px clamp(16px, 4vw, 72px) 10px; scroll-padding-inline: clamp(16px, 4vw, 72px); }
   .crew::-webkit-scrollbar { display: none; }
   .crew__card { flex: 0 0 min(300px, 82%); scroll-snap-align: start; }
-  .crew__stage { height: 230px; }
-  .crew__canvas { height: 205px; }
+  .crew__stage { height: 280px; --fig: 248px; }
 }
-@media (prefers-reduced-motion: reduce) { .crew__canvas { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .crew__face { transition: none; } .crew__caret { animation: none; } .crew__fig, .crew__fig.is-hop, .crew__pose, .crew__fx i { animation: none; } .crew__fx { display: none; } }
+
+/* arxa üz: AI yazısı kimi açılan hekayə */
+/* arxa fonda maskotun solğun şəkli */
+.crew__face--back::before { content: ""; position: absolute; right: -6%; bottom: 88px; width: 70%; height: 44%; background: var(--pic) right bottom / contain no-repeat; opacity: .13; filter: saturate(.7); pointer-events: none; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.crew__face--back { position: relative; }
+.crew__face--back > * { position: relative; }
+.crew__alias { margin: 2px 0 0; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.25; letter-spacing: -.015em; min-height: 2.5em; }
+.crew__lore { margin: 0; display: grid; gap: 14px; width: 100%; }
+.crew__lore dt { margin-bottom: 3px; color: color-mix(in srgb, var(--tone) 80%, var(--c-text)); font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.crew__lore dd { margin: 0; font-size: 14.5px; line-height: 1.6; text-wrap: pretty; }
+.crew__motto { font-weight: 700; font-style: italic; }
+.crew__story { color: var(--c-muted); }
+.crew__ghost { visibility: hidden; }
+.crew__caret { display: inline-block; width: 0; height: 1.05em; margin: 0 -2px 0 1px; border-left: 2px solid var(--tone); vertical-align: text-bottom; animation: crew-caret .7s steps(1) infinite; }
+@keyframes crew-caret { 50% { opacity: 0; } }
+
+.crew__more { align-self: center; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--c-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: color .2s, background-color .2s; }
+.crew__more:hover { color: var(--c-text); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.crew__more:focus-visible, .crew__pick:focus-visible { outline: 2px solid var(--c-yellow); outline-offset: 2px; }
+.crew__more--back { margin-top: auto; align-self: stretch; padding: 10px; border: 1px solid var(--c-border); background: var(--c-surface); }
+.crew__more--back:hover { background: color-mix(in srgb, var(--tone) 14%, var(--c-surface)); }

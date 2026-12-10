@@ -89,6 +89,8 @@ function useCarousel() {
 export function Catalog() {
   const { ref, edge, go, update } = useCarousel();
   const [openId, setOpenId] = useState<string | null>(null);
+  /** rəfin işıq açarı: bütün LED zolaqlar birdən yanır/sönür */
+  const [lit, setLit] = useState(false);
 
   // açılan xana tam görünsün deyə, yer açılma bitəndən sonra karusel ora sürüşür
   useEffect(() => {
@@ -115,7 +117,13 @@ export function Catalog() {
 
   return (
     <Section id="katalog" titleId="catalogTitle" eyebrow={TEXT.catalog.eyebrow} title={TEXT.catalog.title} lead={TEXT.catalog.lead}>
-      <div className={`shelf carousel${openId ? ' has-open' : ''}`}>
+      <div className={`shelf carousel${openId ? ' has-open' : ''}${lit ? ' is-lit' : ''}`}>
+        <button className="shelf__switch" type="button" aria-pressed={lit} aria-label={lit ? 'Rəfin işıqlarını söndür' : 'Rəfin işıqlarını yandır'}
+          title={lit ? 'İşıqları söndür' : 'İşıqları yandır'} onClick={() => setLit((v) => !v)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path className="shelf__bulb" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z" />
+          </svg>
+        </button>
         <button className="carousel__arrow carousel__arrow--prev" type="button" aria-label="Əvvəlki məhsullar" disabled={edge.start} onClick={() => go(-1)}>‹</button>
         <ul className="shelf__grid" id="shelfGrid" ref={ref} onScroll={update}>
           {DISCOUNTED.map((x, i) => (

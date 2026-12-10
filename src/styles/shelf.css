@@ -111,6 +111,24 @@
   .slot:hover .item__front { filter: brightness(1.1) saturate(1.06); }
 }
 .slot.is-open .slot__stage::after, .slot.is-open .slot__lip::after { opacity: 1; }
+/* işıq açarı yanılıb: bütün LED zolaqlar yanır, işıq divara və məhsullara düşür */
+.shelf.is-lit .slot::before { background: linear-gradient(180deg, rgb(190 235 215 / .3), rgb(255 252 235 / .55) 52%, #fff7dc 52%, #fff2c8); box-shadow: 0 0 6px 1px rgb(255 232 170 / .9), 0 6px 18px 2px rgb(255 214 135 / .65), 0 2px 34px 14px rgb(255 214 135 / .3); }
+.shelf.is-lit .slot__stage::after, .shelf.is-lit .slot__lip::after { opacity: 1; }
+.shelf.is-lit .item__front { filter: brightness(1.1) saturate(1.06); }
+.shelf.is-lit .slot.is-lifted::before { background: linear-gradient(180deg, var(--glass-face), var(--glass-face-2) 55%, var(--glass-top) 55%, transparent); box-shadow: 0 1px 0 rgb(255 255 255 / .12); }
+.shelf.is-lit .slot.is-lifted .slot__stage::after, .shelf.is-lit .slot.is-lifted .slot__lip::after { opacity: 0; }
+
+/* rəfin sağ yuxarı küncündəki işıq açarı */
+.shelf__switch { position: absolute; top: 10px; left: 12px; z-index: 30; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--c-text) 16%, transparent); background: color-mix(in srgb, var(--c-surface) 82%, transparent); color: var(--c-muted);
+  backdrop-filter: blur(6px); cursor: pointer; box-shadow: 0 6px 16px -8px rgb(0 0 0 / .5); transition: color .25s, background-color .25s, border-color .25s, box-shadow .35s, transform .2s var(--ease-out); }
+.shelf__switch svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.shelf__bulb { transition: fill .25s; }
+.shelf__switch:hover { transform: scale(1.06); color: var(--c-text); }
+.shelf__switch:focus-visible { outline: 2px solid var(--c-yellow); outline-offset: 3px; }
+.shelf__switch[aria-pressed="true"] { color: #8a5a00; background: #ffe9a8; border-color: #ffd36b; box-shadow: 0 0 0 4px rgb(255 214 135 / .25), 0 0 22px 4px rgb(255 214 135 / .55); }
+.shelf__switch[aria-pressed="true"] .shelf__bulb { fill: #fff4c8; }
+@media (max-width: 640px) { .shelf__switch { top: 8px; left: 8px; width: 36px; height: 36px; } .shelf__switch svg { width: 20px; height: 20px; } }
 .slot.is-lifted::before { background: linear-gradient(180deg, var(--glass-face), var(--glass-face-2) 55%, var(--glass-top) 55%, transparent); box-shadow: 0 1px 0 rgb(255 255 255 / .12); }
 .slot.is-lifted .slot__lip::after { opacity: 0; }
 .slot.is-lifted .slot__stage::after { opacity: 0; }

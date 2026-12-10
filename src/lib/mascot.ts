@@ -10,8 +10,9 @@ export const MASCOT_CHANGE = 'mascot:change';
  * beam – klikdə oynanan hərəkət (gözlər açıq olmalıdır) və həmin klipin hər 2-ci kadrında
  * göz bəbəklərinin yeri: [sol x, sol y, sağ x, sağ y], 320x360 kadr daxilində.
  */
-/** show – maskotun öz şousu (show.webp): kənarda durana toxunanda əvəzlənmək yerinə onu oynayır */
-interface Mascot { sheets: string; hello: string; show?: boolean; feet?: [number, number, number, number][]; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
+/** show – maskotun öz şousu (kadr dəsti, kadr sayı, sürət): kənarda durana toxunanda əvəzlənmək yerinə onu oynayır */
+export interface MascotShow { file: string; frames: number; fps: number }
+interface Mascot { sheets: string; hello: string; show?: MascotShow; feet?: [number, number, number, number][]; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
 
 export const MASCOTS: Record<MascotId, Mascot> = {
   oglan: {
@@ -22,12 +23,15 @@ export const MASCOTS: Record<MascotId, Mascot> = {
   qiz: {
     sheets: '/brand/marti-qiz',
     hello: 'Salam! Mən MegaFlasham – yeni təklifləri ilk mən xəbər verirəm.',
-    show: true,
+    /** ildırımla Megastore loqosunu çəkir */
+    show: { file: 'show-2', frames: 120, fps: 12 },
     beam: { clip: 'talk', eyes: [[134, 73, 155, 71.5], [134, 74.5, 155, 72.5], [134, 75, 155, 73], [134, 75, 155, 73], [134, 71.5, 155, 69.5], [134, 70, 155, 68], [133.5, 65.5, 155, 63.5], [133, 62.5, 155.5, 60.5]] }
   },
   robot: {
     sheets: '/brand/robot',
     hello: 'Salam! Mən MegaDostam – sizin alış-veriş köməkçinizəm.',
+    /** motosiklətə çevrilir, fara yanır, sonra yenə robot olur (92 kadr: 61 irəli + 31 geri) */
+    show: { file: 'show-1', frames: 92, fps: 12 },
     /** uçuş klipinin hər kadrında ayaqaltıların yeri: [arxa x, arxa y, ön x, ön y] – alov buradan çıxır */
     feet: [[110, 333, 163, 344], [108, 332, 158, 344], [108, 332, 158, 344], [108, 332, 158, 344], [108, 332, 154, 342], [108, 332, 154, 342],
       [108, 331, 151, 341], [108, 331, 151, 341], [108, 331, 151, 341], [107, 328, 152, 340], [107, 328, 152, 340], [104, 324, 151, 340],
