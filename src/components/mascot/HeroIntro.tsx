@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { getIntro, getIntroServer, subscribeIntro, type IntroVersion } from '@/lib/intro';
 
@@ -25,11 +25,19 @@ type Version = {
    * Yoxdursa, video sürüşdürməni addım-addım izləyir.
    */
   beats?: number[];
+  /** hərəkətin sonunda dayananda video donmuş görünməsin: son anın ətrafında bu qədər (s) yavaşca irəli-geri "nəfəs alır" */
+  idle?: number;
+  /** telefonun dik ekranı üçün ayrıca şaquli (9:16) video: ekran bu nisbətdən (en/hündürlük) dar olanda onu oynayır */
+  tall?: Omit<Version, 'tall' | 'wide' | 'talk'>;
 };
+/** bu nisbətdən (en/hündürlük) dar ekranda şaquli video göstərilir (intro.css ilə eyni) */
+const TALL_BELOW = 0.7;
 const VERSIONS: Record<IntroVersion, Version> = {
   son: { src: { hd: '/brand/intro3d-1080.mp4', sd: '/brand/intro3d-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940,
     // robot yaxınlaşır · digərləri onun yanına gəlir · danışırlar · robot dünyanı skan edir · Yerə, marketin qarşısına enirlər · içəri (sayt)
-    beats: [1.04, 2.04, 3.6, 6.28, 8.07] },
+    beats: [1.04, 2.04, 3.6, 6.28, 8.07],
+    // telefonda: robot yaxınlaşır, digərləri gəlir · robot skan edir · dünyaya dönürlər, marketin yeri işarələnir · Yerə enirlər · qapıya gedib içəri girirlər (sayt)
+    tall: { src: { hd: '/brand/intro4m-1080.mp4', sd: '/brand/intro4m-720.mp4' }, poster: '/brand/intro4m-poster.webp', end: 9, beats: [1.45, 2.25, 4.85, 6.05], idle: 0.32 } },
   yeni: { src: { hd: '/brand/intro2-1080.mp4', sd: '/brand/intro2-720.mp4' }, poster: '/brand/intro2-poster.webp', end: 10 },
   kohne: { src: { hd: '/brand/intro-1080.mp4', sd: '/brand/intro-720.mp4' }, poster: '/brand/intro-poster.webp', end: 10.4, talk: [2.55, 3.875] },
 };
@@ -70,7 +78,7 @@ export function HeroIntro() {
 }
 
 function Intro({ version, replay, run }: { version: IntroVersion; replay: boolean; run: number }) {
-  const { src: SRC, poster: POSTER, end: END, talk: TALK, wide: WIDE, beats: BEATS } = VERSIONS[version];
+  const { poster: POSTER, talk: TALK, wide: WIDE, tall: TALL } = VERSIONS[version];
   const [startOpen] = useState(() => !played || replay);
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -81,7 +89,11 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
   useEffect(() => {
     const root = rootRef.current, video = videoRef.current;
     if (!root || !video) return;
-    const ambient = ambientRef.current?.getContext('2d');
+    // dik telefon ekranında şaquli video (varsa) – ölçü, hərəkətlər və kadr fərqlidir
+    const tall = !!TALL && root.clientWidth / Math.max(1, root.clientHeight) < TALL_BELOW;
+    const { src: SRC, end: END, beats: BEATS, idle: IDLE } = tall ? TALL : VERSIONS[version];
+    const ar = tall ? 9 / 16 : WIDE ?? 16 / 9;
+    const ambient = tall ? null : ambientRef.current?.getContext('2d');
     let drawnAt = -1;
     // kadr hazır olandan sonra (axtarış bitəndə) bulanıq fon yenidən çəkilir
     const redraw = () => { drawnAt = -1; };
@@ -94,6 +106,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     let fromTop = false, wheelAt = 0, wheelAbs = 0, wheelDir = 0, stepAt = 0;
     let target = 0, shown = 0; // sürüşdürmənin istədiyi və ekrandakı nisbət (0–1)
     let vel = 0; // hərəkətlərə bölünmüş videoda oynatma sürəti (nisbət/s, işarəli)
+    let idlePhase = 0, wob = 0, wobDir = -1; // dayananda "nəfəs alma": faza (ms) və geri çəkilmə (s)
     let pending = 0; // video yüklənərkən istənən hərəkət (1/-1): hazır olan kimi oynayır, sürüşdürmə "itmir"
     const ctrl = new AbortController();
     shownRun = Math.max(shownRun, run);
@@ -173,7 +186,16 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         shown += (target - shown) * (1 - Math.exp(-dt / SMOOTH_MS));
         if (Math.abs(target - shown) < 0.0005) shown = target;
       }
-      const t = shown * END;
+      let t = shown * END;
+      // dayanıb: son an ətrafında yavaşca irəli-geri (donmuş kadr görünməsin); hərəkət başlayanda yumşaq sönür
+      if (IDLE && stops && mode === 'open') {
+        const resting = shown === target && target < 1;
+        idlePhase = resting ? idlePhase + dt : 0;
+        const want = resting ? IDLE * (1 - Math.cos((idlePhase / 2800) * 2 * Math.PI)) / 2 : 0;
+        if (resting) wobDir = target === 0 ? 1 : -1; // başlanğıcda geriyə yer yoxdur – irəli
+        wob = resting ? want : wob * Math.exp(-dt / 140);
+        t = Math.min(END, Math.max(0, t + wobDir * wob));
+      }
       // açar kadrlar sıxdır (hər 6 kadrda bir) – axtarış sürətlidir; əvvəlki bitməyibsə növbəti gözləyir
       if (!video.seeking && Math.abs(video.currentTime - t) > 1 / 48) video.currentTime = t;
       const out = Math.min(1, Math.max(0, (shown - BLUR_FROM) / (1 - BLUR_FROM)));
@@ -194,8 +216,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       if (cached[version]) return cached[version];
       // ekranda videonun eni (cihaz pikseli; intro.css-dəki .intro__frame kimi): telefonda 720p bəs edir
       const w = root.clientWidth, h = root.clientHeight;
-      const ar = WIDE ?? 16 / 9;
-      const frameW = w / h > (WIDE ? 1.587 : ar) ? Math.min(w, h * ar) : Math.min(Math.max(w, h * ar), Math.min(w, h * ar) * 1.12); // intro.css ilə eyni ölçü
+      const frameW = tall ? Math.max(w, h * ar) // ekranı tam örtür
+        : w / h > (WIDE ? 1.587 : ar) ? Math.min(w, h * ar) : Math.min(Math.max(w, h * ar), Math.min(w, h * ar) * 1.12); // intro.css ilə eyni ölçü
       // yavaş bağlantıda (≤ 5 Mbit/s) böyük ekranda da yüngül versiya: giriş tez başlasın
       const downlink = (navigator as { connection?: { downlink?: number } }).connection?.downlink;
       const big = frameW * Math.min(window.devicePixelRatio, 2) > 1500 && !(downlink && downlink < 5);
@@ -341,14 +363,15 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       video.removeAttribute('src');
       video.load();
     };
-  }, [startOpen, version, run, replay, SRC, END, TALK, WIDE, BEATS]);
+  }, [startOpen, version, run, replay, TALK, WIDE, TALL]);
 
   return (
-    <div ref={rootRef} className={(WIDE ? 'intro intro--wide' : 'intro') + (startOpen ? '' : ' is-hidden')}>
+    <div ref={rootRef} className={'intro' + (WIDE ? ' intro--wide' : '') + (TALL ? ' intro--tall' : '') + (startOpen ? '' : ' is-hidden')}
+      style={{ '--poster': `url(${POSTER})`, '--poster-tall': `url(${(TALL ?? VERSIONS[version]).poster})` } as CSSProperties}>
       {/* çərçivə videonun "cover" ölçüsündədir: köpük videodakı yerində qalır */}
       <canvas ref={ambientRef} className="intro__ambient" width={48} height={27} aria-hidden="true" />
       <div className="intro__frame">
-        <video ref={videoRef} className="intro__video" muted playsInline preload="none" poster={POSTER} aria-hidden="true" />
+        <video ref={videoRef} className="intro__video" muted playsInline preload="none"  aria-hidden="true" />
         {TALK && <svg className="intro__bubble" viewBox="0 0 1920 1080" aria-hidden="true"><path d={BUBBLE} /></svg>}
       </div>
       <span className="intro__veil" aria-hidden="true" />
