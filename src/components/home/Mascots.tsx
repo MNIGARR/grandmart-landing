@@ -5,7 +5,10 @@ import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'r
 import { Section } from '@/components/ui/Section';
 import { MASCOT_PROFILES, MASCOT_TEXT } from '@/data/mascots';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getMascot, MASCOT_CHANGE, MASCOT_PICK, ORDER, type MascotId } from '@/lib/mascot';
+import { getMascot, MASCOT_CHANGE, MASCOT_PICK, type MascotId } from '@/lib/mascot';
+
+/** kartların sırası: oğlan – solda, robot – ortada, qız – sağda */
+const CARDS: MascotId[] = ['oglan', 'robot', 'qiz'];
 
 /** Kart şəkilləri (qara fon təmizlənib); fayl adı dəyişəndə nömrəni artır – keş */
 const PHOTOS: Record<MascotId, { src: string; w: number; h: number }> = {
@@ -127,7 +130,7 @@ export function Mascots() {
   return (
     <Section id="maskotlar" titleId="crewTitle" eyebrow={MASCOT_TEXT.eyebrow} title={MASCOT_TEXT.title} lead={MASCOT_TEXT.lead}>
       <ul className="crew">
-        {ORDER.map((id, i) => <Card key={id} id={id} index={i} current={current === id} />)}
+        {CARDS.map((id, i) => <Card key={id} id={id} index={i} current={current === id} />)}
       </ul>
     </Section>
   );

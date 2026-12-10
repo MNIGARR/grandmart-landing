@@ -57,11 +57,10 @@
 .intro.is-pulling { animation: intro-pull .8s cubic-bezier(.2, .8, .25, 1) both; }
 @keyframes intro-pull { from { translate: 0 100%; } }
 @keyframes intro-in { from { opacity: 0; } }
-/* örtük çəkilir: sayt bulanıqdan aydınlaşır (aşağıda .is-arriving) */
+/* örtük çəkilir: arxadakı aydın sayt görünür */
 .intro.is-leaving { animation: intro-out .9s .35s ease forwards; pointer-events: none; }
 @keyframes intro-out { to { opacity: 0; } }
-body.is-arriving #main { animation: intro-arrive 1.1s .25s var(--ease-out) both; }
-@keyframes intro-arrive { from { filter: blur(18px); opacity: .4; } to { filter: none; opacity: 1; } }
+/* sayt açılanda səhifə bulanıq-aydın olmur: örtük əriyib aydın səhifəni açır (əvvəl #main-ə blur animasiyası vardı – ikinci bulanıqlıq və ağır idi) */
 
 /* giriş bitənədək küncdəki maskot gizlidir */
 body:has(.intro:not(.is-hidden)) .marti { visibility: hidden; }
@@ -79,18 +78,84 @@ html:not(.js) .intro { display: none; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } body.is-arriving #main { animation: none; } }
 
 /* video yüklənir: ilk kadr (poster) görünür, altda yüklənmə zolağı */
-.intro__bar { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--loaded) * 100%); background: var(--c-primary); opacity: 0; transition: width .2s linear, opacity .4s; }
+.intro__bar { z-index: 3; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--loaded) * 100%); background: var(--c-primary); opacity: 0; transition: width .2s linear, opacity .4s; }
 .intro.is-loading .intro__bar { opacity: 1; }
 
-/* "Aşağı sürüşdürün" və "Keç" */
-.intro__hint { position: absolute; z-index: 2; left: 50%; bottom: 26px; translate: -50% 0; display: grid; justify-items: center; gap: 2px; padding: 10px 20px; border: 0; border-radius: 999px;
-  background: rgb(0 0 0 / .35); backdrop-filter: blur(8px); color: #fff; font: inherit; font-size: 15px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; cursor: pointer;
-  opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-.intro__hint svg { width: 24px; height: 24px; stroke-width: 2; color: var(--c-yellow); animation: intro-nudge 1.2s ease-in-out infinite; }
-.intro.is-waiting:not(.is-loading) .intro__hint { opacity: 1; visibility: visible; transition-delay: .35s; }
-@keyframes intro-nudge { 50% { translate: 0 6px; } }
+/* qarşılama ekranı: video yüklənənədək (is-loading) – loqo, hərf-hərf açılan ad, nöqtələr */
+.intro__loader { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: #fff;
+  background: radial-gradient(60% 55% at 50% 42%, rgb(226 28 36 / .32), transparent 70%), radial-gradient(40% 30% at 50% 100%, rgb(255 214 0 / .12), transparent), #05060d;
+  opacity: 0; visibility: hidden; pointer-events: none; }
+.intro.is-loading .intro__loader, .intro.is-opening .intro__loader { opacity: 1; visibility: visible; }
+/* video başlayanda: kameranın obyektiv diafraqması. Ekranın ortasından 8 xətt kənarlara çıxır, aralarındakı "pərlər" növbə ilə qırmızı və sarıdır;
+   sonra mərkəzdəki səkkizbucaq deşik böyüyüb dönərək videonu açır. --cover: pərlərin örtdüyü radius, --hole: açılmış mərkəz. */
+@property --cover { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --hole { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.intro__aperture { position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax; translate: -50% -50%; z-index: 2; display: none; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgb(255 246 220 / .7) var(--hole), transparent calc(var(--hole) + 5vmax)), radial-gradient(circle at 50% 50%, transparent 8vmax, rgb(0 0 0 / .22) 60vmax),
+    repeating-conic-gradient(from 22.5deg, rgb(20 0 0 / .75) 0 .9deg, transparent .9deg 45deg), conic-gradient(from 22.5deg, #e21c24 0 45deg, #ffd400 45deg 90deg, #e21c24 90deg 135deg, #ffd400 135deg 180deg, #e21c24 180deg 225deg, #ffd400 225deg 270deg, #e21c24 270deg 315deg, #ffd400 315deg 360deg);
+  clip-path: polygon(evenodd, calc(50% + var(--cover) * 0.3827) calc(50% - var(--cover) * 0.9239), calc(50% + var(--cover) * 0.9239) calc(50% - var(--cover) * 0.3827), calc(50% + var(--cover) * 0.9239) calc(50% - var(--cover) * -0.3827), calc(50% + var(--cover) * 0.3827) calc(50% - var(--cover) * -0.9239), calc(50% + var(--cover) * -0.3827) calc(50% - var(--cover) * -0.9239), calc(50% + var(--cover) * -0.9239) calc(50% - var(--cover) * -0.3827), calc(50% + var(--cover) * -0.9239) calc(50% - var(--cover) * 0.3827), calc(50% + var(--cover) * -0.3827) calc(50% - var(--cover) * 0.9239), calc(50% + var(--cover) * 0.3827) calc(50% - var(--cover) * 0.9239), calc(50% + var(--hole) * 0.3827) calc(50% - var(--hole) * 0.9239), calc(50% + var(--hole) * 0.9239) calc(50% - var(--hole) * 0.3827), calc(50% + var(--hole) * 0.9239) calc(50% - var(--hole) * -0.3827), calc(50% + var(--hole) * 0.3827) calc(50% - var(--hole) * -0.9239), calc(50% + var(--hole) * -0.3827) calc(50% - var(--hole) * -0.9239), calc(50% + var(--hole) * -0.9239) calc(50% - var(--hole) * -0.3827), calc(50% + var(--hole) * -0.9239) calc(50% - var(--hole) * 0.3827), calc(50% + var(--hole) * -0.3827) calc(50% - var(--hole) * 0.9239), calc(50% + var(--hole) * 0.3827) calc(50% - var(--hole) * 0.9239), calc(50% + var(--cover) * 0.3827) calc(50% - var(--cover) * 0.9239)); }
+.intro.is-opening .intro__aperture { display: block; animation: intro-aperture 1.9s both; }
+.intro.is-opening .intro__loader { animation: intro-loader-off .01s .43s forwards; }
+/* işıq obyektivdən içəri dolur: video əvvəl tünd və azca yaxın, deşik açıldıqca parlayır və yerinə oturur */
+.intro.is-opening .intro__video { animation: intro-expose 1.45s .55s cubic-bezier(.3, .1, .2, 1) both; }
+@keyframes intro-expose { from { filter: brightness(.35) saturate(.7); scale: 1.12; } to { filter: none; scale: 1; } }
+@keyframes intro-aperture {
+  0% { --cover: 0px; --hole: 0px; rotate: 0deg; animation-timing-function: cubic-bezier(.2, .7, .25, 1); }
+  22%, 30% { --cover: 85vmax; --hole: 0px; rotate: 0deg; animation-timing-function: cubic-bezier(.5, .02, .2, 1); }
+  100% { --cover: 85vmax; --hole: 85vmax; rotate: -32deg; }
+}
+@keyframes intro-loader-off { to { visibility: hidden; } }
+/* loqo footer-dakı kimi canlıdır (şəkil yox, vektor): çərçivə çəkilir, ayaqlar yanır, "əla" işarəsi sol, sonra sağ qol uzanaraq çəkilir; yüngül yellənir */
+.intro__logo { display: block; width: clamp(110px, 21vmin, 170px); aspect-ratio: 308 / 330; overflow: visible; fill: none; animation: intro-float 6s ease-in-out infinite; }
+.intro__ghost { stroke: #fff; stroke-width: 14; stroke-opacity: .16; }
+.intro__ghost-tick { fill: #fff; fill-opacity: .16; }
+.intro__legs { fill: #ed1c24; animation: intro-legs 3.8s ease-in-out infinite; }
+.intro__frame2 { stroke: var(--c-yellow); stroke-width: 14; stroke-dasharray: 1; animation: intro-frame 3.8s ease-in-out infinite; }
+.intro__tick { fill: #ed1c24; animation: intro-tick 3.8s linear infinite; filter: drop-shadow(0 0 10px rgb(237 28 36 / .55)); }
+@keyframes intro-float { 50% { translate: 0 -10px; rotate: -3deg; } }
+@keyframes intro-frame { 0% { stroke-dashoffset: 1; opacity: 1; } 35%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes intro-tick {
+  0%, 27% { opacity: 0; d: path("M20 65.5Q24 65 27 67.5L27 67.5 15 80 3 93 3 93Q0 90 1 83C2 74 11 66 20 65.5Z"); }
+  28% { opacity: 1; d: path("M20 65.5Q24 65 27 67.5L27 67.5 15 80 3 93 3 93Q0 90 1 83C2 74 11 66 20 65.5Z"); }
+  38% { d: path("M20 65.5Q24 65 27 67.5L117 136.5 117 165 117 194 3 93Q0 90 1 83C2 74 11 66 20 65.5Z"); }
+  54%, 88% { opacity: 1; d: path("M20 65.5Q24 65 27 67.5L117 136.5 269 0 117 194 3 93Q0 90 1 83C2 74 11 66 20 65.5Z"); }
+  100% { opacity: 0; d: path("M20 65.5Q24 65 27 67.5L117 136.5 269 0 117 194 3 93Q0 90 1 83C2 74 11 66 20 65.5Z"); }
+}
+@keyframes intro-legs { 0%, 30% { opacity: .2; } 55%, 88% { opacity: 1; } 100% { opacity: .2; } }
+.intro__welcome { margin: 4px 0 0; display: flex; font-size: clamp(30px, 6.5vmin, 52px); font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.intro__welcome span { display: inline-block; opacity: 0; translate: 0 .5em; filter: blur(6px); animation: intro-letter .6s calc(.45s + var(--k) * .07s) var(--ease-out) forwards; }
+.intro__sub { margin: 0; color: rgb(255 255 255 / .7); font-size: clamp(14px, 2.4vmin, 17px); font-weight: 600; opacity: 0; animation: intro-fade .6s 1.2s ease forwards; }
+.intro__sub i { font-style: normal; animation: intro-dot 1.2s infinite; }
+.intro__sub i:nth-child(2) { animation-delay: .2s; } .intro__sub i:nth-child(3) { animation-delay: .4s; }
+@keyframes intro-letter { to { opacity: 1; translate: 0 0; filter: none; } }
+@keyframes intro-fade { to { opacity: 1; } }
+@keyframes intro-dot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+
+/* sürüşdürmə jesti və "Keç" */
+.intro__cue { position: absolute; z-index: 2; left: 50%; bottom: 24px; translate: -50% 0; display: grid; justify-items: center; gap: 8px; pointer-events: none; color: #fff;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / .6)); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.intro.is-waiting:not(.is-loading, .is-opening) .intro__cue { opacity: 1; visibility: visible; transition-delay: .35s; }
+/* kompüter: siçan çarxı aşağı diyirlənir; telefon: barmaq aşağıdan yuxarı sürüşür */
+.intro__cue-mouse { width: 32px; height: 50px; fill: none; }
+.intro__cue-body { stroke: currentColor; stroke-width: 2.2; }
+.intro__cue-wheel { fill: var(--c-yellow); animation: intro-wheel 1.7s ease-in-out infinite; }
+.intro__cue-touch { display: none; position: relative; width: 26px; height: 52px; }
+.intro__cue-touch::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; translate: -50% 0; border-radius: 2px; background: linear-gradient(transparent, rgb(255 255 255 / .55), transparent); }
+.intro__cue-touch i { position: absolute; left: 50%; bottom: 0; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 2px solid var(--c-yellow); background: rgb(255 255 255 / .35); animation: intro-swipe 1.7s ease-in-out infinite; }
+.intro__cue-arrows { width: 24px; height: 26px; fill: none; stroke: var(--c-yellow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.intro__cue-arrows path { animation: intro-arrow 1.7s ease-in-out infinite; }
+.intro__cue-arrows path:nth-child(2) { animation-delay: .22s; }
+@media (pointer: coarse) {
+  .intro__cue-mouse { display: none; }
+  .intro__cue-touch { display: block; }
+  .intro__cue { flex-direction: column-reverse; }
+  .intro__cue-arrows { rotate: 180deg; }
+}
+@keyframes intro-wheel { 0% { translate: 0 0; opacity: 0; } 25% { opacity: 1; } 75% { translate: 0 11px; opacity: 1; } 100% { translate: 0 14px; opacity: 0; } }
+@keyframes intro-swipe { 0% { translate: 0 0; opacity: 0; scale: 1; } 20% { opacity: 1; } 70% { translate: 0 -30px; opacity: 1; scale: .9; } 100% { translate: 0 -34px; opacity: 0; } }
+@keyframes intro-arrow { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
 .intro__skip { position: absolute; z-index: 2; right: 18px; bottom: 22px; min-height: 36px; padding: 0 16px; border: 1px solid rgb(255 255 255 / .35); border-radius: 999px;
   background: rgb(0 0 0 / .3); backdrop-filter: blur(8px); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color .2s; }
 .intro__skip:hover { background: rgb(0 0 0 / .5); }
-.intro.is-leaving .intro__hint, .intro.is-leaving .intro__skip { opacity: 0; visibility: hidden; }
-@media (max-width: 640px) { .intro__hint { bottom: 22px; font-size: 14.5px; } .intro__skip { right: 12px; bottom: 74px; } }
+.intro.is-leaving .intro__cue, .intro.is-leaving .intro__skip { opacity: 0; visibility: hidden; }
+@media (max-width: 640px) { .intro__cue { bottom: 20px; } .intro__skip { right: 12px; bottom: 74px; } }

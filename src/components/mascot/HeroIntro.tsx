@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { MARK_FRAME, MARK_LEGS, MARK_TICK, MARK_VIEWBOX } from '@/data/logo-mark';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { getIntro, getIntroServer, INTRO_CANCEL, INTRO_READY, INTRO_WAIT, PULL_DELAY, subscribeIntro, type IntroVersion } from '@/lib/intro';
 
@@ -59,6 +60,8 @@ const OUT_MS = 900;
 const RETURN_PX = 80;
 /** yükləmə bu müddətdə (ms) bitməsə giriş göstərilmir – səhifə örtülü qalmasın */
 const LOAD_MS = 15000;
+/** video tez yüklənsə də qarşılama ekranı bu qədər (ms) qalır – bir anlıq yanıb-sönməsin */
+const SPLASH_MS = 2200;
 
 let played = false; // sayt daxilində ana səhifəyə qayıdanda özü açılmır (yuxarı sürüşdürəndə açılır)
 /** yüklənmiş videolar (blob) – ana səhifəyə qayıdanda və video geri açılanda yenidən yüklənmir */
@@ -83,7 +86,6 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const ambientRef = useRef<HTMLCanvasElement>(null);
-  const advanceRef = useRef<() => void>(() => {});
   const skipRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -101,6 +103,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     video.addEventListener('loadeddata', redraw);
     /** open – video ekrandadır; leaving – sayta keçid gedir; closed – sayt görünür */
     let mode: 'open' | 'leaving' | 'closed' = startOpen ? 'open' : 'closed';
+    const bornAt = performance.now();
     let raf = 0, timeout = 0, last = 0, ready = false, loading = false, finish = false, upPx = 0, wantedAt = 0;
     /** yuxarı jest səhifə artıq başda dayananda başlayıb (aşağıdan sürətlə qalxanda ətalət videonu açmasın) */
     let fromTop = false, wheelAt = 0, wheelAbs = 0, wheelDir = 0, stepAt = 0;
@@ -196,7 +199,6 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       if (Math.sign(target - shown) !== Math.sign(vel)) vel = 0;
       finish = target === 1;
     };
-    advanceRef.current = () => (stops ? step(1) : push(0.3));
     skipRef.current = () => { target = 1; leave(); };
 
     const frame = (now: number) => {
@@ -276,10 +278,19 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         video.addEventListener('loadeddata', () => ok(), { once: true });
         video.addEventListener('error', () => fail(new Error('video')), { once: true });
       });
+      // ilk açılışda qarşılama ekranı (loqo + mətn) tam oynasın, sonra video görünsün
+      const hold = SPLASH_MS - (performance.now() - bornAt);
+      if (mode === 'open' && !parked && hold > 0) await new Promise<void>((ok) => window.setTimeout(ok, hold));
+      if (ctrl.signal.aborted) return;
       video.currentTime = mode === 'open' || parked ? 0 : END;
       ready = true;
       if (pending && mode === 'open') step(pending);
       pending = 0;
+      // qarşılama ekranı kamera diafraqması kimi ortadan açılır, sonra video görünür
+      if (root.classList.contains('is-loading') && mode === 'open' && !parked) {
+        root.classList.add('is-opening');
+        window.setTimeout(() => root.classList.remove('is-opening'), 2100);
+      }
       root.classList.remove('is-loading');
       if (mode === 'open') window.clearTimeout(timeout);
       else if (parked) pullUp();
@@ -406,7 +417,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
   }, [startOpen, version, run, replay, TALK, WIDE, TALL]);
 
   return (
-    <div ref={rootRef} className={'intro' + (WIDE ? ' intro--wide' : '') + (TALL ? ' intro--tall' : '') + (startOpen ? '' : ' is-hidden')}
+    <div ref={rootRef} className={'intro' + (WIDE ? ' intro--wide' : '') + (TALL ? ' intro--tall' : '') + (startOpen ? ' is-loading' : ' is-hidden')}
       style={{ '--poster': `url(${POSTER})`, '--poster-tall': `url(${(TALL ?? VERSIONS[version]).poster})` } as CSSProperties}>
       {/* çərçivə videonun "cover" ölçüsündədir: köpük videodakı yerində qalır */}
       <canvas ref={ambientRef} className="intro__ambient" width={48} height={27} aria-hidden="true" />
@@ -415,11 +426,29 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         {TALK && <svg className="intro__bubble" viewBox="0 0 1920 1080" aria-hidden="true"><path d={BUBBLE} /></svg>}
       </div>
       <span className="intro__veil" aria-hidden="true" />
+      {/* video yüklənənədək qarşılama: loqo, hərf-hərf açılan ad və yüklənmə nöqtələri (ilk kadr – qalaktika və robot – yalnız video hazır olanda görünür) */}
+      <div className="intro__loader" aria-hidden="true">
+        <svg className="intro__logo" viewBox={MARK_VIEWBOX} preserveAspectRatio="xMidYMid meet">
+          {/* footer-dakı loqo kimi: çərçivə çəkilir, ayaqlar yanır, "əla" işarəsi sol, sonra sağ qol uzanaraq çəkilir */}
+          <rect className="intro__ghost" {...MARK_FRAME} />
+          <path className="intro__ghost-tick" d={MARK_TICK} />
+          <rect className="intro__frame2" pathLength={1} {...MARK_FRAME} />
+          <path className="intro__legs" d={MARK_LEGS} />
+          <path className="intro__tick" d={MARK_TICK} />
+        </svg>
+        <p className="intro__welcome">{[...'Megastore'].map((c, i) => <span key={i} style={{ '--k': i } as CSSProperties}>{c}</span>)}</p>
+        <p className="intro__sub">Qəhrəmanlar hazırlanır<i>.</i><i>.</i><i>.</i></p>
+      </div>
+      {/* video başlayanda: kamera diafraqması – ortadan kənarlara 8 xətt, aralarında növbə ilə qırmızı və sarı pərlər, sonra mərkəzdən açılır */}
+      <span className="intro__aperture" aria-hidden="true" />
       <span className="intro__bar" aria-hidden="true" />
-      <button type="button" className="intro__hint" onClick={() => advanceRef.current()}>
-        Aşağı sürüşdürün
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-      </button>
+      {/* düymə yox: sürüşdürməyi göstərən animasiyalı jest – kompüterdə siçan çarxı, telefonda barmaq sürüşməsi (klaviatura: ox / boşluq düymələri) */}
+      <div className="intro__cue">
+        <span className="sr-only">Davam etmək üçün sürüşdürün</span>
+        <svg className="intro__cue-mouse" viewBox="0 0 28 44" aria-hidden="true"><rect className="intro__cue-body" x="2" y="2" width="24" height="40" rx="12" /><rect className="intro__cue-wheel" x="12.5" y="9" width="3" height="8" rx="1.5" /></svg>
+        <span className="intro__cue-touch" aria-hidden="true"><i /></span>
+        <svg className="intro__cue-arrows" viewBox="0 0 20 22" aria-hidden="true"><path d="m3 2 7 7 7-7" /><path d="m3 11 7 7 7-7" /></svg>
+      </div>
       <button type="button" className="intro__skip" onClick={() => skipRef.current()}>Keç</button>
     </div>
   );
