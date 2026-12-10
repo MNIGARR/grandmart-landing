@@ -52,6 +52,8 @@ body.is-arriving #main { animation: intro-arrive 1.1s .25s var(--ease-out) both;
 
 /* giriş bitənədək küncdəki maskot gizlidir */
 body:has(.intro:not(.is-hidden)) .marti { visibility: hidden; }
+/* səbət zolağı da: ekran kiçildiləndə (zoom) rəf girişin arxasında "görünür" sayılır, zolaq isə girişin üstünə çıxırdı */
+body:has(.intro:not(.is-hidden)) .cartbar { transform: translateY(calc(100% + 60px)); visibility: hidden; }
 /* JS olmadan və ya hərəkət azaldılanda giriş göstərilmir */
 html:not(.js) .intro { display: none; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } body.is-arriving #main { animation: none; } }

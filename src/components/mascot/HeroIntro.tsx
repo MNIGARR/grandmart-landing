@@ -91,9 +91,10 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     let mode: 'open' | 'leaving' | 'closed' = startOpen ? 'open' : 'closed';
     let raf = 0, timeout = 0, last = 0, ready = false, loading = false, finish = false, upPx = 0, wantedAt = 0;
     /** yuxarı jest səhifə artıq başda dayananda başlayıb (aşağıdan sürətlə qalxanda ətalət videonu açmasın) */
-    let fromTop = false, wheelAt = 0;
+    let fromTop = false, wheelAt = 0, wheelAbs = 0, wheelDir = 0, stepAt = 0;
     let target = 0, shown = 0; // sürüşdürmənin istədiyi və ekrandakı nisbət (0–1)
     let vel = 0; // hərəkətlərə bölünmüş videoda oynatma sürəti (nisbət/s, işarəli)
+    let pending = 0; // video yüklənərkən istənən hərəkət (1/-1): hazır olan kimi oynayır, sürüşdürmə "itmir"
     const ctrl = new AbortController();
     shownRun = Math.max(shownRun, run);
     /** hərəkətlərin sonları (nisbət, 0–1): video yalnız bunlarda dayanır */
@@ -142,7 +143,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     };
     /** növbəti (1) və ya əvvəlki (-1) hərəkətin sonuna qədər oynadır; oynayarkən təkrar sürüşdürmə bir hərəkət də əlavə edir */
     const step = (dir: number) => {
-      if (!stops || !ready || mode !== 'open') return;
+      if (!stops || mode !== 'open') return;
+      if (!ready) { pending = dir; return; }
       const i = stops.findIndex((p) => p >= target - 1e-4);
       target = stops[Math.min(stops.length - 1, Math.max(0, i + dir))];
       // tərsinə dönəndə əvvəlki istiqamətdəki sürət dərhal sıfırlanır
@@ -194,7 +196,9 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       const w = root.clientWidth, h = root.clientHeight;
       const ar = WIDE ?? 16 / 9;
       const frameW = w / h > (WIDE ? 1.587 : ar) ? Math.min(w, h * ar) : Math.min(Math.max(w, h * ar), Math.min(w, h * ar) * 1.12); // intro.css ilə eyni ölçü
-      const big = frameW * Math.min(window.devicePixelRatio, 2) > 1500;
+      // yavaş bağlantıda (≤ 5 Mbit/s) böyük ekranda da yüngül versiya: giriş tez başlasın
+      const downlink = (navigator as { connection?: { downlink?: number } }).connection?.downlink;
+      const big = frameW * Math.min(window.devicePixelRatio, 2) > 1500 && !(downlink && downlink < 5);
       const res = await fetch(big ? SRC.hd : SRC.sd, { signal: ctrl.signal });
       if (!res.ok || !res.body) throw new Error('video');
       const total = Number(res.headers.get('content-length')) || 0;
@@ -219,6 +223,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       });
       video.currentTime = mode === 'open' ? 0 : END;
       ready = true;
+      if (pending && mode === 'open') step(pending);
+      pending = 0;
       root.classList.remove('is-loading');
       if (mode === 'open') window.clearTimeout(timeout);
       // sayt açıq ikən yuxarı sürüşdürülüb, video indi hazırdır
@@ -276,8 +282,16 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       if (mode === 'closed') { if (dy < 0 && pull(-dy)) e.preventDefault(); else if (dy > 0) upPx = 0; return; }
       e.preventDefault();
       // hərəkətlərə bölünmüş videoda bir jest (ətalət də daxil) – bir hərəkət
-      if (stops) { if (fresh && dy) step(Math.sign(dy)); }
-      else push(dy / WHEEL_FULL);
+      if (stops) {
+        // yeni jest: fasilədən sonra, istiqamət dəyişəndə, ətalət sönərkən qəfil güclənəndə (barmaq yenidən sürüşdürdü)
+        // və ya hərəkət bitib dayanıbsa və təkər hələ də fırlanır (fasiləsiz fırlatmada video ilişib qalmasın)
+        const abs = Math.abs(dy), dir = Math.sign(dy);
+        const idle = shown === target && now - stepAt > 300;
+        const again = fresh || dir !== wheelDir || (abs >= 8 && abs > wheelAbs * 1.6 && now - stepAt > 150) || (idle && abs >= 30);
+        wheelAbs = abs;
+        if (dir) wheelDir = dir;
+        if (dir && again) { stepAt = now; step(dir); }
+      } else push(dy / WHEEL_FULL);
     };
     const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0].clientY; upPx = 0; swipe = 0; fromTop = window.scrollY <= 0; };
     const onTouchMove = (e: TouchEvent) => {

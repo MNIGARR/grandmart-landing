@@ -10,7 +10,8 @@ export const MASCOT_CHANGE = 'mascot:change';
  * beam – klikdə oynanan hərəkət (gözlər açıq olmalıdır) və həmin klipin hər 2-ci kadrında
  * göz bəbəklərinin yeri: [sol x, sol y, sağ x, sağ y], 320x360 kadr daxilində.
  */
-interface Mascot { sheets: string; hello: string; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
+/** show – maskotun öz şousu (show.webp): kənarda durana toxunanda əvəzlənmək yerinə onu oynayır */
+interface Mascot { sheets: string; hello: string; show?: boolean; feet?: [number, number, number, number][]; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
 
 export const MASCOTS: Record<MascotId, Mascot> = {
   oglan: {
@@ -20,12 +21,18 @@ export const MASCOTS: Record<MascotId, Mascot> = {
   },
   qiz: {
     sheets: '/brand/marti-qiz',
-    hello: 'Salam! Mən MegaNovayam – yeni təklifləri ilk mən xəbər verirəm.',
+    hello: 'Salam! Mən MegaFlasham – yeni təklifləri ilk mən xəbər verirəm.',
+    show: true,
     beam: { clip: 'talk', eyes: [[134, 73, 155, 71.5], [134, 74.5, 155, 72.5], [134, 75, 155, 73], [134, 75, 155, 73], [134, 71.5, 155, 69.5], [134, 70, 155, 68], [133.5, 65.5, 155, 63.5], [133, 62.5, 155.5, 60.5]] }
   },
   robot: {
     sheets: '/brand/robot',
-    hello: 'Salam! Mən Megadostam – sizin alış-veriş köməkçinizəm.',
+    hello: 'Salam! Mən MegaDostam – sizin alış-veriş köməkçinizəm.',
+    /** uçuş klipinin hər kadrında ayaqaltıların yeri: [arxa x, arxa y, ön x, ön y] – alov buradan çıxır */
+    feet: [[110, 333, 163, 344], [108, 332, 158, 344], [108, 332, 158, 344], [108, 332, 158, 344], [108, 332, 154, 342], [108, 332, 154, 342],
+      [108, 331, 151, 341], [108, 331, 151, 341], [108, 331, 151, 341], [107, 328, 152, 340], [107, 328, 152, 340], [104, 324, 151, 340],
+      [104, 324, 151, 340], [104, 324, 151, 340], [98, 321, 147, 339], [98, 321, 147, 339], [98, 321, 147, 339], [89, 319, 142, 340],
+      [89, 319, 142, 340], [83, 317, 137, 341], [83, 317, 137, 341], [83, 317, 137, 341], [78, 316, 136, 341]],
     beam: { clip: 'talk', eyes: [[128.4, 69, 173.2, 68.6], [128.4, 69, 173.2, 68.6], [128.7, 70.1, 172.8, 69.9], [128, 71.3, 172.4, 71.9], [127.8, 72.5, 172.2, 73.8], [128, 74.4, 172.2, 75.4], [128.4, 76.1, 172.5, 77.3], [128.3, 77.3, 173, 78.5]] }
   }
 };

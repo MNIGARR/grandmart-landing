@@ -19,14 +19,14 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
     wave: 'talk'
   },
   qiz: {
-    name: 'MegaNova',
+    name: 'MegaFlash',
     role: 'Kampaniya bələdçisi',
     about: 'Şimşək sürətli qəhrəman. Yeni kampaniyaları, mövsümi təklifləri və Ozio bonuslarını ilk o xəbər verir – heç bir fürsət gözdən qaçmır.',
     traits: ['Şimşək sürəti', 'Yeni təkliflər', 'Ozio bonusları'],
     wave: 'talk'
   },
   robot: {
-    name: 'Megadost',
+    name: 'MegaDost',
     role: 'Ağıllı köməkçi',
     about: 'Megastore-un ağıllı köməkçisi. Siyahınızı yadda saxlayır, qiymətləri müqayisə edir və virtual mağaza oyununda yol yoldaşınız olur.',
     traits: ['Siyahı yaddaşı', 'Qiymət hesablayıcı', 'Həmişə "əla!"'],

@@ -8,16 +8,25 @@
 .marti__btn:focus-visible { outline-offset: 6px; border-radius: 16px; }
 .marti__body { transform-origin: 50% 20%; transition: transform .1s linear; }
 /* havada yüngül üzmə; pozalar canvas kadrlarındadır */
-.marti__bob { animation: marti-hover 3.2s ease-in-out infinite; filter: drop-shadow(0 18px 14px rgb(0 0 0 / .28)); }
+.marti__bob { position: relative; animation: marti-hover 3.2s ease-in-out infinite; filter: drop-shadow(0 18px 14px rgb(0 0 0 / .28)); }
 @keyframes marti-hover { 50% { transform: translateY(-10px); } }
 .marti__canvas { display: block; width: 100%; height: auto; }
 
-/* uçarkən ayaqları altında alov */
-.marti__trail { position: absolute; left: 36%; right: 36%; top: 78%; height: 46%; z-index: -1; border-radius: 50%; opacity: 0; transition: opacity .25s;
-  background: linear-gradient(#fff, rgb(127 231 255 / .7) 30%, transparent); filter: blur(6px); }
-.marti.is-flying .marti__trail { opacity: 1; animation: marti-flame .14s ease-in-out infinite alternate; }
-/* oğlan və qız əyilib uçur (alov geriyə), robot isə dik – onda alov ayaqlarının altında qalır */
-.marti__btn:has(canvas[data-clip="fly"]:not([data-who="robot"])) .marti__trail { left: 8%; right: 64%; top: 70%; rotate: 52deg; transform-origin: 50% 0; }
+/* uçarkən hər ayağın altından bir alov; yeri kadra görə JS-dən gəlir (--f1x/--f1y arxa, --f2x/--f2y ön ayaq).
+   gövdənin içindədir: robot yırğalananda və əyiləndə alov da onunla gedir */
+.marti__trail { --f1x: 34%; --f1y: 92%; --f2x: 49%; --f2y: 95%; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.marti__trail::before, .marti__trail::after { content: ""; position: absolute; width: 9%; height: 15%; translate: -50% -12%; transform-origin: 50% 0;
+  clip-path: polygon(0 0, 100% 0, 64% 100%, 36% 100%); filter: blur(1.5px);
+  background: linear-gradient(#fff 0, #ffe9a8 20%, rgb(255 150 40 / .85) 50%, rgb(255 80 30 / 0) 100%); }
+.marti__trail::before { left: var(--f1x); top: var(--f1y); width: 7.5%; height: 12%; }
+.marti__trail::after { left: var(--f2x); top: var(--f2y); }
+.marti.is-flying .marti__trail { opacity: 1; }
+.marti.is-flying .marti__trail::before, .marti.is-flying .marti__trail::after { animation: marti-flame .14s ease-in-out infinite alternate; }
+.marti.is-flying .marti__trail::after { animation-delay: -.07s; }
+/* alov yalnız robotda: oğlan və qızın ayağından işıq çıxmır */
+.marti__btn:has(canvas:not([data-who="robot"])) .marti__trail { display: none; }
+/* Kapitan M kadrlarda sağa uçur: sağ kənarda olanda güzgülənir ki, sayta tərəf uçsun */
+.marti:not(.is-left) .marti__canvas[data-clip="fly"][data-who="oglan"] { scale: -1 1; }
 @keyframes marti-flame { to { transform: scale(.75, 1.25); } }
 
 .marti__bubble {
@@ -66,4 +75,5 @@
 .marti__burst i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; background: var(--c-yellow); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; rotate: calc(var(--i) * 30deg); animation: marti-star .6s .4s ease-out; }
 .marti__burst i:nth-child(even) { background: #ff3b3b; }
 @keyframes marti-star { 0% { opacity: 1; translate: 0 0; scale: .4; } 70% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: .2; transform: translateY(-110px); } }
+
 

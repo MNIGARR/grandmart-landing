@@ -125,7 +125,8 @@ export function Marti() {
       // sürüşəndə havaya qalxıb uçur, dayananda bir az sonra yerə "qonur"
       const moving = Math.abs(velocity) > 5 && !reduced;
       if (moving) movedAt = performance.now();
-      if (moving && !flying) { flying = true; play('fly'); }
+      const showing = body.querySelector<HTMLCanvasElement>('canvas')?.dataset.clip === 'show'; // şou uçuşla kəsilmir
+      if (moving && !flying && !showing) { flying = true; play('fly'); }
       if (flying && performance.now() - movedAt > 500) { flying = false; play('idle'); }
       root.classList.toggle('is-flying', flying);
     };
@@ -192,6 +193,7 @@ export function Marti() {
     hi = window.setTimeout(greet, 2600);
     const idle = window.setInterval(() => {
       if (document.hidden || prefersReducedMotion() || rootRef.current?.classList.contains('is-flying')) return;
+      if (bodyRef.current?.querySelector('canvas')?.dataset.clip === 'show') return;
       play(trickOf(trick.current += 1));
     }, 14000);
     return () => { window.clearTimeout(hi); window.clearInterval(idle); };
@@ -241,10 +243,14 @@ export function Marti() {
 
   useEffect(() => { swapRef.current = swap; });
 
-  /** toxunuş/klik: kənarda duran maskot dəyişir, ortada olan hərəkət edir */
+  /** toxunuş/klik: kənarda duran maskot dəyişir (şousu olan maskot isə şousunu göstərir), ortada olan hərəkət edir */
   const activate = () => {
-    if (atSide(rootRef.current!)) swap();
-    else react();
+    if (!atSide(rootRef.current!)) { react(); return; }
+    if (!MASCOTS[getMascot()].show) { swap(); return; }
+    if (move.action === 'show') return; // şou yarımçıq başdan başlamasın
+    window.clearTimeout(bubbleTimer.current);
+    setBubble(null);
+    play('show');
   };
 
   if (pathname === '/oyun') return null;
@@ -287,7 +293,6 @@ export function Marti() {
           }}
           onPointerCancel={() => { drag.current = null; }}
         >
-          <span className="marti__trail" aria-hidden="true" />
           {swapping && (
             <span className="marti__burst" aria-hidden="true">
               {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}
@@ -295,6 +300,7 @@ export function Marti() {
           )}
           <div ref={bodyRef} className="marti__body">
             <div className="marti__bob">
+              <span className="marti__trail" aria-hidden="true" />
               <MartiPlayer action={move.action} run={move.run} who={swaps} onDone={() => play('idle')} />
             </div>
           </div>

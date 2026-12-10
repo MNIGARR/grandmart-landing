@@ -11,16 +11,21 @@ import { getMascot, MASCOTS } from '@/lib/mascot';
 export const CELL = { w: 320, h: 360, cols: 8 };
 export const FPS = 24;
 
-export type MartiAction = 'idle' | 'fly' | 'flip' | 'talk' | 'thumbs';
+export type MartiAction = 'idle' | 'fly' | 'flip' | 'talk' | 'thumbs' | 'show';
 
-/** frames – kadr sayı; loop – "gedib-qayıdan" təkrarın başladığı kadr (yoxdursa bir dəfə oynayır) */
-const CLIPS: Record<MartiAction, { frames: number; loop?: number }> = {
+/** frames – kadr sayı; loop – "gedib-qayıdan" təkrarın başladığı kadr (yoxdursa bir dəfə oynayır); fps – başqa sürətlə çəkilibsə */
+const CLIPS: Record<MartiAction, { frames: number; loop?: number; fps?: number; file?: string }> = {
   idle: { frames: 11, loop: 0 },
   fly: { frames: 23, loop: 0 },
   flip: { frames: 23 },
   talk: { frames: 15 },
-  thumbs: { frames: 15 }
+  thumbs: { frames: 15 },
+  /** MegaFlash-ın şousu: ildırımla Megastore loqosunu çəkir (yalnız show: true olan maskotda var) */
+  show: { frames: 120, fps: 12, file: 'show-2' }
 };
+/** klipin kadr dəsti; dəyişəndə fayl adı da dəyişir ki, brauzer köhnəsini keşdən göstərməsin */
+const fileOf = (id: MartiAction) => `${MASCOTS[getMascot()].sheets}/${CLIPS[id].file ?? id}.webp`;
+const clipsOf = (show?: boolean) => (Object.keys(CLIPS) as MartiAction[]).filter((id) => id !== 'show' || show);
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
 export function frameAt(action: MartiAction, n: number): number | null {
@@ -60,15 +65,15 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
 
   // görünən maskotun dəstləri: duruş dərhal, qalanları səhifə yükləndikdən sonra (ilk açılış yüngül olsun)
   useEffect(() => {
-    const load = (id: string) => sheet(`${MASCOTS[getMascot()].sheets}/${id}.webp`);
+    const load = (id: MartiAction) => sheet(fileOf(id));
     load('idle');
-    const later = window.setTimeout(() => Object.keys(CLIPS).forEach(load), 3500);
+    const later = window.setTimeout(() => clipsOf(MASCOTS[getMascot()].show).forEach(load), 3500);
     return () => window.clearTimeout(later);
   }, [who, sheet]);
 
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
-    let img = sheet(`${MASCOTS[getMascot()].sheets}/${action}.webp`);
+    let img = sheet(fileOf(action));
     if (!ctx || !img) return;
     let raf = 0, start = 0, last = -1;
     const still = prefersReducedMotion();
@@ -79,13 +84,18 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
         return;
       }
       if (!start) start = now;
-      const f = still ? 0 : frameAt(action, Math.floor(((now - start) * FPS) / 1000));
+      const f = still ? 0 : frameAt(action, Math.floor(((now - start) * (CLIPS[action].fps ?? FPS)) / 1000));
       if (f === null) { done.current(); return; }
       if (f !== last) {
         last = f;
         ctx.canvas.dataset.clip = action; // göz şüası hansı kadrın göründüyünü buradan bilir
         ctx.canvas.dataset.frame = String(f);
         ctx.canvas.dataset.who = getMascot();
+        const feet = action === 'fly' ? MASCOTS[getMascot()].feet?.[f] : undefined;
+        if (feet) { // alov ayaqların altından çıxsın: yer kadra görə dəyişir
+          const box = ctx.canvas.parentElement!.style;
+          [feet[0] / CELL.w, feet[1] / CELL.h, feet[2] / CELL.w, feet[3] / CELL.h].forEach((v, i) => box.setProperty(['--f1x', '--f1y', '--f2x', '--f2y'][i], (v * 100).toFixed(1) + '%'));
+        }
         ctx.clearRect(0, 0, CELL.w, CELL.h);
         ctx.drawImage(img, (f % CELL.cols) * CELL.w, Math.floor(f / CELL.cols) * CELL.h, CELL.w, CELL.h, 0, 0, CELL.w, CELL.h);
       }
