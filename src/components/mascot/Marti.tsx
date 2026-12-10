@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
+import { INTRO_CANCEL, INTRO_READY, INTRO_WAIT, PULL_DELAY } from '@/lib/intro';
 import { getMascot, MASCOT_PICK, MASCOTS, nextMascot, swapMascot, type MascotId } from '@/lib/mascot';
 import { MartiPlayer, type MartiAction } from './MartiPlayer';
 
@@ -77,6 +78,8 @@ export function Marti() {
   const dragged = useRef(false);
   /** barmaqla toxunuşun işləndiyi an – ardınca gələn klik təkrar sayılmasın */
   const tappedAt = useRef(0);
+  /** giriş videosu yüklənir, maskot "gözləyin" deyir */
+  const waiting = useRef(false);
 
   const say = useCallback((text: string, ms = 2600) => {
     setBubble(text);
@@ -186,7 +189,8 @@ export function Marti() {
   useEffect(() => {
     let hi = 0;
     const greet = () => {
-      if (document.querySelector('.intro:not(.is-hidden)')) { hi = window.setTimeout(greet, 500); return; }
+      // giriş ekrandadır və ya video yüklənənədək "gözləyin" deyir – salam sonraya qalır
+      if (document.querySelector('.intro:not(.is-hidden)') || waiting.current) { hi = window.setTimeout(greet, 500); return; }
       play('talk');
       say(MASCOTS[getMascot()].hello, 3800);
     };
@@ -200,6 +204,31 @@ export function Marti() {
   }, [say, play]);
 
   useEffect(() => () => swapTimers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  /* ---------- giriş videosu yüklənməmiş səhifə sürüşdürülüb: maskot gözlədir, video hazır olanda aşağı uçub onu gətirir ---------- */
+  useEffect(() => {
+    let dive = 0;
+    const onWait = () => { waiting.current = true; play('talk'); say('Bir az gözləyin… video yüklənir!', 60000); };
+    const onReady = () => {
+      say('Hazırdır! Gəlin baxaq!', PULL_DELAY + 300);
+      play('fly');
+      rootRef.current?.classList.add('is-diving');
+      window.clearTimeout(dive);
+      // video maskotu örtəndən sonra yerinə qayıdır (giriş açıqkən maskot onsuz da gizlidir)
+      // salam isə video bağlanandan sonraya qalır
+      dive = window.setTimeout(() => { waiting.current = false; rootRef.current?.classList.remove('is-diving'); }, PULL_DELAY + 900);
+    };
+    const onCancel = () => { waiting.current = false; window.clearTimeout(bubbleTimer.current); setBubble(null); };
+    window.addEventListener(INTRO_WAIT, onWait);
+    window.addEventListener(INTRO_READY, onReady);
+    window.addEventListener(INTRO_CANCEL, onCancel);
+    return () => {
+      window.clearTimeout(dive);
+      window.removeEventListener(INTRO_WAIT, onWait);
+      window.removeEventListener(INTRO_READY, onReady);
+      window.removeEventListener(INTRO_CANCEL, onCancel);
+    };
+  }, [say, play]);
 
   // "Maskotlarımız" bölməsində seçilən maskot küncdəkini əvəz edir
   const swapRef = useRef<(to?: MascotId) => void>(() => {});
@@ -243,11 +272,13 @@ export function Marti() {
 
   useEffect(() => { swapRef.current = swap; });
 
-  /** toxunuş/klik: kənarda duran maskot dəyişir (şousu olan maskot isə şousunu göstərir), ortada olan hərəkət edir */
+  /** şousu olan maskot gələndən bəri şousunu göstəribmi (göstəribsə, növbəti toxunuş maskotu dəyişir) */
+  const showed = useRef(-1);
+  /** toxunuş/klik: kənarda duran maskot dəyişir (şousu olan maskot əvvəlcə bir dəfə şousunu göstərir), ortada olan hərəkət edir */
   const activate = () => {
     if (!atSide(rootRef.current!)) { react(); return; }
-    if (!MASCOTS[getMascot()].show) { swap(); return; }
-    if (move.action === 'show') return; // şou yarımçıq başdan başlamasın
+    if (!MASCOTS[getMascot()].show || showed.current === swaps) { swap(); return; }
+    showed.current = swaps;
     window.clearTimeout(bubbleTimer.current);
     setBubble(null);
     play('show');

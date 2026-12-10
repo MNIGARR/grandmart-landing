@@ -53,6 +53,9 @@
 /* sayt açıq ikən səhifənin başında yuxarı sürüşdürəndə video temanın rəngindən geri gəlir */
 .intro.is-hidden { display: none; }
 .intro.is-returning { animation: intro-in .45s ease both; }
+/* video yüklənməmiş səhifə sürüşdürülmüşdü: maskot aşağı uçandan sonra video aşağıdan yuxarı çəkilir */
+.intro.is-pulling { animation: intro-pull .8s cubic-bezier(.2, .8, .25, 1) both; }
+@keyframes intro-pull { from { translate: 0 100%; } }
 @keyframes intro-in { from { opacity: 0; } }
 /* örtük çəkilir: sayt bulanıqdan aydınlaşır (aşağıda .is-arriving) */
 .intro.is-leaving { animation: intro-out .9s .35s ease forwards; pointer-events: none; }

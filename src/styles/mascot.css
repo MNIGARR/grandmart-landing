@@ -77,3 +77,7 @@
 @keyframes marti-star { 0% { opacity: 1; translate: 0 0; scale: .4; } 70% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: .2; transform: translateY(-110px); } }
 
 
+
+/* giriş videosu hazır oldu: maskot aşağı uçub ekrandan çıxır, ardınca video aşağıdan yuxarı çəkilir (intro.css: .is-pulling) */
+.marti.is-diving .marti__body { translate: -18vw 115vh; rotate: 14deg; transition: translate .65s cubic-bezier(.55, 0, .85, .45), rotate .65s; }
+.marti.is-diving .marti__bubble { opacity: 0; transition: opacity .2s .35s; }

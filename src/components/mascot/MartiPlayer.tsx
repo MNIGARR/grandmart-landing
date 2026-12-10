@@ -67,6 +67,7 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
   useEffect(() => {
     const load = (id: MartiAction) => sheet(fileOf(id));
     load('idle');
+    if (MASCOTS[getMascot()].show) load('show'); // şou böyükdür: maskot gələn kimi yüklənir ki, toxunanda gözlətməsin
     const later = window.setTimeout(() => clipsOf(MASCOTS[getMascot()].show).forEach(load), 3500);
     return () => window.clearTimeout(later);
   }, [who, sheet]);

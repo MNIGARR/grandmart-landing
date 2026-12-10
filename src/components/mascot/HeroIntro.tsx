@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getIntro, getIntroServer, subscribeIntro, type IntroVersion } from '@/lib/intro';
+import { getIntro, getIntroServer, INTRO_CANCEL, INTRO_READY, INTRO_WAIT, PULL_DELAY, subscribeIntro, type IntroVersion } from '@/lib/intro';
 
 /**
  * Sayt açılanda giriş videosu: maskotlar kosmosdan Yerə enib Megastore-a gəlir. Video sürüşdürmə ilə idarə olunur
@@ -108,6 +108,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     let vel = 0; // hərəkətlərə bölünmüş videoda oynatma sürəti (nisbət/s, işarəli)
     let idlePhase = 0, wob = 0, wobDir = -1; // dayananda "nəfəs alma": faza (ms) və geri çəkilmə (s)
     let pending = 0; // video yüklənərkən istənən hərəkət (1/-1): hazır olan kimi oynayır, sürüşdürmə "itmir"
+    let parked = false; // video yüklənməmiş səhifə aşağı sürüşdürülüb: yüklənən kimi video yuxarı çəkilib açılacaq
     const ctrl = new AbortController();
     shownRun = Math.max(shownRun, run);
     /** hərəkətlərin sonları (nisbət, 0–1): video yalnız bunlarda dayanır */
@@ -129,6 +130,36 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       mode = 'leaving';
       root.classList.add('is-leaving');
       timeout = window.setTimeout(close, OUT_MS);
+    };
+    /** video hələ yüklənir, istifadəçi isə səhifəni aşağı sürüşdürüb: giriş gizlənir, yükləmə davam edir, maskot gözlədir */
+    const park = () => {
+      parked = true;
+      close();
+      window.dispatchEvent(new Event(INTRO_WAIT));
+      // çox uzun çəksə, gözləmə bitir (səhifə örtülməz)
+      timeout = window.setTimeout(() => { if (!ready) unpark(true); }, LOAD_MS);
+    };
+    const unpark = (abort: boolean) => {
+      if (!parked) return;
+      parked = false;
+      if (abort) ctrl.abort();
+      window.dispatchEvent(new Event(INTRO_CANCEL));
+    };
+    /** video hazırdır: maskot aşağı uçur, ardınca video aşağıdan yuxarı çəkilir və giriş əvvəldən başlayır */
+    const pullUp = () => {
+      parked = false;
+      window.clearTimeout(timeout);
+      window.dispatchEvent(new Event(INTRO_READY));
+      timeout = window.setTimeout(() => {
+        if (mode !== 'closed') return;
+        mode = 'open';
+        shown = target = 0; vel = 0; finish = false;
+        root.style.setProperty('--out', '0');
+        root.classList.remove('is-hidden', 'is-leaving', 'is-returning');
+        root.classList.add('is-pulling');
+        window.setTimeout(() => root.classList.remove('is-pulling'), 900);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }, PULL_DELAY);
     };
     /** sayt açıq ikən yuxarı sürüşdürəndə video sonundan (bulanıq, temanın rəngində) geri gəlir */
     const reopen = (): boolean => {
@@ -243,17 +274,18 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         video.addEventListener('loadeddata', () => ok(), { once: true });
         video.addEventListener('error', () => fail(new Error('video')), { once: true });
       });
-      video.currentTime = mode === 'open' ? 0 : END;
+      video.currentTime = mode === 'open' || parked ? 0 : END;
       ready = true;
       if (pending && mode === 'open') step(pending);
       pending = 0;
       root.classList.remove('is-loading');
       if (mode === 'open') window.clearTimeout(timeout);
+      else if (parked) pullUp();
       // sayt açıq ikən yuxarı sürüşdürülüb, video indi hazırdır
       else if (window.scrollY <= 0 && performance.now() - wantedAt < 2500) reopen();
     };
     /** yükləmə alınmasa: giriş gedirsə sayt açılır, sonradan geri açılma olmur */
-    const failed = () => { if (!ctrl.signal.aborted) { loading = false; close(); } };
+    const failed = () => { if (!ctrl.signal.aborted) { loading = false; close(); unpark(false); } };
 
     const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     const slow = !!net && (net.saveData || /2g/.test(net.effectiveType ?? ''));
@@ -292,7 +324,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     };
 
     // giriş ekrandaykən səhifə sürüşmür: sürüşdürmə videonu irəli/geri aparır
-    let touchY = 0, swipe = 0;
+    let touchY = 0, swipe = 0, ownTouch = false;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return; // böyütmə
       const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
@@ -315,9 +347,13 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         if (dir && again) { stepAt = now; step(dir); }
       } else push(dy / WHEEL_FULL);
     };
-    const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0].clientY; upPx = 0; swipe = 0; fromTop = window.scrollY <= 0; };
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0].clientY; upPx = 0; swipe = 0; fromTop = window.scrollY <= 0;
+      // küncdəki maskotu sürükləmək səhifəni sürüşdürmək deyil: video geri açılmasın
+      ownTouch = !!(e.target as Element | null)?.closest?.('.marti');
+    };
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length > 1) return;
+      if (e.touches.length > 1 || ownTouch) return;
       const y = e.touches[0].clientY, dy = touchY - y;
       touchY = y;
       if (mode === 'closed') { if (dy < 0 && pull(-dy * 1.5)) e.preventDefault(); return; }
@@ -342,7 +378,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       if (stops) { if (!e.repeat) step(Math.sign(delta)); } else push(delta);
     };
     // başlıqdakı keçidlə səhifə aşağı gedərsə giriş bağlanır
-    const onScroll = () => { if (mode === 'open' && window.scrollY > 40) close(); };
+    // video hələ yüklənirsə, giriş itmir: yüklənəndən sonra geri gəlir
+    const onScroll = () => { if (mode === 'open' && window.scrollY > 40) { if (ready) close(); else park(); } };
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -350,6 +387,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
+      if (parked) window.dispatchEvent(new Event(INTRO_CANCEL));
       ctrl.abort();
       cancelAnimationFrame(raf);
       window.clearTimeout(timeout);
