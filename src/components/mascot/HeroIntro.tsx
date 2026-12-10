@@ -107,6 +107,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     let target = 0, shown = 0; // sürüşdürmənin istədiyi və ekrandakı nisbət (0–1)
     let vel = 0; // hərəkətlərə bölünmüş videoda oynatma sürəti (nisbət/s, işarəli)
     let idlePhase = 0, wob = 0, wobDir = -1; // dayananda "nəfəs alma": faza (ms) və geri çəkilmə (s)
+    let outShown = ''; // ekrana yazılmış --out
     let pending = 0; // video yüklənərkən istənən hərəkət (1/-1): hazır olan kimi oynayır, sürüşdürmə "itmir"
     let parked = false; // video yüklənməmiş səhifə aşağı sürüşdürülüb: yüklənən kimi video yuxarı çəkilib açılacaq
     const ctrl = new AbortController();
@@ -229,8 +230,9 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       }
       // açar kadrlar sıxdır (hər 6 kadrda bir) – axtarış sürətlidir; əvvəlki bitməyibsə növbəti gözləyir
       if (!video.seeking && Math.abs(video.currentTime - t) > 1 / 48) video.currentTime = t;
-      const out = Math.min(1, Math.max(0, (shown - BLUR_FROM) / (1 - BLUR_FROM)));
-      root.style.setProperty('--out', out.toFixed(3));
+      // --out yalnız dəyişəndə yazılır: hər kadr yazılan dəyişən bütün səhifənin üslubunu yenidən hesablatdırır
+      const out = Math.min(1, Math.max(0, (shown - BLUR_FROM) / (1 - BLUR_FROM))).toFixed(3);
+      if (out !== outShown) root.style.setProperty('--out', (outShown = out));
       // hərəkət bitib, növbəti sürüşdürmə gözlənilir
       root.classList.toggle('is-waiting', stops ? shown === target && target < 1 : target < 0.02);
       if (TALK) root.classList.toggle('is-talking', video.currentTime >= TALK[0] && video.currentTime < TALK[1]);

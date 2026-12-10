@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { INTRO_CANCEL, INTRO_READY, INTRO_WAIT, PULL_DELAY } from '@/lib/intro';
 import { getMascot, MASCOT_PICK, MASCOTS, nextMascot, swapMascot, type MascotId } from '@/lib/mascot';
+import { introOpen } from './HeroIntro';
 import { MartiPlayer, type MartiAction } from './MartiPlayer';
 
 /** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, slayd və bölmə düymələri */
@@ -94,47 +95,59 @@ export function Marti() {
     const root = rootRef.current, body = bodyRef.current;
     if (!root || !body) return;
     let y = -1, lastScroll = window.scrollY, velocity = 0, raf = 0, flying = false, movedAt = 0;
+    // başlığın hündürlüyü yalnız ölçü dəyişəndə oxunur: hər kadrda getComputedStyle bütün səhifənin üslubunu yenidən hesablatdırırdı
+    let header = 120, shownTf = '', bodyTf = '', left0 = false;
+    const measure = () => { header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 120; };
+    measure();
+    window.addEventListener('resize', measure);
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      // giriş videosu ekrandadır: maskot gizlidir, heç nə hesablanmır (video rəvan oynasın)
+      // (scrollY da oxunmur: o da brauzeri səhifənin yerləşməsini hesablamağa məcbur edir)
+      if (introOpen()) { lastScroll = -1; return; }
+      // əvvəlcə bütün ölçülər oxunur, sonra yazılır – brauzer kadr ərzində yerləşməni bir dəfə hesablayır
       const doc = document.documentElement;
-      const progress = Math.min(1, window.scrollY / Math.max(1, doc.scrollHeight - innerHeight));
-      const header = parseFloat(getComputedStyle(doc).getPropertyValue('--header-h')) || 120;
-      const free = innerHeight - header - root.offsetHeight - 110;
+      const scrollY = window.scrollY, vh = innerHeight, vw = doc.clientWidth;
+      const progress = Math.min(1, scrollY / Math.max(1, doc.scrollHeight - vh));
+      const h = root.offsetHeight, w = root.offsetWidth, base = root.offsetLeft;
+      const top = document.getElementById('siteHeader')?.getBoundingClientRect().bottom ?? 0;
+      const cart = document.querySelector<HTMLElement>('.cartbar');
+      const at = spot.current;
+      const left = at ? Math.max(0, Math.min(at.x, vw - w)) : base;
+      // maskot başlığın və səbət zolağının altına girmir
+      let bottom = vh;
+      if (cart && !(cart.classList.contains('is-hidden') && !cart.classList.contains('is-receiving'))) {
+        const c = cart.getBoundingClientRect();
+        if (c.left < left + w && c.right > left && c.top < vh) bottom = c.top;
+      }
+      const free = vh - header - h - 110;
       const target = header + 14 + free * (0.08 + progress * 0.84);
       const reduced = prefersReducedMotion();
       y = y < 0 || reduced ? target : y + (target - y) * 0.08;
-      const d = window.scrollY - lastScroll;
-      lastScroll = window.scrollY;
+      const d = lastScroll < 0 ? 0 : scrollY - lastScroll; // giriş təzə bağlanıb: sıçrayış uçuş sayılmasın
+      lastScroll = scrollY;
       velocity += (Math.max(-60, Math.min(60, d)) - velocity) * 0.15;
-      const at = spot.current;
-      if (at) {
-        y = at.y;
-      }
-      // maskot başlığın və səbət zolağının altına girmir
-      const h = root.offsetHeight;
-      const left = at ? Math.max(0, Math.min(at.x, doc.clientWidth - root.offsetWidth)) : root.offsetLeft;
-      const top = document.getElementById('siteHeader')?.getBoundingClientRect().bottom ?? 0;
-      const cart = document.querySelector<HTMLElement>('.cartbar');
-      let bottom = innerHeight;
-      if (cart && getComputedStyle(cart).visibility !== 'hidden') {
-        const c = cart.getBoundingClientRect();
-        if (c.left < left + root.offsetWidth && c.right > left && c.top < innerHeight) bottom = c.top;
-      }
+      if (at) y = at.y;
       // +10: maskot yerində yuxarı-aşağı yellənir
       y = Math.max(top + 12, Math.min(y, bottom - h - 4));
-      root.style.transform = `translate3d(${(left - root.offsetLeft).toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      root.classList.toggle('is-left', root.getBoundingClientRect().left + root.offsetWidth / 2 < doc.clientWidth / 2);
-      if (!reduced) body.style.transform = `rotate(${(velocity * 0.35).toFixed(2)}deg) scaleY(${(1 + Math.abs(velocity) * 0.0025).toFixed(3)})`;
+      // yazılar: yalnız dəyişəndə
+      const tf = `translate3d(${(left - base).toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      if (tf !== shownTf) root.style.transform = shownTf = tf;
+      const isLeft = left + w / 2 < vw / 2;
+      if (isLeft !== left0) root.classList.toggle('is-left', (left0 = isLeft));
+      if (!reduced) {
+        const btf = `rotate(${(velocity * 0.35).toFixed(2)}deg) scaleY(${(1 + Math.abs(velocity) * 0.0025).toFixed(3)})`;
+        if (btf !== bodyTf) body.style.transform = bodyTf = btf;
+      }
       // sürüşəndə havaya qalxıb uçur, dayananda bir az sonra yerə "qonur"
       const moving = Math.abs(velocity) > 5 && !reduced;
       if (moving) movedAt = performance.now();
       const showing = body.querySelector<HTMLCanvasElement>('canvas')?.dataset.clip === 'show'; // şou uçuşla kəsilmir
-      if (moving && !flying && !showing) { flying = true; play('fly'); }
-      if (flying && performance.now() - movedAt > 500) { flying = false; play('idle'); }
-      root.classList.toggle('is-flying', flying);
+      if (moving && !flying && !showing) { flying = true; play('fly'); root.classList.add('is-flying'); }
+      if (flying && performance.now() - movedAt > 500) { flying = false; play('idle'); root.classList.remove('is-flying'); }
     };
     frame();
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', measure); };
   }, [pathname, play]);
 
   /* ---------- klik: göz şüası hədəfə, sonra keçid ---------- */
