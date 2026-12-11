@@ -35,13 +35,26 @@ const HELLO = [
   'Bir şey axtarırsınız? Menyuya klikləyin – yolu göstərim.'
 ];
 
-/** robot yerində əli ilə "əladır" göstərib durur: dönmə hərəkəti onda bu duruşu pozardı */
+/** dönmə hərəkəti olmayan maskotlar (robot, qız) onun yerinə "əla" göstərir */
 const trickOf = (n: number): MartiAction => {
   const action = TRICKS[n % TRICKS.length];
-  return action === 'flip' && getMascot() === 'robot' ? 'thumbs' : action;
+  return action === 'flip' && MASCOTS[getMascot()].noFlip ? 'thumbs' : action;
 };
 
-interface Beam { x: number; y: number }
+/** x, y – hədəf düymə; from – effektin maskotdan çıxdığı yer (sinəsi); bolts – ildırımın qırıq xətləri (yalnız qızda) */
+interface Beam { x: number; y: number; from: [number, number]; bolts: string[] }
+
+/** ildırım: iki nöqtə arasında qırıq xətt; uclar sabitdir, ortası təsadüfi yana sapır */
+function bolt(a: [number, number], b: [number, number], spread: number): string {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len, n = Math.max(6, Math.round(len / 38));
+  let d = `M${a[0].toFixed(1)} ${a[1].toFixed(1)}`;
+  for (let i = 1; i < n; i++) {
+    const t = i / n, k = (Math.random() * 2 - 1) * spread * Math.sin(Math.PI * t);
+    d += ` L${(a[0] + dx * t + nx * k).toFixed(1)} ${(a[1] + dy * t + ny * k).toFixed(1)}`;
+  }
+  return `${d} L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+}
 
 /** Ekranda hazırda görünən kadrda gözlərin yeri (px); klip hələ başlamayıbsa ilk kadrınkı */
 function eyePoints(view: HTMLCanvasElement): [number, number][] {
@@ -94,9 +107,9 @@ export function Marti() {
   useEffect(() => {
     const root = rootRef.current, body = bodyRef.current;
     if (!root || !body) return;
-    let y = -1, lastScroll = window.scrollY, velocity = 0, raf = 0, flying = false, movedAt = 0;
+    let y = -1, lastScroll = window.scrollY, velocity = 0, raf = 0, flying = false, movedAt = 0, showUntil = 0;
     // başlığın hündürlüyü yalnız ölçü dəyişəndə oxunur: hər kadrda getComputedStyle bütün səhifənin üslubunu yenidən hesablatdırırdı
-    let header = 120, shownTf = '', bodyTf = '', left0 = false;
+    let header = 120, shownTf = '', left0 = false;
     const measure = () => { header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 120; };
     measure();
     window.addEventListener('resize', measure);
@@ -135,15 +148,24 @@ export function Marti() {
       if (tf !== shownTf) root.style.transform = shownTf = tf;
       const isLeft = left + w / 2 < vw / 2;
       if (isLeft !== left0) root.classList.toggle('is-left', (left0 = isLeft));
-      if (!reduced) {
-        const btf = `rotate(${(velocity * 0.35).toFixed(2)}deg) scaleY(${(1 + Math.abs(velocity) * 0.0025).toFixed(3)})`;
-        if (btf !== bodyTf) body.style.transform = bodyTf = btf;
-      }
+      const clipNow = body.querySelector<HTMLCanvasElement>('canvas')?.dataset.clip;
+      const showing = clipNow === 'show' || clipNow === 'dive'; // şou və dalış uçuşla kəsilmir
+      // sürətə görə yana əyilmə/uzanma yoxdur: maskot sürətli sürüşdürmədə də dik qalır
       // sürüşəndə havaya qalxıb uçur, dayananda bir az sonra yerə "qonur"
       const moving = Math.abs(velocity) > 5 && !reduced;
       if (moving) movedAt = performance.now();
-      const showing = body.querySelector<HTMLCanvasElement>('canvas')?.dataset.clip === 'show'; // şou uçuşla kəsilmir
-      if (moving && !flying && !showing) { flying = true; play('fly'); root.classList.add('is-flying'); }
+      const now = performance.now();
+      const mascot = MASCOTS[getMascot()];
+      // yuxarı sürüşdürəndə şousu bunun üçün olan maskot (Kapitan M) şousunu, aşağı sürüşdürəndə "dive" klipini oynayır;
+      // ardınca 3 san dincəlir (bu müddətdə klip bitəndən sonra adi uçuş davam edir)
+      const special = moving && !showing && now > showUntil ? (velocity < 0 ? (mascot.show?.scrollUp ? 'show' : null) : mascot.dive ? 'dive' : null) : null;
+      if (special) {
+        const cfg = special === 'show' ? mascot.show! : mascot.dive!;
+        showUntil = now + (cfg.frames / cfg.fps) * 1000 + 3000;
+        if (flying) { flying = false; root.classList.remove('is-flying'); }
+        play(special);
+      // dalışı olan maskotun köhnə yan uçuşu (fly) yoxdur: dalışlar arasında görünməsin
+      } else if (moving && !flying && !showing && !mascot.dive && now > showUntil - 3000) { flying = true; play('fly'); root.classList.add('is-flying'); }
       if (flying && performance.now() - movedAt > 500) { flying = false; play('idle'); root.classList.remove('is-flying'); }
     };
     frame();
@@ -165,8 +187,11 @@ export function Marti() {
       e.stopPropagation();
       const t = el.getBoundingClientRect();
       const tx = t.left + t.width / 2, ty = t.top + t.height / 2;
-      setBeam({ x: tx, y: ty });
-      play(MASCOTS[getMascot()].beam.clip);
+      const me = MASCOTS[getMascot()];
+      const r = view.getBoundingClientRect();
+      const from: [number, number] = [r.left + r.width / 2, r.top + r.height * 0.4]; // sinə (oğlanın M nişanı)
+      setBeam({ x: tx, y: ty, from, bolts: me.strike === 'lightning' ? [bolt(from, [tx, ty], 34), bolt(from, [tx, ty], 50), bolt(from, [tx, ty], 22)] : [] });
+      play(me.beam.clip);
       say(`${(el.textContent || '').trim() || 'Gedirik'}!`, 1400);
       window.setTimeout(() => {
         setBeam(null);
@@ -181,7 +206,7 @@ export function Marti() {
   // maskot hərəkət etdikcə şüanın başlanğıcı gözlərin üstündə qalır
   useEffect(() => {
     const view = bodyRef.current?.querySelector('canvas');
-    if (!beam || !view) return;
+    if (!beam || !view || MASCOTS[getMascot()].strike !== 'eyes') return; // M və ildırım sinədən çıxır, gözə bağlı deyil
     let raf = 0;
     const follow = () => {
       raf = requestAnimationFrame(follow);
@@ -210,7 +235,8 @@ export function Marti() {
     hi = window.setTimeout(greet, 2600);
     const idle = window.setInterval(() => {
       if (document.hidden || prefersReducedMotion() || rootRef.current?.classList.contains('is-flying')) return;
-      if (bodyRef.current?.querySelector('canvas')?.dataset.clip === 'show') return;
+      const clipNow = bodyRef.current?.querySelector('canvas')?.dataset.clip;
+      if (clipNow === 'show' || clipNow === 'dive') return;
       play(trickOf(trick.current += 1));
     }, 14000);
     return () => { window.clearTimeout(hi); window.clearInterval(idle); };
@@ -224,7 +250,7 @@ export function Marti() {
     const onWait = () => { waiting.current = true; play('talk'); say('Bir az gözləyin… video yüklənir!', 60000); };
     const onReady = () => {
       say('Hazırdır! Gəlin baxaq!', PULL_DELAY + 300);
-      play('fly');
+      play(MASCOTS[getMascot()].dive ? 'dive' : 'fly');
       rootRef.current?.classList.add('is-diving');
       window.clearTimeout(dive);
       // video maskotu örtəndən sonra yerinə qayıdır (giriş açıqkən maskot onsuz da gizlidir)
@@ -290,7 +316,8 @@ export function Marti() {
   /** toxunuş/klik: kənarda duran maskot dəyişir (şousu olan maskot əvvəlcə bir dəfə şousunu göstərir), ortada olan hərəkət edir */
   const activate = () => {
     if (!atSide(rootRef.current!)) { react(); return; }
-    if (!MASCOTS[getMascot()].show || showed.current === swaps) { swap(); return; }
+    const show = MASCOTS[getMascot()].show;
+    if (!show || show.scrollUp || showed.current === swaps) { swap(); return; }
     showed.current = swaps;
     window.clearTimeout(bubbleTimer.current);
     setBubble(null);
@@ -350,12 +377,12 @@ export function Marti() {
           </div>
         </button>
       </div>
-      {beam && (
+      {beam && MASCOTS[getMascot()].strike === 'eyes' && (
         <svg ref={beamRef} className="marti-beam" aria-hidden="true">
           <defs>
             <linearGradient id="martiBeam" gradientUnits="userSpaceOnUse" x2={beam.x} y2={beam.y}>
-              <stop offset="0" stopColor="#bdf4ff" />
-              <stop offset="1" stopColor="#ffd23f" />
+              <stop offset="0" stopColor="#d4ffe0" />
+              <stop offset="1" stopColor="#35e86a" />
             </linearGradient>
           </defs>
           {[0, 1].map((i) => (
@@ -363,6 +390,20 @@ export function Marti() {
           ))}
           <circle cx={beam.x} cy={beam.y} r="10" />
         </svg>
+      )}
+      {beam && MASCOTS[getMascot()].strike === 'lightning' && (
+        <svg className="marti-beam marti-beam--bolt" aria-hidden="true">
+          {beam.bolts.map((d, i) => <path key={i} d={d} pathLength={1} style={{ animationDelay: `${i * 0.03}s` }} />)}
+          <circle cx={beam.x} cy={beam.y} r="10" />
+        </svg>
+      )}
+      {beam && MASCOTS[getMascot()].strike === 'letter' && (
+        <div className="marti-m" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="marti-m__l" style={{ left: beam.from[0], top: beam.from[1], '--dx': `${beam.x - beam.from[0]}px`, '--dy': `${beam.y - beam.from[1]}px`, '--i': i } as CSSProperties}>M</span>
+          ))}
+          <i className="marti-m__ring" style={{ left: beam.x, top: beam.y }} />
+        </div>
       )}
     </>
   );

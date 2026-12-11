@@ -47,6 +47,8 @@ export const COMICS_TEXT = {
   close: 'Kitabı bağla',
   prev: 'Əvvəlki səhifə',
   next: 'Növbəti səhifə',
+  soundOn: 'Səhifə səsini aç',
+  soundOff: 'Səhifə səsini söndür',
   cover: 'Üz qabığı',
   back: 'Son səhifə',
   pageAlt: (n: number, t: string) => `${t}, səhifə ${n}`,

@@ -38,13 +38,32 @@ const TALL_BELOW = 0.7;
 /** videonun üstündə danışan personajlar: oğlan – Kapitan M, qız – MegaFlash, robot – MegaDost */
 const WHO = { robot: 'MegaDost', oglan: 'Kapitan M', qiz: 'MegaFlash' } as const;
 type Who = keyof typeof WHO;
+
+/**
+ * Komiks balonunun ölçüsü mətnə görə: mətn blokunu (sətirlərə bölünmüş halda) ölçür və onu içinə alan oval (ellips) hesablayır.
+ * Qısa mətndə balon yumru, uzun mətndə daha uzanmış oval olur; içində artıq boşluq da, mətnin kənara çıxması da qalmır.
+ * Ölçülər em ilə yazılır: ekran dəyişəndə balon şriftlə birlikdə düzgün miqyaslanır.
+ */
+function fitBubble(li: HTMLElement) {
+  const t = li.querySelector('span');
+  if (!t) return;
+  const em = parseFloat(getComputedStyle(li).fontSize) || 16;
+  t.style.maxWidth = `${(Math.sqrt((t.textContent ?? '').length) * 1.2).toFixed(2)}em`;
+  li.style.scale = '1'; // giriş animasiyasının kiçiltməsi ölçməyə qarışmasın
+  const range = document.createRange();
+  range.selectNodeContents(t);
+  const w = range.getBoundingClientRect().width / em, h = t.offsetHeight / em;
+  li.style.scale = '';
+  // düzbucaqlının küncləri ellipsin içində qalsın deyə √2 (≈1,41) dəfədən bir az böyük
+  li.style.width = `${(w * 1.46 + 0.8).toFixed(2)}em`;
+  li.style.height = `${(h * 1.46 + 0.9).toFixed(2)}em`;
+}
 /** replikalar (kompüter və telefon videosu ayrıdır: kadrlar fərqli vaxtlara düşür) */
 const STORY_WIDE: StoryPart[] = [
   { from: 0, to: 1.1, lines: [['robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?']] },
   { from: 1.3, to: 4.5, lines: [['oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1], ['qiz', 'Mən hazıram! Səndən sürətli kim var?', 1], ['robot', 'Dayanın… siqnal alıram!']] },
   { from: 4.6, to: 6.5, lines: [['robot', 'Skan edirəm… Tapdım! Megastore, dəqiq koordinat.', 1], ['qiz', 'Bəs bizi orada nə gözləyir?', 1], ['oglan', 'Rəflər dolu, qiymətlər aşağı. Gedək!', 1]] },
   // uçuş: dünyaya doğru; yerə endikdən (≈7.5 s) sonra robot çatdıqlarını deyir
-  { from: 6.6, to: 7.5, lines: [['oglan', 'Bərk tutun!']] },
   { from: 7.7, to: 9.9, lines: [['robot', 'Çatdıq! Budur, Megastore!']] },
 ];
 // telefon videosu: 1.28 s – üçü birlikdə kameraya gülümsəyir · 5.11 s – dünya və Megastore işarəsi · 7.11 s – yerə endilər
@@ -52,7 +71,6 @@ const STORY_TALL: StoryPart[] = [
   { from: 0, to: 1.7, lines: [['robot', 'Salam, dostlar! Mən MegaDost, sizin ağıllı köməkçinizəm.'], ['oglan', 'Mən Kapitan M – ağır səbətlər mənə əmanət!'], ['qiz', 'Mən MegaFlash – yeni kampaniyaları ilk mən tapıram!']] },
   { from: 1.8, to: 3.9, lines: [['robot', 'Sakit olun… Megastore-dan siqnal gəlir!']] },
   { from: 4.0, to: 5.4, lines: [['robot', 'Skan etdim! Ən yaxşı qiymətlər məhz burada.'], ['qiz', 'Onda gecikməyək – şimşək kimi!'], ['oglan', 'Səbətlər mənlikdir!']] },
-  { from: 5.7, to: 6.8, lines: [['qiz', 'Mənim ardımca!']] },
   { from: 6.9, to: 8.9, lines: [['robot', 'Çatdıq! Budur, Megastore!']] },
 ];
 const VERSIONS: Record<IntroVersion, Version> = {
@@ -146,10 +164,12 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         storyText.replaceChildren(...STORY[i].lines.map(([who, text, off], k) => {
           const li = document.createElement('li'), b = document.createElement('b');
           li.className = 'is-' + who + (off ? ' is-off' : ''); li.style.setProperty('--k', String(k));
-          b.textContent = WHO[who];
-          li.append(b, text);
+          const t = document.createElement('span');
+          b.textContent = WHO[who]; t.textContent = text.replace(/ – /g, '\u00A0– '); // tire sətrin əvvəlində tək qalmasın
+          li.append(b, t);
           return li;
         }));
+        storyText.querySelectorAll('li').forEach((li) => fitBubble(li as HTMLElement));
         story.classList.add('is-on');
       }, 260);
     };
@@ -351,13 +371,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       ready = true;
       if (pending && mode === 'open') step(pending);
       pending = 0;
-      // qarşılama ekranı kamera diafraqması kimi ortadan açılır, sonra video görünür
-      if (root.classList.contains('is-loading') && mode === 'open' && !parked) {
-        root.classList.add('is-opening');
-        window.setTimeout(() => root.classList.remove('is-opening'), 2100);
-        // diafraqma açılıb video görünəndən sonra video özü oynayır: robot yaxınlaşıb dayanana (ilk hərəkətin sonuna) qədər, sonra sürüşdürməni gözləyir
-        if (stops) autoplay = window.setTimeout(() => { if (mode === 'open' && target === 0 && shown === 0) step(1); }, 1100);
-      }
+      // qarşılama ekranı çəkilir, video görünür; ilk hərəkət özü oynayır: robot yaxınlaşıb dayanana (ilk hərəkətin sonuna) qədər, sonra sürüşdürməni gözləyir
+      if (root.classList.contains('is-loading') && mode === 'open' && !parked && stops) autoplay = window.setTimeout(() => { if (mode === 'open' && target === 0 && shown === 0) step(1); }, 500);
       root.classList.remove('is-loading');
       if (mode === 'open') window.clearTimeout(timeout);
       else if (parked) pullUp();
@@ -510,8 +525,6 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         <p className="intro__welcome">{[...'Megastore'].map((c, i) => <span key={i} style={{ '--k': i } as CSSProperties}>{c}</span>)}</p>
         <p className="intro__sub">Qəhrəmanlar hazırlanır<i>.</i><i>.</i><i>.</i></p>
       </div>
-      {/* video başlayanda: kamera diafraqması – ortadan kənarlara 8 xətt, aralarında növbə ilə qırmızı və sarı pərlər, sonra mərkəzdən açılır */}
-      <span className="intro__aperture" aria-hidden="true" />
       {/* düymə yox: sürüşdürməyi göstərən animasiyalı jest – kompüterdə siçan çarxı, telefonda barmaq sürüşməsi (klaviatura: ox / boşluq düymələri) */}
       <div className="intro__cue">
         <span className="sr-only">Davam etmək üçün sürüşdürün</span>

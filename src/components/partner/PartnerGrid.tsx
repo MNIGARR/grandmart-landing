@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { CloseButton, Dialog } from '@/components/ui/Dialog';
@@ -60,11 +61,12 @@ export function PartnerGrid() {
     <>
       <ul className="partner-grid">
         {PARTNER_OFFERS.map((o) => (
-          <li className="partner-card" key={o.id}>
+          <li className={o.photo ? 'partner-card partner-card--photo' : 'partner-card'} key={o.id}>
+            {o.photo && <Image className="partner-card__photo" src={o.photo} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 999px) 50vw, 400px" />}
             <h2>{o.title}</h2>
             <p>{o.text}</p>
             <button className="btn btn--primary" type="button" aria-haspopup="dialog" aria-label={`${o.title} – ${P.apply}`} onClick={() => setOffer(o)}>{P.apply}</button>
-            <PartnerArtwork art={o.id} />
+            {!o.photo && <PartnerArtwork art={o.id} />}
           </li>
         ))}
       </ul>

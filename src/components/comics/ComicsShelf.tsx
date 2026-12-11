@@ -1,14 +1,23 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef, useState } from 'react';
-import { COMICS, COMICS_TEXT as C, type Comic } from '@/data/comics';
+import { useEffect, useRef, useState } from 'react';
+import { COMICS, COMICS_TEXT as C, comicPage, type Comic } from '@/data/comics';
 import { ComicReader } from './ComicReader';
+import { unlockSound } from '@/lib/pageSound';
 
 /** Komiks rəfi: kitabın üzünə basanda o, ekranın ortasına gəlir və real kitab kimi açılır (ComicReader) */
 export function ComicsShelf() {
   const [open, setOpen] = useState<Comic | null>(null);
   const covers = useRef<Record<string, HTMLElement | null>>({});
+
+  // kitab açılanda üz qabığı dərhal çevrilir: altındakı ilk səhifələr əvvəlcədən yüklənsin ki, ağ kağız görünməsin
+  useEffect(() => {
+    const keep: HTMLImageElement[] = [];
+    const warm = () => COMICS.filter((c) => !c.soon).forEach((c) => [1, 2, 3, 4].forEach((n) => { const im = new window.Image(); im.src = comicPage(c, n); keep.push(im); }));
+    const id = window.setTimeout(warm, 600);
+    return () => window.clearTimeout(id);
+  }, []);
 
   return (
     <>
@@ -39,7 +48,7 @@ export function ComicsShelf() {
             <li key={c.id} className="comics__item">
               {c.soon
                 ? <div className="comics__card comics__card--soon">{body}</div>
-                : <button type="button" className="comics__card" onClick={() => setOpen(c)} aria-haspopup="dialog">{body}</button>}
+                : <button type="button" className="comics__card" onClick={() => { unlockSound(); setOpen(c); }} aria-haspopup="dialog">{body}</button>}
             </li>
           );
         })}

@@ -11,7 +11,7 @@ import { getMascot, MASCOTS } from '@/lib/mascot';
 export const CELL = { w: 320, h: 360, cols: 8 };
 export const FPS = 24;
 
-export type MartiAction = 'idle' | 'fly' | 'flip' | 'talk' | 'thumbs' | 'show';
+export type MartiAction = 'idle' | 'fly' | 'flip' | 'talk' | 'thumbs' | 'show' | 'dive';
 
 /** frames – kadr sayı; loop – "gedib-qayıdan" təkrarın başladığı kadr (yoxdursa bir dəfə oynayır); fps – başqa sürətlə çəkilibsə */
 const CLIPS: Record<MartiAction, { frames: number; loop?: number; fps?: number; file?: string }> = {
@@ -21,13 +21,16 @@ const CLIPS: Record<MartiAction, { frames: number; loop?: number; fps?: number; 
   talk: { frames: 15 },
   thumbs: { frames: 15 },
   /** maskotun öz şousu: kadr sayı, sürət və fayl maskotdan gəlir (MASCOTS[...].show) */
-  show: { frames: 1 }
+  show: { frames: 1 },
+  /** aşağı sürüşdürəndə oynayan hərəkət: o da maskotdan gəlir (MASCOTS[...].dive) */
+  dive: { frames: 1 }
 };
-/** klipin parametrləri; şou görünən maskotun özünə məxsusdur */
-const clip = (id: MartiAction): { frames: number; loop?: number; fps?: number; file?: string } => (id === 'show' ? MASCOTS[getMascot()].show ?? CLIPS.show : CLIPS[id]);
+/** klipin parametrləri; şou və dalış görünən maskotun özünə məxsusdur */
+const clip = (id: MartiAction): { frames: number; loop?: number; fps?: number; file?: string } =>
+  id === 'show' || id === 'dive' ? MASCOTS[getMascot()][id] ?? CLIPS[id] : id === 'fly' ? { ...CLIPS.fly, ...MASCOTS[getMascot()].fly } : CLIPS[id];
 /** klipin kadr dəsti; dəyişəndə fayl adı da dəyişir ki, brauzer köhnəsini keşdən göstərməsin */
 const fileOf = (id: MartiAction) => `${MASCOTS[getMascot()].sheets}/${clip(id).file ?? id}.webp`;
-const clipsOf = (show?: unknown) => (Object.keys(CLIPS) as MartiAction[]).filter((id) => id !== 'show' || show);
+const clipsOf = () => (Object.keys(CLIPS) as MartiAction[]).filter((id) => id === 'flip' ? !MASCOTS[getMascot()].noFlip : (id !== 'show' && id !== 'dive') || MASCOTS[getMascot()][id]);
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
 export function frameAt(action: MartiAction, n: number): number | null {
@@ -69,8 +72,9 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
   useEffect(() => {
     const load = (id: MartiAction) => sheet(fileOf(id));
     load('idle');
+    if (MASCOTS[getMascot()].dive) load('dive'); // ilk aşağı sürüşdürmədə gözlətməsin
     if (MASCOTS[getMascot()].show) load('show'); // şou böyükdür: maskot gələn kimi yüklənir ki, toxunanda gözlətməsin
-    const later = window.setTimeout(() => clipsOf(MASCOTS[getMascot()].show).forEach(load), 3500);
+    const later = window.setTimeout(() => clipsOf().forEach(load), 3500);
     return () => window.clearTimeout(later);
   }, [who, sheet]);
 
@@ -78,10 +82,13 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
     const ctx = ref.current?.getContext('2d');
     let img = sheet(fileOf(action));
     if (!ctx || !img) return;
-    let raf = 0, start = 0, last = -1;
+    let raf = 0, start = 0, last = -1, waitFrom = 0;
     const still = prefersReducedMotion();
     const tick = (now: number) => {
       if (!img.complete || !img.naturalWidth) {
+        // kadr dəsti uzun müddət gəlmirsə (zəif şəbəkə) maskot həmin hərəkətdə ilişib qalmasın: dayanma vəziyyətinə qayıdır
+        if (!waitFrom) waitFrom = now;
+        else if (now - waitFrom > 4000) { done.current(); return; }
         if (img.complete) img = sheet(img.getAttribute('src')!);
         raf = requestAnimationFrame(tick);
         return;
@@ -103,6 +110,7 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
         ctx.drawImage(img, (f % CELL.cols) * CELL.w, Math.floor(f / CELL.cols) * CELL.h, CELL.w, CELL.h, 0, 0, CELL.w, CELL.h);
       }
       if (!still) raf = requestAnimationFrame(tick);
+      else if (action !== 'idle') done.current(); // hərəkət azaldılıb: ilk kadr çəkilir, maskot hərəkətdə ilişib qalmır
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

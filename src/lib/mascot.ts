@@ -11,16 +11,32 @@ export const MASCOT_CHANGE = 'mascot:change';
  * göz bəbəklərinin yeri: [sol x, sol y, sağ x, sağ y], 320x360 kadr daxilində.
  */
 /** show – maskotun öz şousu (kadr dəsti, kadr sayı, sürət): kənarda durana toxunanda əvəzlənmək yerinə onu oynayır */
-export interface MascotShow { file: string; frames: number; fps: number }
-interface Mascot { sheets: string; hello: string; show?: MascotShow; feet?: [number, number, number, number][]; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
+/** scrollUp – şou toxunuşda yox, səhifə yuxarı sürüşdürüləndə oynayır (toxunuş maskotu adi qaydada əvəzləyir) */
+export interface MascotShow { file: string; frames: number; fps: number; scrollUp?: boolean }
+/** dive – səhifə aşağı sürüşdürüləndə oynayan hərəkət (adi uçuş klipinin yerinə) */
+/** strike – düyməyə klikləyəndə hədəfə vurulan effekt: eyes – gözlərdən yaşıl şüa (robot), letter – M hərfləri (oğlan), lightning – ildırım (qız) */
+export type MascotStrike = 'eyes' | 'letter' | 'lightning';
+/** fly – adi uçuş klipinin əvəzinə bu maskotun öz uçuş kadr dəsti (fly-hover.webp; fayl adı dəyişir ki, brauzer köhnə şəkli keşdən verməsin): kadr sayı və sürət */
+export interface MascotFly { file: string; frames: number; fps: number }
+/** noFlip – dönmə (flip) hərəkəti yoxdur: robot yerində "əla" göstərir, qızın köhnə dönmə klipi silinib */
+interface Mascot { strike: MascotStrike; noFlip?: boolean; fly?: MascotFly; sheets: string; hello: string; show?: MascotShow; dive?: MascotShow; feet?: [number, number, number, number][]; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
 
 export const MASCOTS: Record<MascotId, Mascot> = {
   oglan: {
+    strike: 'letter',
     sheets: '/brand/oglan',
     hello: 'Salam! Mən Kapitan M-əm – ağır səbətləri mənə tapşırın!',
+    /** yumruğunu qaldırıb havada uçur, plaşı dalğalanır (10 s, 120 kadr); səhifə yuxarı sürüşdürüləndə oynayır */
+    show: { file: 'show-1', frames: 120, fps: 12, scrollUp: true },
+    /** sıçrayıb başıaşağı enir (videodakı fırlanma hissəsi çıxarılıb); 58 kadr, 24 kadr/san */
+    dive: { file: 'dive', frames: 58, fps: 24 },
     beam: { clip: 'talk', eyes: [[115.5, 62, 134.5, 60], [116, 62.5, 134, 60.5], [116, 63, 134.5, 61.5], [116, 64.5, 134, 62.5], [116, 66, 134.5, 64], [116, 67.5, 134, 65.5], [115.5, 68.5, 134.5, 67.5], [116, 71, 134.5, 68.5]] }
   },
   qiz: {
+    strike: 'lightning',
+    noFlip: true,
+    /** videodan kəsilmiş hava üzməsi: 48 kadr, 24 kadr/san, irəli-geri təkrarlanır */
+    fly: { file: 'fly-hover', frames: 48, fps: 24 },
     sheets: '/brand/marti-qiz',
     hello: 'Salam! Mən MegaFlasham – yeni təklifləri ilk mən xəbər verirəm.',
     /** ildırımla Megastore loqosunu çəkir */
@@ -28,6 +44,8 @@ export const MASCOTS: Record<MascotId, Mascot> = {
     beam: { clip: 'talk', eyes: [[134, 73, 155, 71.5], [134, 74.5, 155, 72.5], [134, 75, 155, 73], [134, 75, 155, 73], [134, 71.5, 155, 69.5], [134, 70, 155, 68], [133.5, 65.5, 155, 63.5], [133, 62.5, 155.5, 60.5]] }
   },
   robot: {
+    strike: 'eyes',
+    noFlip: true,
     sheets: '/brand/robot',
     hello: 'Salam! Mən MegaDostam – sizin alış-veriş köməkçinizəm.',
     /** motosiklətə çevrilir, fara yanır, sonra yenə robot olur (92 kadr: 61 irəli + 31 geri) */
