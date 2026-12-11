@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { CloseButton, Dialog } from '@/components/ui/Dialog';
+import { Req } from '@/components/ui/Req';
 import { PARTNER_OFFERS, type PartnerOffer } from '@/data/partners';
 import { TEXT } from '@/data/text';
 import { PartnerArtwork } from './PartnerArtwork';
@@ -36,8 +37,8 @@ function ApplyForm({ onDone }: { onDone: () => void }) {
     <form className="form" noValidate onSubmit={submit}>
       {FIELDS.map((f) => (
         <div className="field" key={f.name}>
-          <label htmlFor={`pf-${f.name}`}>{f.label}</label>
-          <input id={`pf-${f.name}`} name={f.name} type={f.type} autoComplete={f.autoComplete} aria-invalid={errors[f.name] ? true : undefined} aria-describedby={`pf-${f.name}-err`} />
+          <label htmlFor={`pf-${f.name}`}>{f.label}<Req /></label>
+          <input id={`pf-${f.name}`} name={f.name} type={f.type} autoComplete={f.autoComplete} required aria-invalid={errors[f.name] ? true : undefined} aria-describedby={`pf-${f.name}-err`} />
           <span className="field__error" id={`pf-${f.name}-err`}>{errors[f.name]}</span>
         </div>
       ))}

@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Icon } from '@/components/ui/Icon';
+import { Req } from '@/components/ui/Req';
 import { Select } from '@/components/ui/Select';
 import { LEASE as L, PLACES } from '@/data/lease';
 
@@ -75,13 +76,14 @@ export function LeaseForm() {
       <div className="lease-form__grid">
         {L.fields.map((f) => (
           <div className="lease-field" key={f.name}>
+            <label htmlFor={f.type === 'select' && place[f.name as PlaceKey] === OTHER ? `ls-${f.name}-pick` : `ls-${f.name}`}>{f.label}<Req /></label>
             {f.type === 'select' ? (() => {
               const key = f.name as PlaceKey, v = place[key], other = v === OTHER;
               return (
                 <>
                   <Select
-                    id={other ? `ls-${f.name}-pick` : `ls-${f.name}`} aria-label={f.label} aria-describedby={`ls-${f.name}-err`}
-                    placeholder={placeHint(key) || f.label} disabled={!!placeHint(key)}
+                    id={other ? `ls-${f.name}-pick` : `ls-${f.name}`} aria-required aria-describedby={`ls-${f.name}-err`}
+                    placeholder={placeHint(key) || L.selectPh} disabled={!!placeHint(key)}
                     value={v} options={placeOptions(key)} onChange={(nv) => pickPlace(key, nv)}
                     aria-invalid={errors[f.name] && !other ? true : undefined}
                   />
@@ -96,7 +98,7 @@ export function LeaseForm() {
               );
             })() : (
               <input
-                id={`ls-${f.name}`} name={f.name} type={f.type} autoComplete={f.auto} placeholder={f.label} aria-label={f.label}
+                id={`ls-${f.name}`} name={f.name} type={f.type} autoComplete={f.auto} required
                 inputMode={f.name === 'area' ? 'decimal' : undefined}
                 aria-invalid={errors[f.name] ? true : undefined} aria-describedby={`ls-${f.name}-err`}
               />

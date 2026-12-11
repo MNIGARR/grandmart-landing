@@ -62,6 +62,7 @@ export const LEASE = {
   /** küçə siyahıda yoxdursa: seçiləndə küçə adı əl ilə yazılır */
   streetOther: 'Siyahıda yoxdur – özüm yazacam',
   streetOtherPh: 'Küçənin adı',
+  selectPh: 'Seçin…',
   pickCityFirst: 'Əvvəlcə şəhəri seçin',
   pickDistrictFirst: 'Əvvəlcə rayonu seçin',
   fileTitle: 'Fayl əlavə et',

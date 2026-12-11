@@ -38,7 +38,7 @@
 /* forma */
 .lease-form { margin-top: clamp(44px, 7vw, 84px); display: grid; gap: 16px; }
 .lease-form__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
-.lease-field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.lease-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
 .lease-field input { width: 100%; min-height: 54px; padding: 0 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--c-border) 60%, transparent); background: var(--c-surface-2); color: var(--c-text); font: inherit; transition: border-color .2s, box-shadow .2s, background-color .2s; }
 .lease-field input::placeholder { color: var(--c-muted); }
 .lease-field input:focus { outline: none; border-color: var(--c-primary); background: var(--c-surface); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 16%, transparent); }

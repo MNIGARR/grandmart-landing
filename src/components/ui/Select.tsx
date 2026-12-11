@@ -17,6 +17,7 @@ interface Props {
   disabled?: boolean;
   'aria-label'?: string;
   'aria-invalid'?: boolean;
+  'aria-required'?: boolean;
   'aria-describedby'?: string;
 }
 

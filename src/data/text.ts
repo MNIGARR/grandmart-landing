@@ -16,6 +16,7 @@ export const TEXT = {
     { href: '#virtual', label: 'Oyun' },
     { href: '#katalog', label: 'Endirimlər' },
     { href: '/kampaniyalar', label: 'Kampaniyalar' },
+    { href: '/komikslar', label: 'Komikslər' },
     { href: FLYER_URL, label: 'Rəqəmsal jurnal' },
     { href: '#loyalliq', label: 'Ozio' },
     { href: '/xeberler', label: 'Xəbərlər' },

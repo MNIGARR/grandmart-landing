@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { Req } from '@/components/ui/Req';
 import { Select } from '@/components/ui/Select';
 import { SERVICE } from '@/data/service';
 
@@ -71,7 +72,7 @@ function FeedbackForm() {
   const error = (name: FieldName) => <span className="field__error" id={`svc-${name}-err`}>{errors[name]}</span>;
   const input = (name: 'name' | 'email' | 'phone', type: string, autoComplete: string) => (
     <div className="field">
-      <label htmlFor={`svc-${name}`}>{F[name]} *</label>
+      <label htmlFor={`svc-${name}`}>{F[name]}<Req /></label>
       <input {...props(name)} type={type} autoComplete={autoComplete} required value={values[name]} onChange={(e) => change(name, e.target.value)} />
       {error(name)}
     </div>
@@ -84,13 +85,13 @@ function FeedbackForm() {
         {input('email', 'email', 'email')}
         {input('phone', 'tel', 'tel')}
         <div className="field">
-          <label htmlFor="svc-type">{F.type} *</label>
-          <Select {...props('type')} placeholder={F.typePh} value={values.type} onChange={(v) => change('type', v)} options={F.types.map((t) => ({ value: t, label: t }))} />
+          <label htmlFor="svc-type">{F.type}<Req /></label>
+          <Select {...props('type')} aria-required placeholder={F.typePh} value={values.type} onChange={(v) => change('type', v)} options={F.types.map((t) => ({ value: t, label: t }))} />
           {error('type')}
         </div>
       </div>
       <div className="field">
-        <label htmlFor="svc-message">{F.message} *</label>
+        <label htmlFor="svc-message">{F.message}<Req /></label>
         <textarea {...props('message')} required value={values.message} onChange={(e) => change('message', e.target.value)} />
         {error('message')}
       </div>

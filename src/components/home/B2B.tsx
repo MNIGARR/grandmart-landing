@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Icon } from '@/components/ui/Icon';
+import { Req } from '@/components/ui/Req';
 import { Reveal } from '@/components/ui/Reveal';
 import { Select } from '@/components/ui/Select';
 import { TEXT } from '@/data/text';
@@ -97,19 +98,19 @@ export function B2B() {
               <form className="form" noValidate onSubmit={submit}>
                 <div className="form__row">
                   <div className="field">
-                    <label htmlFor="b2b-company">{B.company}</label>
+                    <label htmlFor="b2b-company">{B.company}<Req /></label>
                     <input {...aria('company')} ref={(el) => { refs.current.company = el; }} name="company" autoComplete="organization" required placeholder={B.companyPh} value={values.company} onChange={(e) => change('company', e.target.value)} />
                     {error('company')}
                   </div>
                   <div className="field">
-                    <label htmlFor="b2b-email">{B.email}</label>
+                    <label htmlFor="b2b-email">{B.email}<Req /></label>
                     <input {...aria('email')} ref={(el) => { refs.current.email = el; }} name="email" type="email" autoComplete="email" inputMode="email" required placeholder={B.emailPh} value={values.email} onChange={(e) => change('email', e.target.value)} />
                     {error('email')}
                   </div>
                 </div>
                 <div className="field">
-                  <label htmlFor="b2b-type">{B.type}</label>
-                  <Select {...aria('type')} ref={(el) => { refs.current.type = el; }} placeholder={B.typePh} value={values.type} onChange={(v) => change('type', v)} options={B.types.map((t) => ({ value: t, label: t }))} />
+                  <label htmlFor="b2b-type">{B.type}<Req /></label>
+                  <Select {...aria('type')} aria-required ref={(el) => { refs.current.type = el; }} placeholder={B.typePh} value={values.type} onChange={(v) => change('type', v)} options={B.types.map((t) => ({ value: t, label: t }))} />
                   {error('type')}
                 </div>
                 <div className="field">

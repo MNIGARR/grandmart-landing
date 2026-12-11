@@ -7,7 +7,17 @@
 .svc__card--contact dt { color: var(--c-muted); font-size: 14px; margin-top: 16px; }
 .svc__card--contact dd { margin: 4px 0 0; font-size: 19px; font-weight: 600; }
 .svc__card--contact { display: flex; flex-direction: column; align-items: flex-start; }
-.svc__map { flex: 1; width: 100%; min-height: 220px; margin-top: 18px; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+.svc__mapbox { position: relative; flex: 1; align-self: stretch; width: 100%; min-height: 220px; margin-top: 18px; display: flex; overflow: hidden; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); }
+.svc__map { flex: 1; width: 100%; min-height: 220px; border: 0; background: transparent; opacity: 0; transition: opacity .5s; }
+.svc__mapbox.is-loaded .svc__map { opacity: 1; }
+/* xəritə yüklənənə qədər: xəritə şəbəkəsini xatırladan yer tutucu */
+.svc__mapsk { position: absolute; inset: 0; display: grid; place-items: center; color: var(--c-muted); font-size: 14px; font-weight: 600; transition: opacity .4s; pointer-events: none;
+  background: linear-gradient(var(--c-border) 1px, transparent 1px) 0 0 / 100% 44px, linear-gradient(90deg, var(--c-border) 1px, transparent 1px) 0 0 / 44px 100%, linear-gradient(120deg, var(--c-surface-2), var(--c-surface)); }
+.svc__mapsk i { position: absolute; left: 50%; top: 42%; width: 22px; height: 22px; translate: -50% -50%; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--c-brand); animation: svc-pin 1.4s ease-in-out infinite; }
+.svc__mapsk span { margin-top: 70px; }
+.svc__mapbox.is-loaded .svc__mapsk { opacity: 0; }
+@keyframes svc-pin { 50% { translate: -50% -66%; } }
+@media (prefers-reduced-motion: reduce) { .svc__mapsk i { animation: none; } }
 .svc__maplink { margin-top: 10px; font-weight: 700; color: var(--c-primary); }
 .svc__card--rent { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; color: #fff; background: linear-gradient(135deg, var(--c-brand), var(--c-brand-dark)); }
 .svc__card--rent h2 { max-width: 12em; }
@@ -24,7 +34,7 @@
   position: absolute; right: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; pointer-events: none; filter: saturate(.92) contrast(.94);
   -webkit-mask-image: var(--fade); -webkit-mask-composite: source-in; mask-image: var(--fade); mask-composite: intersect; }
 .svc__center { margin-top: var(--section-y); }
-.svc__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: 8px; }
+.svc__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: clamp(24px, 4vw, 40px); }
 .svc__head h1 { font-size: clamp(28px, 3.6vw, 44px); }
 .svc__head p { margin-top: 8px; font-size: 18px; color: var(--c-muted); }
 .svc__tabs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -39,7 +49,7 @@
 .svc__file small { color: var(--c-muted); overflow-wrap: anywhere; }
 .svc__submit { width: 100%; min-height: 52px; }
 /* sual-cavab */
-.faq { display: grid; gap: 12px; margin-top: 22px; animation: svc-in .4s var(--ease-out); }
+.faq { display: grid; gap: 12px; animation: svc-in .4s var(--ease-out); }
 .faq__item { border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); transition: border-color .3s, box-shadow .3s; }
 .faq__item.is-open { border-color: color-mix(in srgb, var(--c-primary) 45%, var(--c-border)); box-shadow: var(--shadow-1); }
 .faq h3 { font-size: 17px; letter-spacing: -.01em; }
@@ -56,7 +66,7 @@
 .faq__panel p { padding: 0 20px 18px; max-width: 80ch; color: var(--c-muted); line-height: 1.65; }
 .faq__item.is-open .faq__panel { grid-template-rows: 1fr; opacity: 1; }
 /* istehlakçı hüquqları */
-.rights { margin-top: 18px; animation: svc-in .4s var(--ease-out); }
+.rights { animation: svc-in .4s var(--ease-out); }
 .rights__intro { max-width: 70ch; color: var(--c-muted); }
 .rights__grid { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .rights__grid li { display: flex; gap: 16px; padding: 22px; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); }

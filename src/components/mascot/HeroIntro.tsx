@@ -26,19 +26,43 @@ type Version = {
    * Yoxdursa, video sürüşdürməni addım-addım izləyir.
    */
   beats?: number[];
-  /** hərəkətin sonunda dayananda video donmuş görünməsin: son anın ətrafında bu qədər (s) yavaşca irəli-geri "nəfəs alır" */
-  idle?: number;
+  /** videonun üstündə hekayə danışan mətn: video bu aralıqda (s) olanda göstərilir */
+  story?: StoryPart[];
   /** telefonun dik ekranı üçün ayrıca şaquli (9:16) video: ekran bu nisbətdən (en/hündürlük) dar olanda onu oynayır */
   tall?: Omit<Version, 'tall' | 'wide' | 'talk'>;
 };
+type StoryPart = { from: number; to: number; /** 3-cü element 1: danışan kadrda görünmür (komikslərdəki kimi quyruq kadrın kənarına doğru olur) */
+  lines: [Who, string, (0 | 1)?][] };
 /** bu nisbətdən (en/hündürlük) dar ekranda şaquli video göstərilir (intro.css ilə eyni) */
 const TALL_BELOW = 0.7;
+/** videonun üstündə danışan personajlar: oğlan – Kapitan M, qız – MegaFlash, robot – MegaDost */
+const WHO = { robot: 'MegaDost', oglan: 'Kapitan M', qiz: 'MegaFlash' } as const;
+type Who = keyof typeof WHO;
+/** replikalar (kompüter və telefon videosu ayrıdır: kadrlar fərqli vaxtlara düşür) */
+const STORY_WIDE: StoryPart[] = [
+  { from: 0, to: 1.1, lines: [['robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?']] },
+  { from: 1.3, to: 4.5, lines: [['oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1], ['qiz', 'Mən hazıram! Səndən sürətli kim var?', 1], ['robot', 'Dayanın… siqnal alıram!']] },
+  { from: 4.6, to: 6.5, lines: [['robot', 'Skan edirəm… Tapdım! Megastore, dəqiq koordinat.', 1], ['qiz', 'Bəs bizi orada nə gözləyir?', 1], ['oglan', 'Rəflər dolu, qiymətlər aşağı. Gedək!', 1]] },
+  // uçuş: dünyaya doğru; yerə endikdən (≈7.5 s) sonra robot çatdıqlarını deyir
+  { from: 6.6, to: 7.5, lines: [['oglan', 'Bərk tutun!']] },
+  { from: 7.7, to: 9.9, lines: [['robot', 'Çatdıq! Budur, Megastore!']] },
+];
+// telefon videosu: 1.28 s – üçü birlikdə kameraya gülümsəyir · 5.11 s – dünya və Megastore işarəsi · 7.11 s – yerə endilər
+const STORY_TALL: StoryPart[] = [
+  { from: 0, to: 1.7, lines: [['robot', 'Salam, dostlar! Mən MegaDost, sizin ağıllı köməkçinizəm.'], ['oglan', 'Mən Kapitan M – ağır səbətlər mənə əmanət!'], ['qiz', 'Mən MegaFlash – yeni kampaniyaları ilk mən tapıram!']] },
+  { from: 1.8, to: 3.9, lines: [['robot', 'Sakit olun… Megastore-dan siqnal gəlir!']] },
+  { from: 4.0, to: 5.4, lines: [['robot', 'Skan etdim! Ən yaxşı qiymətlər məhz burada.'], ['qiz', 'Onda gecikməyək – şimşək kimi!'], ['oglan', 'Səbətlər mənlikdir!']] },
+  { from: 5.7, to: 6.8, lines: [['qiz', 'Mənim ardımca!']] },
+  { from: 6.9, to: 8.9, lines: [['robot', 'Çatdıq! Budur, Megastore!']] },
+];
 const VERSIONS: Record<IntroVersion, Version> = {
   son: { src: { hd: '/brand/intro3d-1080.mp4', sd: '/brand/intro3d-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940,
     // robot yaxınlaşır · digərləri onun yanına gəlir · danışırlar · robot dünyanı skan edir · Yerə, marketin qarşısına enirlər · içəri (sayt)
-    beats: [1.04, 2.04, 3.6, 6.28, 8.07],
+    // dayanacaqlar: robot gəlir; digərləri gəlir, danışırlar, robot qulağına toxunur; gözləri yaşıllaşır, dünyanı skan edir; sonra dünyaya uçub yerə enmə sona qədər oynayır
+    // dəqiq kadr vaxtları (videoda bu kadrlar tam (I) kadrdır: dayananda şəkil ən keyfiyyətli görünür)
+    beats: [0.6792, 4.2208, 6.1792], story: STORY_WIDE,
     // telefonda: robot yaxınlaşır, digərləri gəlir · robot skan edir · dünyaya dönürlər, marketin yeri işarələnir · Yerə enirlər · qapıya gedib içəri girirlər (sayt)
-    tall: { src: { hd: '/brand/intro4m-1080.mp4', sd: '/brand/intro4m-720.mp4' }, poster: '/brand/intro4m-poster.webp', end: 9, beats: [1.45, 2.25, 4.85, 6.05], idle: 0.32 } },
+    tall: { src: { hd: '/brand/intro4m-1080.mp4', sd: '/brand/intro4m-720.mp4' }, poster: '/brand/intro4m-poster.webp', end: 9, beats: [1.2767, 5.11, 7.11], story: STORY_TALL } },
   yeni: { src: { hd: '/brand/intro2-1080.mp4', sd: '/brand/intro2-720.mp4' }, poster: '/brand/intro2-poster.webp', end: 10 },
   kohne: { src: { hd: '/brand/intro-1080.mp4', sd: '/brand/intro-720.mp4' }, poster: '/brand/intro-poster.webp', end: 10.4, talk: [2.55, 3.875] },
 };
@@ -49,6 +73,10 @@ const AUTO_FROM = 0.9;
 const WHEEL_FULL = 2600;
 /** videonun sürüşdürməyə çatma sürəti (ms): kiçik – daha sərt, böyük – daha yumşaq */
 const SMOOTH_MS = 140;
+/** oynatma sürəti (1 = videonun öz sürəti): bir az yavaş, amma ağır çəkilmiş kimi yox */
+const SPEED = 0.8;
+/** dayanacaqda sürüşdürülməyəndə: geri qayıtmazdan əvvəl, geri nöqtədə və dayanacaqda gözləmə (ms) */
+const REST_MS = Infinity, LOW_MS = 150, HOME_MS = 250; // Infinity – dayanacaqda video dayanır; son hərəkətin geri qayıdıb təkrarlanması üçün: 400
 /**
  * Köhnə videoda qız danışanda (3.875 s) ağ köpük çıxır, oğlan danışanda (2.55–3.875 s) çıxmır: həmin vaxt eyni köpük
  * videonun eyni yerinə (1920x1080 koordinatlarında) üstdən qoyulur – qızın köpüyü gələndə o artıq orada olur.
@@ -86,6 +114,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const ambientRef = useRef<HTMLCanvasElement>(null);
+  const storyRef = useRef<HTMLDivElement>(null);
   const skipRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -93,7 +122,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     if (!root || !video) return;
     // dik telefon ekranında şaquli video (varsa) – ölçü, hərəkətlər və kadr fərqlidir
     const tall = !!TALL && root.clientWidth / Math.max(1, root.clientHeight) < TALL_BELOW;
-    const { src: SRC, end: END, beats: BEATS, idle: IDLE } = tall ? TALL : VERSIONS[version];
+    const { src: SRC, end: END, beats: BEATS, story: STORY } = tall ? TALL : VERSIONS[version];
     const ar = tall ? 9 / 16 : WIDE ?? 16 / 9;
     const ambient = tall ? null : ambientRef.current?.getContext('2d');
     let drawnAt = -1;
@@ -104,12 +133,33 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     /** open – video ekrandadır; leaving – sayta keçid gedir; closed – sayt görünür */
     let mode: 'open' | 'leaving' | 'closed' = startOpen ? 'open' : 'closed';
     const bornAt = performance.now();
+    let autoplay = 0;
+    // hekayə mətni: dəyişəndə əvvəlcə söndürülür, sonra yeni mətnlə yanır
+    const story = storyRef.current, storyText = story?.firstElementChild as HTMLElement | null;
+    let capIdx = -1, capTimer = 0;
+    const setCap = (i: number) => {
+      if (i === capIdx || !story || !storyText) return;
+      capIdx = i;
+      story.classList.remove('is-on');
+      window.clearTimeout(capTimer);
+      if (i >= 0 && STORY) capTimer = window.setTimeout(() => {
+        storyText.replaceChildren(...STORY[i].lines.map(([who, text, off], k) => {
+          const li = document.createElement('li'), b = document.createElement('b');
+          li.className = 'is-' + who + (off ? ' is-off' : ''); li.style.setProperty('--k', String(k));
+          b.textContent = WHO[who];
+          li.append(b, text);
+          return li;
+        }));
+        story.classList.add('is-on');
+      }, 260);
+    };
     let raf = 0, timeout = 0, last = 0, ready = false, loading = false, finish = false, upPx = 0, wantedAt = 0;
     /** yuxarı jest səhifə artıq başda dayananda başlayıb (aşağıdan sürətlə qalxanda ətalət videonu açmasın) */
     let fromTop = false, wheelAt = 0, wheelAbs = 0, wheelDir = 0, stepAt = 0;
     let target = 0, shown = 0; // sürüşdürmənin istədiyi və ekrandakı nisbət (0–1)
     let vel = 0; // hərəkətlərə bölünmüş videoda oynatma sürəti (nisbət/s, işarəli)
-    let idlePhase = 0, wob = 0, wobDir = -1; // dayananda "nəfəs alma": faza (ms) və geri çəkilmə (s)
+    // sürüşdürülməyəndə son hərəkət geri qayıdıb təkrarlanır: loopOn – dövr gedir, home – dayanacaq, low – geri qayıdış nöqtəsi
+    let loopOn = false, home = 0, low = 0, restFor = 0;
     let outShown = ''; // ekrana yazılmış --out
     let pending = 0; // video yüklənərkən istənən hərəkət (1/-1): hazır olan kimi oynayır, sürüşdürmə "itmir"
     let parked = false; // video yüklənməmiş səhifə aşağı sürüşdürülüb: yüklənən kimi video yuxarı çəkilib açılacaq
@@ -122,6 +172,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       if (mode === 'closed') return;
       mode = 'closed';
       played = true;
+      setCap(-1);
       window.clearTimeout(timeout);
       root.classList.add('is-hidden');
       root.classList.remove('is-leaving', 'is-returning', 'is-loading');
@@ -193,6 +244,9 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     const step = (dir: number) => {
       if (!stops || mode !== 'open') return;
       if (!ready) { pending = dir; return; }
+      // dövr gedirsə, əvvəlcə dayanacağa qayıdılır, sonra adi qaydada irəli/geri
+      if (loopOn) { loopOn = false; target = home; }
+      restFor = 0;
       const i = stops.findIndex((p) => p >= target - 1e-4);
       target = stops[Math.min(stops.length - 1, Math.max(0, i + dir))];
       // tərsinə dönəndə əvvəlki istiqamətdəki sürət dərhal sıfırlanır
@@ -205,38 +259,53 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       raf = requestAnimationFrame(frame);
       const dt = last ? now - last : 16;
       last = now;
-      if (!ready || mode === 'closed') return;
+      if (!ready || mode === 'closed') { if (!video.paused) video.pause(); return; }
+      let native = false; // irəli oynayarkən video özü oynayır (axtarışsız): kadrlar donmadan, bərabər gəlir
       if (stops) {
         // adi sürətlə oynayır (bir neçə hərəkət birdən istənibsə və ya geri gedəndə bir az tez): yumşaq başlayır,
         // hərəkətin sonuna yaxınlaşanda yavaşlayıb dayanır – kadr birdən donmur
+        // dayanıb və sürüşdürülmür: hərəkət geri qayıdır və təkrarlanır
+        if (!finish) {
+          if (shown === target) {
+            restFor += dt;
+            const k = stops.findIndex((p) => Math.abs(p - target) < 1e-4);
+            if (!loopOn && k >= 1 && k < stops.length - 1 && restFor > REST_MS) { loopOn = true; home = target; low = stops[k - 1]; target = low; restFor = 0; vel = 0; }
+            else if (loopOn && restFor > (target === home ? HOME_MS : LOW_MS)) { target = target === home ? low : home; restFor = 0; vel = 0; }
+          } else restFor = 0;
+        }
         const dist = target - shown, gap = Math.abs(dist);
-        const full = (Math.abs(dist) > 0.25 ? 1.8 : dist < 0 ? 1.5 : 1) / END;
+        const full = SPEED * (Math.abs(dist) > 0.25 ? 1.8 : dist < 0 ? 1.5 : 1) / END;
         const want = gap < 1e-4 ? 0 : Math.sign(dist) * Math.min(full, Math.max(0.12 / END, Math.sqrt(2 * gap * 2.2 / END)));
         vel += (want - vel) * (1 - Math.exp(-dt / 160));
-        const next = shown + vel * dt / 1000;
-        // hədəfi keçmir
-        if ((next - target) * Math.sign(dist) >= 0 || gap < 1e-4) { shown = target; vel = 0; } else shown = next;
+        const rate = vel * END; // videonun saniyəsi / real saniyə
+        if (dist > 1e-4 && rate > 0.18) {
+          // irəli gedirik: brauzerin öz oynatması (hər kadr axtarış deyil). Sürət hədəfə yaxınlaşdıqca azalır, çatanda dayanır
+          native = true;
+          const wasPaused = video.paused;
+          video.playbackRate = Math.min(4, Math.max(0.18, rate));
+          if (wasPaused) { if (!video.seeking) video.play().catch(() => {}); }
+          const cur = video.currentTime / END;
+          if (cur >= target - 1e-4) { video.pause(); video.currentTime = target * END; shown = target; vel = 0; native = false; }
+          else shown = Math.min(target, Math.max(shown, cur));
+        } else {
+          if (!video.paused) video.pause();
+          const next = shown + vel * dt / 1000;
+          // hədəfi keçmir
+          if ((next - target) * Math.sign(dist) >= 0 || gap < 1e-4) { shown = target; vel = 0; } else shown = next;
+        }
       } else {
         shown += (target - shown) * (1 - Math.exp(-dt / SMOOTH_MS));
         if (Math.abs(target - shown) < 0.0005) shown = target;
       }
-      let t = shown * END;
-      // dayanıb: son an ətrafında yavaşca irəli-geri (donmuş kadr görünməsin); hərəkət başlayanda yumşaq sönür
-      if (IDLE && stops && mode === 'open') {
-        const resting = shown === target && target < 1;
-        idlePhase = resting ? idlePhase + dt : 0;
-        const want = resting ? IDLE * (1 - Math.cos((idlePhase / 2800) * 2 * Math.PI)) / 2 : 0;
-        if (resting) wobDir = target === 0 ? 1 : -1; // başlanğıcda geriyə yer yoxdur – irəli
-        wob = resting ? want : wob * Math.exp(-dt / 140);
-        t = Math.min(END, Math.max(0, t + wobDir * wob));
-      }
+      const t = shown * END;
       // açar kadrlar sıxdır (hər 6 kadrda bir) – axtarış sürətlidir; əvvəlki bitməyibsə növbəti gözləyir
-      if (!video.seeking && Math.abs(video.currentTime - t) > 1 / 48) video.currentTime = t;
+      if (!native && !video.seeking && Math.abs(video.currentTime - t) > 1 / 48) video.currentTime = t;
       // --out yalnız dəyişəndə yazılır: hər kadr yazılan dəyişən bütün səhifənin üslubunu yenidən hesablatdırır
       const out = Math.min(1, Math.max(0, (shown - BLUR_FROM) / (1 - BLUR_FROM))).toFixed(3);
       if (out !== outShown) root.style.setProperty('--out', (outShown = out));
       // hərəkət bitib, növbəti sürüşdürmə gözlənilir
-      root.classList.toggle('is-waiting', stops ? shown === target && target < 1 : target < 0.02);
+      root.classList.toggle('is-waiting', stops ? (loopOn || shown === target) && target < 1 : target < 0.02);
+      if (STORY) { const ct = video.currentTime; setCap(STORY.findIndex((c) => ct >= c.from && ct <= c.to)); }
       if (TALK) root.classList.toggle('is-talking', video.currentTime >= TALK[0] && video.currentTime < TALK[1]);
       // videonun örtmədiyi yer (telefonda yuxarı-aşağı, enli ekranda yanlar) onun öz bulanıq rəngləri ilə dolur
       if (ambient && drawnAt !== video.currentTime && !video.seeking) {
@@ -258,16 +327,12 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       const big = frameW * Math.min(window.devicePixelRatio, 2) > 1500 && !(downlink && downlink < 5);
       const res = await fetch(big ? SRC.hd : SRC.sd, { signal: ctrl.signal });
       if (!res.ok || !res.body) throw new Error('video');
-      const total = Number(res.headers.get('content-length')) || 0;
       const reader = res.body.getReader();
       const parts: BlobPart[] = [];
-      let got = 0;
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         parts.push(value);
-        got += value.length;
-        if (total) root.style.setProperty('--loaded', (got / total).toFixed(3));
       }
       return (cached[version] = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })));
     };
@@ -290,6 +355,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       if (root.classList.contains('is-loading') && mode === 'open' && !parked) {
         root.classList.add('is-opening');
         window.setTimeout(() => root.classList.remove('is-opening'), 2100);
+        // diafraqma açılıb video görünəndən sonra video özü oynayır: robot yaxınlaşıb dayanana (ilk hərəkətin sonuna) qədər, sonra sürüşdürməni gözləyir
+        if (stops) autoplay = window.setTimeout(() => { if (mode === 'open' && target === 0 && shown === 0) step(1); }, 1100);
       }
       root.classList.remove('is-loading');
       if (mode === 'open') window.clearTimeout(timeout);
@@ -353,7 +420,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         // yeni jest: fasilədən sonra, istiqamət dəyişəndə, ətalət sönərkən qəfil güclənəndə (barmaq yenidən sürüşdürdü)
         // və ya hərəkət bitib dayanıbsa və təkər hələ də fırlanır (fasiləsiz fırlatmada video ilişib qalmasın)
         const abs = Math.abs(dy), dir = Math.sign(dy);
-        const idle = shown === target && now - stepAt > 300;
+        const idle = (shown === target || loopOn) && now - stepAt > 300;
         const again = fresh || dir !== wheelDir || (abs >= 8 && abs > wheelAbs * 1.6 && now - stepAt > 150) || (idle && abs >= 30);
         wheelAbs = abs;
         if (dir) wheelDir = dir;
@@ -404,6 +471,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       ctrl.abort();
       cancelAnimationFrame(raf);
       window.clearTimeout(timeout);
+      window.clearTimeout(autoplay);
+      window.clearTimeout(capTimer);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
@@ -426,6 +495,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         {TALK && <svg className="intro__bubble" viewBox="0 0 1920 1080" aria-hidden="true"><path d={BUBBLE} /></svg>}
       </div>
       <span className="intro__veil" aria-hidden="true" />
+      {/* videonun üstündə hekayəni danışan mətn (video vaxtına görə dəyişir) */}
+      <div ref={storyRef} className="intro__story" aria-live="polite"><ul /></div>
       {/* video yüklənənədək qarşılama: loqo, hərf-hərf açılan ad və yüklənmə nöqtələri (ilk kadr – qalaktika və robot – yalnız video hazır olanda görünür) */}
       <div className="intro__loader" aria-hidden="true">
         <svg className="intro__logo" viewBox={MARK_VIEWBOX} preserveAspectRatio="xMidYMid meet">
@@ -441,7 +512,6 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       </div>
       {/* video başlayanda: kamera diafraqması – ortadan kənarlara 8 xətt, aralarında növbə ilə qırmızı və sarı pərlər, sonra mərkəzdən açılır */}
       <span className="intro__aperture" aria-hidden="true" />
-      <span className="intro__bar" aria-hidden="true" />
       {/* düymə yox: sürüşdürməyi göstərən animasiyalı jest – kompüterdə siçan çarxı, telefonda barmaq sürüşməsi (klaviatura: ox / boşluq düymələri) */}
       <div className="intro__cue">
         <span className="sr-only">Davam etmək üçün sürüşdürün</span>
@@ -449,7 +519,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         <span className="intro__cue-touch" aria-hidden="true"><i /></span>
         <svg className="intro__cue-arrows" viewBox="0 0 20 22" aria-hidden="true"><path d="m3 2 7 7 7-7" /><path d="m3 11 7 7 7-7" /></svg>
       </div>
-      <button type="button" className="intro__skip" onClick={() => skipRef.current()}>Keç</button>
+      <button type="button" className="intro__skip" onClick={() => skipRef.current()}>Keç<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5v13l9.5-6.5z" /><path d="M16 5h2.6v14H16z" /></svg></button>
     </div>
   );
 }
