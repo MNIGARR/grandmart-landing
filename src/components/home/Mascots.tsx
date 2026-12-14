@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { AR_MODELS, MascotAR } from '@/components/home/MascotAR';
 import { CELL } from '@/components/mascot/MartiPlayer';
 import { Section } from '@/components/ui/Section';
 import { MASCOT_PROFILES, MASCOT_TEXT } from '@/data/mascots';
@@ -76,7 +77,7 @@ function Figure({ id, name }: { id: MascotId; name: string }) {
   );
 }
 
-function Card({ id, index, current }: { id: MascotId; index: number; current: boolean }) {
+function Card({ id, index, current, onAR }: { id: MascotId; index: number; current: boolean; onAR: (id: MascotId) => void }) {
   const p = MASCOT_PROFILES[id];
   const photo = PHOTOS[id];
   // üzərinə gələndə / seçiləndə kiçik sıçrayış; animasiya bitəndə sıfırlanır
@@ -132,6 +133,12 @@ function Card({ id, index, current }: { id: MascotId; index: number; current: bo
           {p.traits.map((t) => <li key={t}>{t}</li>)}
         </ul>
         <button className="crew__more" type="button" aria-expanded={flipped} onClick={flip}>{MASCOT_TEXT.flip} <span aria-hidden="true">↻</span></button>
+        {AR_MODELS[id] && (
+          <button className="crew__ar" type="button" aria-haspopup="dialog" onClick={() => onAR(id)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" /></svg>
+            {MASCOT_TEXT.ar.button}
+          </button>
+        )}
         <button
           className="crew__pick"
           type="button"
@@ -168,12 +175,14 @@ const subscribe = (cb: () => void) => {
 /** Ana səhifə: maskotların tanıtımı; seçilən maskot küncdəki köməkçini əvəz edir (bax: Marti) */
 export function Mascots() {
   const current = useSyncExternalStore(subscribe, getMascot, () => null);
+  const [ar, setAr] = useState<MascotId | null>(null);
 
   return (
     <Section id="maskotlar" titleId="crewTitle" eyebrow={MASCOT_TEXT.eyebrow} title={MASCOT_TEXT.title} lead={MASCOT_TEXT.lead}>
       <ul className="crew">
-        {CARDS.map((id, i) => <Card key={id} id={id} index={i} current={current === id} />)}
+        {CARDS.map((id, i) => <Card key={id} id={id} index={i} current={current === id} onAR={setAr} />)}
       </ul>
+      <MascotAR id={ar} onClose={() => setAr(null)} />
     </Section>
   );
 }

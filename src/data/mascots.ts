@@ -58,5 +58,14 @@ export const MASCOT_TEXT = {
   flip: 'Hekayəsini oxu',
   flipBack: 'Kartı geri çevir',
   labels: { power: 'Güc', motto: 'Şüar', story: 'Hekayə' },
-  pickLabel: (name: string) => `${name} – köməkçi kimi seç`
+  pickLabel: (name: string) => `${name} – köməkçi kimi seç`,
+  /** AR pəncərəsi (MascotAR.tsx): loading, ready, error – modelin altındakı izah */
+  ar: {
+    button: 'Otağında gör',
+    title: (name: string) => `${name} sizin otağınızda`,
+    start: 'Kamerada göstər',
+    loading: 'Model yüklənir…',
+    ready: 'Modeli barmaqla fırladın. Telefonda «Kamerada göstər» düyməsinə basıb döşəməyə və ya masaya tutun. Düymə yoxdursa, cihaz AR dəstəkləmir.',
+    error: 'Model yüklənmədi. İnternet bağlantısını yoxlayıb pəncərəni yenidən açın.'
+  }
 };

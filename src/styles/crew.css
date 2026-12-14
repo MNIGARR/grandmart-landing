@@ -66,6 +66,18 @@
 .crew__pick:active { transform: scale(.98); }
 .crew__pick[aria-pressed="true"] { background: color-mix(in srgb, var(--tone) 18%, var(--c-surface-2)); color: var(--c-text); cursor: default; }
 
+/* "Otağında gör" (AR) düyməsi və pəncərəsi */
+.crew__ar { align-self: stretch; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: auto; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-surface-2); color: var(--c-text); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: border-color .2s; }
+.crew__ar:hover { border-color: var(--tone); }
+.crew__ar:focus-visible { outline: 2px solid var(--c-yellow); outline-offset: 2px; }
+.crew__ar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.crew__ar + .crew__pick { margin-top: 0; }
+.modal.ar { width: min(520px, calc(100% - 24px)); padding: 18px; text-align: center; }
+.ar__title { margin: 4px 44px 12px; font-size: 21px; }
+.ar__viewer { display: block; width: 100%; height: min(60dvh, 500px); border-radius: 12px; background: radial-gradient(circle at 50% 40%, var(--c-surface), var(--c-surface-2) 75%); }
+.ar__start { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; white-space: nowrap; background: var(--c-primary); color: var(--c-primary-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ar__hint { margin: 12px 0 0; color: var(--c-muted); font-size: 13.5px; line-height: 1.5; }
+
 @media (max-width: 899px) {
   /* planşet və telefonda kartlar yan-yana sürüşdürülür */
   .crew { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(clamp(16px, 4vw, 72px) * -1); padding: 4px clamp(16px, 4vw, 72px) 10px; scroll-padding-inline: clamp(16px, 4vw, 72px); }

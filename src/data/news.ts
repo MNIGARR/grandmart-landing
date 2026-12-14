@@ -52,12 +52,12 @@ export const NEWS: readonly NewsItem[] = [
     link: { label: 'Endirimli məhsullara bax', href: '/endirimler' }
   },
   {
-    id: 'local-farm', tag: 'Tərəfdaşlıq', iso: '2026-11-19', image: '/news/local-farm.jpg', alt: 'Fermer qadın tarlada tərəvəz yığır',
-    title: 'Yerli fermerlərlə əməkdaşlıq genişlənir',
-    text: 'Rəflərimizdə yerli təsərrüfatlardan gələn tərəvəz və meyvələrin çeşidi artırılıb.',
+    id: 'local-farm', tag: 'Tərəfdaşlıq', iso: '2026-11-19', image: '/news/Beynelxalq Perakende Ticaret İshchileri-gunu.png', alt: 'Fermer qadın tarlada tərəvəz yığır',
+    title: 'Gələcəkdə rəflərimizdə daha çox yerli məhsul olacaq',
+    text: '12 Dekabr – Beynəlxalq Pərakəndə Ticarət İşçiləri Günü .',
     body: [
-      'Rəflərimizdə yerli tərəvəz və meyvələrin çeşidini artırmaq üçün yerli təsərrüfatlarla əməkdaşlığı genişləndiririk.',
-      'Məqsədimiz məhsulun tarladan rəfə daha qısa yolla çatması və alıcıya daha təzə məhsul təklif etməkdir. Əməkdaşlıq etmək istəyən fermerlər Partnyorluq səhifəsindən müraciət edə bilər.'
+      'Hər gün alış-veriş edərkən pərakəndə ticarətdə çalışan insanların yalnız bir qismi ilə qarşılaşırıq. Rəfdən götürdüyümüz hər bir məhsulda isə bəlkə də heç vaxt qarşılaşmayacağımız insanların da əməyi var.',
+      '12 dekabr – Beynəlxalq Pərakəndə Ticarət İşçiləri Günü münasibətilə ölkəmizin hər bir guşəsində bu sahədə çalışan, milyonlarla insanın gündəlik ehtiyaclarının qarşılanmasına töhfə verən bütün həmkarlarımıza dərin minnətdarlığımızı bildiririk. Əməyinizə, peşəkarlığınıza və fədakarlığınıza görə təşəkkür edirik.'
     ],
     link: { label: 'Partnyorluq səhifəsi', href: '/partnyor' }
   },
@@ -72,7 +72,7 @@ export const NEWS: readonly NewsItem[] = [
     link: { label: 'Rəqəmsal jurnalı aç', href: FLYER_URL, external: true }
   },
   {
-    id: 'charity', tag: 'Sosial layihə', iso: '2026-11-05', image: '/news/charity.jpg', alt: 'Könüllülər ərzaq qutularını daşıyır',
+    id: 'charity', tag: 'Sosial layihə', iso: '2026-11-05', image: '/news/sebet.jpeg', alt: 'Könüllülər ərzaq qutularını daşıyır',
     title: '“Bir səbət xeyirxahlıq” aksiyası başladı',
     text: 'Filiallardakı xüsusi səbətlərə qoyduğunuz ərzaq məhsulları ehtiyacı olan ailələrə çatdırılacaq.',
     body: [
