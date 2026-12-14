@@ -42,6 +42,8 @@ const WIDE_W = 2200, WIDE_H = 940;
  * 4-cü element 1: danışan kadrda görünmür (komikslərdəki kimi quyruq kadrın kənarına doğru olur).
  */
 type StoryPart = { from: number; to: number; lines: [number, Who, string, (0 | 1)?, Place?][] };
+/** telefon videosunda personajların dünyaya döndüyü an (s): replika onlarla birlikdə aşağı enir */
+const TURN_AT = 2.9;
 /** bu nisbətdən (en/hündürlük) dar ekranda şaquli video göstərilir (intro.css ilə eyni) */
 const TALL_BELOW = 0.7;
 /** videonun üstündə danışan personajlar: oğlan – Kapitan M, qız – MegaFlash, robot – MegaDost */
@@ -57,14 +59,19 @@ function fitBubble(li: HTMLElement) {
   const t = li.querySelector('span');
   if (!t) return;
   const em = parseFloat(getComputedStyle(li).fontSize) || 16;
-  t.style.maxWidth = `${(Math.sqrt((t.textContent ?? '').length) * 1.2).toFixed(2)}em`;
+  // --wrap (intro.css): böyük ədəd – daha enli və alçaq balon
+  const wrap = parseFloat(getComputedStyle(li).getPropertyValue('--wrap')) || 1.2;
+  t.style.maxWidth = `${(Math.sqrt((t.textContent ?? '').length) * wrap).toFixed(2)}em`;
   li.style.scale = '1'; // giriş animasiyasının kiçiltməsi ölçməyə qarışmasın
   const range = document.createRange();
   range.selectNodeContents(t);
   const w = range.getBoundingClientRect().width / em, h = t.offsetHeight / em;
   li.style.scale = '';
+  t.style.maxWidth = `${(w + 0.05).toFixed(2)}em`; // blok ən uzun sətrin eninə sıxılır – yoxsa mətn balonda sağa sürüşür
   // düzbucaqlının küncləri ellipsin içində qalsın deyə √2 (≈1,41) dəfədən bir az böyük
-  li.style.width = `${(w * 1.46 + 0.8).toFixed(2)}em`;
+  // --side (intro.css): kiçik ədəd – balonun yanları daha çox kəsilir
+  const side = parseFloat(getComputedStyle(li).getPropertyValue('--side')) || 1.46;
+  li.style.width = `${(w * side + 0.8).toFixed(2)}em`;
   li.style.height = `${(h * 1.46 + 0.9).toFixed(2)}em`;
 }
 /**
@@ -84,10 +91,8 @@ const STORY_WIDE: StoryPart[] = [
 // telefon videosu: 1.28 s – üçü birlikdə kameraya gülümsəyir · 5.11 s – dünya və Megastore işarəsi · 7.11 s – yerə endilər
 const STORY_TALL: StoryPart[] = [
   { from: 0, to: 1.7, lines: [[0.6, 'robot', 'Salam, dostlar! Mən MegaDost, sizin ağıllı köməkçinizəm.'], [1.0, 'oglan', 'Mən Kapitan M – ağır səbətlər mənə əmanət!'], [1.2, 'qiz', 'Mən MegaFlash – yeni kampaniyaları ilk mən tapıram!']] },
-  // 2.0 – robotun gözləri yaşıllaşır
-  { from: 1.75, to: 3.9, lines: [[2.05, 'robot', 'Sakit olun… Megastore-dan siqnal gəlir!']] },
-  // 4.25 – dünyada Megastore işarəsi çıxır
-  { from: 4.0, to: 5.4, lines: [[4.3, 'robot', 'Skan etdim! Ən yaxşı qiymətlər məhz burada.'], [4.7, 'qiz', 'Onda gecikməyək – şimşək kimi!'], [5.0, 'oglan', 'Səbətlər mənlikdir!']] },
+  // 2.0 – robotun gözləri yaşıllaşır · 2.9 – dünyaya dönürlər (balon onlarla birlikdə aşağı enir: is-low) · 4.25 – Megastore işarəsi çıxır
+  { from: 1.75, to: 5.4, lines: [[2.05, 'robot', 'Sakit olun… Megastore-dan siqnal gəlir! Skan etdim! Ən yaxşı qiymətlər məhz burada.'], [4.7, 'qiz', 'Onda gecikməyək – şimşək kimi!'], [5.0, 'oglan', 'Səbətlər mənlikdir!']] },
   { from: 6.6, to: 8.9, lines: [[6.9, 'robot', 'Çatdıq! Budur, Megastore!']] },
 ];
 const INTRO = {
@@ -173,6 +178,7 @@ export function HeroIntro() {
           li.append(b, t);
           return li;
         }));
+        story.dataset.scene = String(i); // dik telefonda balonların yeri səhnəyə görədir (intro.css)
         storyText.querySelectorAll('li').forEach((li) => fitBubble(li as HTMLElement));
         story.classList.add('is-on');
       }, 260);
@@ -330,6 +336,7 @@ export function HeroIntro() {
       root.classList.toggle('is-waiting', stops ? (loopOn || shown === target) && target < 1 : target < 0.02);
       if (STORY) {
         const ct = video.currentTime;
+        story?.classList.toggle('is-low', ct >= TURN_AT);
         setCap(STORY.findIndex((c) => ct >= c.from && ct <= c.to));
         // hər balon öz anında açılır; geri sürüşdürəndə həmin andan əvvəl yenidən yox olur
         for (const li of storyText?.children ?? []) li.classList.toggle('is-said', ct >= Number((li as HTMLElement).dataset.at));

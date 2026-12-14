@@ -101,11 +101,6 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
         ctx.canvas.dataset.clip = action; // göz şüası hansı kadrın göründüyünü buradan bilir
         ctx.canvas.dataset.frame = String(f);
         ctx.canvas.dataset.who = getMascot();
-        const feet = action === 'fly' ? MASCOTS[getMascot()].feet?.[f] : undefined;
-        if (feet) { // alov ayaqların altından çıxsın: yer kadra görə dəyişir
-          const box = ctx.canvas.parentElement!.style;
-          [feet[0] / CELL.w, feet[1] / CELL.h, feet[2] / CELL.w, feet[3] / CELL.h].forEach((v, i) => box.setProperty(['--f1x', '--f1y', '--f2x', '--f2y'][i], (v * 100).toFixed(1) + '%'));
-        }
         ctx.clearRect(0, 0, CELL.w, CELL.h);
         ctx.drawImage(img, (f % CELL.cols) * CELL.w, Math.floor(f / CELL.cols) * CELL.h, CELL.w, CELL.h, 0, 0, CELL.w, CELL.h);
       }

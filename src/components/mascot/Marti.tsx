@@ -162,6 +162,8 @@ export function Marti() {
       if (moving) movedAt = performance.now();
       const now = performance.now();
       const mascot = MASCOTS[getMascot()];
+      // uçuş klipi duruşla eynidirsə (robot), dəyişmir – yoxsa animasiya əvvəldən başlayıb sıçrayardı
+      const hovers = !!mascot.fly && mascot.fly.file === mascot.idle?.file;
       // yuxarı sürüşdürəndə şousu bunun üçün olan maskot (Kapitan M) şousunu, aşağı sürüşdürəndə "dive" klipini oynayır;
       // ardınca 3 san dincəlir (bu müddətdə klip bitəndən sonra adi uçuş davam edir)
       const special = moving && !showing && now > showUntil ? (velocity < 0 ? (mascot.show?.scrollUp ? 'show' : null) : mascot.dive ? 'dive' : null) : null;
@@ -171,7 +173,7 @@ export function Marti() {
         if (flying) { flying = false; root.classList.remove('is-flying'); }
         play(special);
       // dalışı olan maskotun köhnə yan uçuşu (fly) yoxdur: dalışlar arasında görünməsin
-      } else if (moving && !flying && !showing && !mascot.dive && now > showUntil - 3000) { flying = true; play('fly'); root.classList.add('is-flying'); }
+      } else if (moving && !flying && !showing && !mascot.dive && !hovers && now > showUntil - 3000) { flying = true; play('fly'); root.classList.add('is-flying'); }
       if (flying && performance.now() - movedAt > 500) { flying = false; play('idle'); root.classList.remove('is-flying'); }
     };
     frame();
@@ -197,7 +199,7 @@ export function Marti() {
       const r = view.getBoundingClientRect();
       const from: [number, number] = [r.left + r.width / 2, r.top + r.height * 0.4]; // sinə (oğlanın M nişanı)
       setBeam({ x: tx, y: ty, from, bolts: me.strike === 'lightning' ? [bolt(from, [tx, ty], 34), bolt(from, [tx, ty], 50), bolt(from, [tx, ty], 22)] : [] });
-      play(me.beam.clip);
+      if (me.beam.clip !== 'idle') play(me.beam.clip); // 'idle' onsuz da oynayır
       say(`${(el.textContent || '').trim() || 'Gedirik'}!`, 1400);
       window.setTimeout(() => {
         setBeam(null);
@@ -308,7 +310,7 @@ export function Marti() {
     };
     const other = MASCOTS[to];
     const next = new Image();
-    next.src = `${other.sheets}/thumbs.webp`;
+    next.src = `${other.sheets}/${other.idle?.file ?? 'idle'}.webp`;
     if (next.complete) { spin(); return; }
     say('Bir saniyə…', 4000);
     next.onload = () => { window.clearTimeout(bubbleTimer.current); setBubble(null); spin(); };
@@ -377,7 +379,6 @@ export function Marti() {
           )}
           <div ref={bodyRef} className="marti__body">
             <div className="marti__bob">
-              <span className="marti__trail" aria-hidden="true" />
               <MartiPlayer action={move.action} run={move.run} who={swaps} onDone={() => play('idle')} />
             </div>
           </div>

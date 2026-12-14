@@ -47,7 +47,8 @@
  * ekranı tam örtür (yanlardan azca kəsilə bilər), bulanıq fon və kənar maskası lazım deyil.
  */
 @container (aspect-ratio < 0.7) {
-  .intro--tall .intro__frame { aspect-ratio: 9 / 16; top: 50%; width: max(100cqw, 100cqh * 9 / 16); background-image: var(--poster-tall); -webkit-mask-image: none; mask-image: none; }
+  /* kadr ekrandan hündürdürsə, əvvəlcə aşağıdan kəsilir (9%-ə qədər): personajların üstündə replikalara yer qalır */
+  .intro--tall .intro__frame { aspect-ratio: 9 / 16; top: min(0px, 100cqh - .91 * max(100cqw * 16 / 9, 100cqh)); translate: -50% 0; width: max(100cqw, 100cqh * 9 / 16); background-image: var(--poster-tall); -webkit-mask-image: none; mask-image: none; }
   .intro--tall .intro__ambient { display: none; }
 }
 .intro__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -200,16 +201,30 @@ html:not(.js) .intro { display: none; }
 @container (aspect-ratio >= 0.7) and (orientation: portrait) { .intro__story { top: 46%; } }
 
 /*
- * Dik telefon ekranı: üç maskot kadrda yan-yana (oğlan solda, robot ortada, qız sağda) – replikalar üst-üstə yığılmır, hər biri öz yerində:
- * robot – ən yuxarıda; oğlan – solda ortada; qız – sağda, oğlandan aşağıda. Yalnız biri danışanda da yeri eynidir.
+ * Dik telefon ekranı: balonlar personajların üstünə düşmür, başlarının üstündə durur. top – balonun aşağı kənarıdır (translate -100%),
+ * videonun kadrına görə hesablanır: --ft – kadrın yuxarı kənarı, --fh – hündürlüyü (.intro--tall .intro__frame ilə eyni).
+ * data-scene – STORY_TALL-dakı səhnənin nömrəsi: hər səhnədə başlar fərqli hündürlükdədir.
  */
 @container (aspect-ratio < 0.7) {
-  .intro__story { inset: 0; padding: 0 0 clamp(112px, 16cqh, 140px); }
+  .intro__story { inset: 0; padding: 0; --fh: max(100cqh, 100cqw * 16 / 9); --ft: min(0px, 100cqh - .91 * var(--fh)); }
   .intro__story ul { position: relative; display: block; width: 100%; height: 100%; margin: 0; }
-  .intro__story li { position: absolute; margin: 0; font-size: clamp(12px, 3.3cqw, 15px); }
-  .intro__story li.is-robot { top: 2.2%; left: 50%; translate: -50% 0; }
-  .intro__story li.is-oglan { top: 36%; left: 3cqw; }
-  .intro__story li.is-qiz { top: 52%; right: 3cqw; left: auto; }
+  .intro__story li { position: absolute; margin: 0; font-size: clamp(11px, 3.15cqw, 15px); }
+  /* robot: ortada, enli və alçaq balon – başının üstündəki dar yerə sığsın */
+  .intro__story li.is-robot { --wrap: 2.3; --side: 1.22; left: 50%; translate: -50% -100%; z-index: 1; top: max(11em, var(--ft) + .21 * var(--fh) - 12px); }
+  /* oğlan və qız: yanlarda, robotun balonundan yuxarıda */
+  .intro__story li.is-oglan, .intro__story li.is-qiz { --wrap: 1.45; translate: 0 -100%; top: max(7.2em, var(--ft) + .175 * var(--fh) - 44px); }
+  .intro__story li.is-oglan { left: 2cqw; }
+  .intro__story li.is-qiz { right: 2cqw; left: auto; }
+  /* 2-ci səhnə (siqnal, sonra dünya): robotun balonu əvvəlcə başının üstündədir, onlar dönəndə (is-low) pinin üstünə enir; oğlan və qız pinin yanlarında, başlarının üstündə – pinə toxunmurlar */
+  .intro__story[data-scene="1"] li.is-robot { --side: 1.32; transition: top .5s var(--ease-out); }
+  .intro__story.is-low[data-scene="1"] li.is-robot { top: calc(var(--ft) + .3 * var(--fh) - 28px); }
+  /* pinin üstündə quyruq pinə sancılmış kimi görünürdü – gizlədilir (robotun başının üstündə olanda qalır) */
+  .intro__story[data-scene="1"] li.is-robot::after { transition: opacity .25s; }
+  .intro__story.is-low[data-scene="1"] li.is-robot::after { opacity: 0; }
+  .intro__story[data-scene="1"] li.is-oglan { top: calc(var(--ft) + .44 * var(--fh) - 22px); }
+  .intro__story[data-scene="1"] li.is-qiz { top: calc(var(--ft) + .465 * var(--fh) - 22px); }
+  /* 3-cü səhnə (yerə eniblər): lövhənin altında, başların üstündə */
+  .intro__story[data-scene="2"] li.is-robot { top: calc(var(--ft) + .48 * var(--fh)); }
 }
 
 /* açıq temada videonun örtmədiyi zolaqlar qara yox, saytın ağ fonudur */
