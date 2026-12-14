@@ -36,8 +36,12 @@ type Version = {
 type Place = { x: number; y: number; to?: { x: number; y: number } };
 /** enli videonun ölçüsü: faizləri eyni vahidə gətirib quyruğun bucağını hesablamaq üçün */
 const WIDE_W = 2200, WIDE_H = 940;
-type StoryPart = { from: number; to: number; /** 3-cü element 1: danışan kadrda görünmür (komikslərdəki kimi quyruq kadrın kənarına doğru olur) */
-  lines: [Who, string, (0 | 1)?, Place?][] };
+/**
+ * lines: [an, danışan, mətn, kadrdan kənar, yer]. an – balonun açıldığı video saniyəsi (hərəkətlə eyni vaxtda); video dayanacaqda
+ * dayanırsa, həmin parçanın bütün anları dayanacaqdan əvvəl olmalıdır. from isə ilk andan ~0.3 s tez olsun (balonlar əvvəlcədən qurulur).
+ * 4-cü element 1: danışan kadrda görünmür (komikslərdəki kimi quyruq kadrın kənarına doğru olur).
+ */
+type StoryPart = { from: number; to: number; lines: [number, Who, string, (0 | 1)?, Place?][] };
 /** bu nisbətdən (en/hündürlük) dar ekranda şaquli video göstərilir (intro.css ilə eyni) */
 const TALL_BELOW = 0.7;
 /** videonun üstündə danışan personajlar: oğlan – Kapitan M, qız – MegaFlash, robot – MegaDost */
@@ -70,18 +74,23 @@ function fitBubble(li: HTMLElement) {
  */
 const ROBOT_R: Place = { x: 80, y: 30, to: { x: 62, y: 33 } }; // robotun sağında, quyruq onun başına doğru
 const STORY_WIDE: StoryPart[] = [
-  { from: 0, to: 1.1, lines: [['robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?', 0, ROBOT_R]] },
-  { from: 1.3, to: 4.5, lines: [['oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1, { x: 15, y: 77 }], ['qiz', 'Mən hazıram! Səndən sürətli kim var?', 1, { x: 85, y: 77 }], ['robot', 'Dayanın… siqnal alıram!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
-  { from: 4.6, to: 6.5, lines: [['robot', 'Skan edirəm… Tapdım! Megastore, dəqiq koordinat.', 1, { x: 22, y: 24 }], ['qiz', 'Bəs bizi orada nə gözləyir?', 1, { x: 84, y: 78 }], ['oglan', 'Rəflər dolu, qiymətlər aşağı. Gedək!', 1, { x: 16, y: 78 }]] },
+  // 0.45 – robot yaxınlaşıb gülümsəyir
+  { from: 0, to: 1.1, lines: [[0.45, 'robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?', 0, ROBOT_R]] },
+  // 2.2 – oğlan danışır · 3.0 – qız danışır · 3.75 – robot qulağına toxunur
+  { from: 1.3, to: 4.5, lines: [[2.2, 'oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1, { x: 15, y: 77 }], [3.0, 'qiz', 'Mən hazıram! Səndən sürətli kim var?', 1, { x: 85, y: 77 }], [3.75, 'robot', 'Dayanın… siqnal alıram!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
+  // 5.4 – xəritədə Megastore işarəsi çıxır
+  { from: 4.6, to: 6.5, lines: [[5.4, 'robot', 'Skan edirəm… Tapdım! Megastore, dəqiq koordinat.', 1, { x: 22, y: 24 }], [5.75, 'qiz', 'Bəs bizi orada nə gözləyir?', 1, { x: 84, y: 78 }], [6.05, 'oglan', 'Rəflər dolu, qiymətlər aşağı. Gedək!', 1, { x: 16, y: 78 }]] },
   // uçuş: dünyaya doğru; yerə endikdən (≈7.5 s) sonra robot çatdıqlarını deyir (sol yuxarı səma boşdur; sağda Megastore lövhəsidir)
-  { from: 7.7, to: 9.9, lines: [['robot', 'Çatdıq! Budur, Megastore!', 0, { x: 33, y: 20, to: { x: 47, y: 42 } }]] },
+  { from: 7.5, to: 9.9, lines: [[7.9, 'robot', 'Çatdıq! Budur, Megastore!', 0, { x: 33, y: 20, to: { x: 47, y: 42 } }]] },
 ];
 // telefon videosu: 1.28 s – üçü birlikdə kameraya gülümsəyir · 5.11 s – dünya və Megastore işarəsi · 7.11 s – yerə endilər
 const STORY_TALL: StoryPart[] = [
-  { from: 0, to: 1.7, lines: [['robot', 'Salam, dostlar! Mən MegaDost, sizin ağıllı köməkçinizəm.'], ['oglan', 'Mən Kapitan M – ağır səbətlər mənə əmanət!'], ['qiz', 'Mən MegaFlash – yeni kampaniyaları ilk mən tapıram!']] },
-  { from: 1.8, to: 3.9, lines: [['robot', 'Sakit olun… Megastore-dan siqnal gəlir!']] },
-  { from: 4.0, to: 5.4, lines: [['robot', 'Skan etdim! Ən yaxşı qiymətlər məhz burada.'], ['qiz', 'Onda gecikməyək – şimşək kimi!'], ['oglan', 'Səbətlər mənlikdir!']] },
-  { from: 6.9, to: 8.9, lines: [['robot', 'Çatdıq! Budur, Megastore!']] },
+  { from: 0, to: 1.7, lines: [[0.6, 'robot', 'Salam, dostlar! Mən MegaDost, sizin ağıllı köməkçinizəm.'], [1.0, 'oglan', 'Mən Kapitan M – ağır səbətlər mənə əmanət!'], [1.2, 'qiz', 'Mən MegaFlash – yeni kampaniyaları ilk mən tapıram!']] },
+  // 2.0 – robotun gözləri yaşıllaşır
+  { from: 1.75, to: 3.9, lines: [[2.05, 'robot', 'Sakit olun… Megastore-dan siqnal gəlir!']] },
+  // 4.25 – dünyada Megastore işarəsi çıxır
+  { from: 4.0, to: 5.4, lines: [[4.3, 'robot', 'Skan etdim! Ən yaxşı qiymətlər məhz burada.'], [4.7, 'qiz', 'Onda gecikməyək – şimşək kimi!'], [5.0, 'oglan', 'Səbətlər mənlikdir!']] },
+  { from: 6.6, to: 8.9, lines: [[6.9, 'robot', 'Çatdıq! Budur, Megastore!']] },
 ];
 const INTRO = {
   src: { hd: '/brand/intro3d-1080.mp4', sd: '/brand/intro3d-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940,
@@ -155,9 +164,9 @@ export function HeroIntro() {
       story.classList.remove('is-on');
       window.clearTimeout(capTimer);
       if (i >= 0 && STORY) capTimer = window.setTimeout(() => {
-        storyText.replaceChildren(...STORY[i].lines.map(([who, text, off, place], k) => {
+        storyText.replaceChildren(...STORY[i].lines.map(([at, who, text, off, place]) => {
           const li = document.createElement('li'), b = document.createElement('b');
-          li.className = 'is-' + who + (off ? ' is-off' : '') + (place?.to ? ' tail-aim' : ''); li.style.setProperty('--k', String(k));
+          li.className = 'is-' + who + (off ? ' is-off' : '') + (place?.to ? ' tail-aim' : ''); li.dataset.at = String(at);
           if (place) { li.style.setProperty('--x', place.x + '%'); li.style.setProperty('--y', place.y + '%'); }
           // quyruğun bucağı (dərəcə, 0 – sağa, 90 – aşağı): balonun mərkəzindən danışanın yerinə
           if (place?.to) li.style.setProperty('--ta', `${Math.atan2((place.to.y - place.y) * WIDE_H, (place.to.x - place.x) * WIDE_W) * 180 / Math.PI}deg`);
@@ -321,7 +330,12 @@ export function HeroIntro() {
       if (out !== outShown) root.style.setProperty('--out', (outShown = out));
       // hərəkət bitib, növbəti sürüşdürmə gözlənilir
       root.classList.toggle('is-waiting', stops ? (loopOn || shown === target) && target < 1 : target < 0.02);
-      if (STORY) { const ct = video.currentTime; setCap(STORY.findIndex((c) => ct >= c.from && ct <= c.to)); }
+      if (STORY) {
+        const ct = video.currentTime;
+        setCap(STORY.findIndex((c) => ct >= c.from && ct <= c.to));
+        // hər balon öz anında açılır; geri sürüşdürəndə həmin andan əvvəl yenidən yox olur
+        for (const li of storyText?.children ?? []) li.classList.toggle('is-said', ct >= Number((li as HTMLElement).dataset.at));
+      }
       // videonun örtmədiyi yer (telefonda yuxarı-aşağı, enli ekranda yanlar) onun öz bulanıq rəngləri ilə dolur
       if (ambient && drawnAt !== video.currentTime && !video.seeking) {
         drawnAt = video.currentTime;

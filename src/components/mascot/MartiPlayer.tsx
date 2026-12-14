@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { getMascot, MASCOTS } from '@/lib/mascot';
 
 /**
- * Marti-nin hərəkətləri: referans videodan fonu ayrılmış kadr dəstləri (public/brand/oglan/*.webp),
+ * Marti-nin hərəkətləri: referans videodan fonu ayrılmış kadr dəstləri (public/brand/<maskot>/*.webp),
  * canvas üzərində saniyədə 24 kadr oynadılır.
  */
 export const CELL = { w: 320, h: 360, cols: 8 };
@@ -27,10 +27,10 @@ const CLIPS: Record<MartiAction, { frames: number; loop?: number; fps?: number; 
 };
 /** klipin parametrləri; şou və dalış görünən maskotun özünə məxsusdur */
 const clip = (id: MartiAction): { frames: number; loop?: number; fps?: number; file?: string } =>
-  id === 'show' || id === 'dive' ? MASCOTS[getMascot()][id] ?? CLIPS[id] : id === 'fly' ? { ...CLIPS.fly, ...MASCOTS[getMascot()].fly } : CLIPS[id];
+  id === 'show' || id === 'dive' ? MASCOTS[getMascot()][id] ?? CLIPS[id] : id === 'fly' || id === 'idle' ? { ...CLIPS[id], ...MASCOTS[getMascot()][id] } : CLIPS[id];
 /** klipin kadr dəsti; dəyişəndə fayl adı da dəyişir ki, brauzer köhnəsini keşdən göstərməsin */
 const fileOf = (id: MartiAction) => `${MASCOTS[getMascot()].sheets}/${clip(id).file ?? id}.webp`;
-const clipsOf = () => (Object.keys(CLIPS) as MartiAction[]).filter((id) => id === 'flip' ? !MASCOTS[getMascot()].noFlip : id === 'fly' ? !MASCOTS[getMascot()].dive : (id !== 'show' && id !== 'dive') || MASCOTS[getMascot()][id]);
+const clipsOf = () => (Object.keys(CLIPS) as MartiAction[]).filter((id) => MASCOTS[getMascot()].calm && (id === 'talk' || id === 'thumbs') ? false : id === 'flip' ? !MASCOTS[getMascot()].noFlip : id === 'fly' ? !MASCOTS[getMascot()].dive : (id !== 'show' && id !== 'dive') || MASCOTS[getMascot()][id]);
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
 function frameAt(action: MartiAction, n: number): number | null {

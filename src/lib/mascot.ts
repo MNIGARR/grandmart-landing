@@ -18,13 +18,20 @@ interface MascotShow { file: string; frames: number; fps: number; scrollUp?: boo
 type MascotStrike = 'eyes' | 'letter' | 'lightning';
 /** fly – adi uçuş klipinin əvəzinə bu maskotun öz uçuş kadr dəsti (fly-hover.webp; fayl adı dəyişir ki, brauzer köhnə şəkli keşdən verməsin): kadr sayı və sürət */
 interface MascotFly { file: string; frames: number; fps: number }
-/** noFlip – dönmə (flip) hərəkəti yoxdur: robot yerində "əla" göstərir, qızın köhnə dönmə klipi silinib */
-interface Mascot { strike: MascotStrike; noFlip?: boolean; fly?: MascotFly; sheets: string; hello: string; show?: MascotShow; dive?: MascotShow; feet?: [number, number, number, number][]; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
+/** idle – fly kimi, adi dayanma klipinin əvəzinə (idle.webp dəstək çatı və oyun üçün qalır) */
+/** calm – jestləri (danışma, əla, dönmə) yoxdur: həmişə duruş klipində qalır, yalnız sürüşdürmə hərəkətləri oynayır */
+/** noFlip – dönmə (flip) hərəkəti yoxdur: robot yerində "əla" göstərir, qızın və oğlanın köhnə dönmə klipi silinib */
+interface Mascot { strike: MascotStrike; noFlip?: boolean; calm?: boolean; idle?: MascotFly; fly?: MascotFly; sheets: string; hello: string; show?: MascotShow; dive?: MascotShow; feet?: [number, number, number, number][]; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
 
 export const MASCOTS: Record<MascotId, Mascot> = {
   oglan: {
     strike: 'letter',
-    sheets: '/brand/oglan',
+    // /brand faylları brauzerdə bir gün saxlanılır (next.config.ts): kadrlar dəyişəndə qovluğun və ya faylın adı da dəyişməlidir
+    sheets: '/brand/kapitan',
+    calm: true,
+    noFlip: true,
+    /** videodan kəsilmiş havada dayanma: qolları çarpaz, plaşı dalğalanır; 48 kadr, 12 kadr/san, irəli-geri */
+    idle: { file: 'idle', frames: 48, fps: 12 },
     hello: 'Salam! Mən Kapitan M-əm – ağır səbətləri mənə tapşırın!',
     /** yumruğunu qaldırıb havada uçur, plaşı dalğalanır (10 s, 120 kadr); səhifə yuxarı sürüşdürüləndə oynayır */
     show: { file: 'show-1', frames: 120, fps: 12, scrollUp: true },
@@ -37,7 +44,10 @@ export const MASCOTS: Record<MascotId, Mascot> = {
     noFlip: true,
     /** videodan kəsilmiş hava üzməsi: 48 kadr, 24 kadr/san, irəli-geri təkrarlanır */
     fly: { file: 'fly-hover', frames: 48, fps: 24 },
-    sheets: '/brand/marti-qiz',
+    sheets: '/brand/megaflash',
+    calm: true,
+    /** videodan kəsilmiş havada dayanma: əllər beldə, saçı dalğalanır; sürüşdürməyəndə görünür; 60 kadr, 12 kadr/san, irəli-geri */
+    idle: { file: 'idle', frames: 60, fps: 12 },
     hello: 'Salam! Mən MegaFlasham – yeni təklifləri ilk mən xəbər verirəm.',
     /** ildırımla Megastore loqosunu çəkir */
     show: { file: 'show-2', frames: 120, fps: 12 },

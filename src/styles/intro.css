@@ -146,7 +146,7 @@ html:not(.js) .intro { display: none; }
 .intro.is-leaving .intro__cue, .intro.is-leaving .intro__skip { opacity: 0; visibility: hidden; }
 @media (max-width: 640px) { .intro__cue { bottom: 20px; } .intro__skip { right: 12px; bottom: 74px; } }
 
-/* videonun üstündə personajların replikaları: komiks danışıq buludları – oğlan solda, robot ortada, qız sağda; quyruq danışana doğru, hər biri növbə ilə "açılır" */
+/* videonun üstündə personajların replikaları: komiks danışıq buludları – oğlan solda, robot ortada, qız sağda; quyruq danışana doğru, hər biri videodakı öz anında "açılır" */
 .intro__story { position: absolute; z-index: 1; inset: auto 0 0; padding: 0 clamp(14px, 5cqw, calc(70 * var(--u))) clamp(118px, 18cqh, calc(148 * var(--u))); display: grid; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 .intro__story.is-on { opacity: 1; visibility: visible; transition: opacity .3s, visibility 0s; }
 .intro__story ul { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; column-gap: clamp(8px, 2cqw, calc(28 * var(--u))); width: min(100%, calc(900 * var(--u)));
@@ -158,7 +158,9 @@ html:not(.js) .intro { display: none; }
   font-size: clamp(15px, 1.5cqw, calc(20 * var(--u))); font-weight: 800; line-height: 1.22; letter-spacing: -.005em; text-wrap: balance;
   /* komiks konturu: 4 tərəfə 2.5px tünd kölgə (quyruq və ad lenti də daxil olmaqla bütün forma çərçivəyə düşür), sonda yumşaq kölgə */
   filter: drop-shadow(calc(2.5 * var(--u)) 0 0 var(--ink)) drop-shadow(calc(-2.5 * var(--u)) 0 0 var(--ink)) drop-shadow(0 calc(2.5 * var(--u)) 0 var(--ink)) drop-shadow(0 calc(-2.5 * var(--u)) 0 var(--ink)) drop-shadow(0 calc(8 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / .4));
-  opacity: 0; scale: .86; transform-origin: 50% 100%; animation: story-pop .42s calc(.1s + var(--k) * 1.1s) cubic-bezier(.3, 1.5, .5, 1) forwards; }
+  opacity: 0; scale: .86; transform-origin: 50% 100%; }
+/* balon videonun öz anı çatanda açılır (HeroIntro.tsx: is-said), real saata görə yox */
+.intro__story li.is-said { animation: story-pop .42s cubic-bezier(.3, 1.5, .5, 1) forwards; }
 /* danışanın adı: komiksdəki başlıq lenti kimi, balonun yuxarı kənarında */
 .intro__story li b { position: absolute; left: 50%; top: calc(-13 * var(--u)); translate: -50% 0; padding: calc(2 * var(--u)) calc(10 * var(--u)) calc(3 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--c); color: #fff; font-size: calc(11.5 * var(--u)); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.2; white-space: nowrap; }
 /*

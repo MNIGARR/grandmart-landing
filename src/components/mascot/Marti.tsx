@@ -101,7 +101,10 @@ export function Marti() {
     bubbleTimer.current = window.setTimeout(() => setBubble(null), ms);
   }, []);
 
-  const play = useCallback((action: MartiAction) => setMove((m) => ({ action, run: m.run + 1 })), []);
+  const play = useCallback((action: MartiAction) => {
+    if (MASCOTS[getMascot()].calm && TRICKS.includes(action)) return; // sakit maskot duruşunu pozmur
+    setMove((m) => ({ action, run: m.run + 1 }));
+  }, []);
 
   /* ---------- scroll ilə uçuş: yuxarıdan aşağı enir, sürətə görə əyilir ---------- */
   useEffect(() => {
@@ -133,6 +136,9 @@ export function Marti() {
         const c = cart.getBoundingClientRect();
         if (c.left < left + w && c.right > left && c.top < vh) bottom = c.top;
       }
+      // dəstək düyməsinin də üstündə dayanır
+      const help = document.querySelector('.help__fab')?.getBoundingClientRect();
+      if (help && help.width && help.left < left + w && help.right > left) bottom = Math.min(bottom, help.top);
       const free = vh - header - h - 110;
       const target = header + 14 + free * (0.08 + progress * 0.84);
       const reduced = prefersReducedMotion();
@@ -288,7 +294,7 @@ export function Marti() {
   const swap = (to: MascotId = nextMascot()) => {
     if (swapping || swapBusy.current) return;
     if (to === getMascot()) { play('thumbs'); say(MASCOTS[to].hello, 3200); return; }
-    const arrive = () => { swapMascot(to); setSwaps((n) => n + 1); play('thumbs'); };
+    const arrive = () => { swapMascot(to); setSwaps((n) => n + 1); play(MASCOTS[to].calm ? 'idle' : 'thumbs'); };
     const greet = () => { setSwapping(false); say(MASCOTS[getMascot()].hello, 3200); };
     window.clearTimeout(bubbleTimer.current);
     setBubble(null);
