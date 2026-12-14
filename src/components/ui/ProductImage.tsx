@@ -2,7 +2,7 @@ import Image from 'next/image';
 import type { Product } from '@/types';
 
 interface Props {
-  product: Pick<Product, 'img' | 'emoji'>;
+  product: Pick<Product, 'img'>;
   /** Şəklin təxmini maksimum eni (px) – düzgün ölçüdə yüklənsin deyə */
   size?: number;
   priority?: boolean;

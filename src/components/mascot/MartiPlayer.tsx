@@ -9,7 +9,7 @@ import { getMascot, MASCOTS } from '@/lib/mascot';
  * canvas üzərində saniyədə 24 kadr oynadılır.
  */
 export const CELL = { w: 320, h: 360, cols: 8 };
-export const FPS = 24;
+const FPS = 24;
 
 export type MartiAction = 'idle' | 'fly' | 'flip' | 'talk' | 'thumbs' | 'show' | 'dive';
 
@@ -30,10 +30,10 @@ const clip = (id: MartiAction): { frames: number; loop?: number; fps?: number; f
   id === 'show' || id === 'dive' ? MASCOTS[getMascot()][id] ?? CLIPS[id] : id === 'fly' ? { ...CLIPS.fly, ...MASCOTS[getMascot()].fly } : CLIPS[id];
 /** klipin kadr dəsti; dəyişəndə fayl adı da dəyişir ki, brauzer köhnəsini keşdən göstərməsin */
 const fileOf = (id: MartiAction) => `${MASCOTS[getMascot()].sheets}/${clip(id).file ?? id}.webp`;
-const clipsOf = () => (Object.keys(CLIPS) as MartiAction[]).filter((id) => id === 'flip' ? !MASCOTS[getMascot()].noFlip : (id !== 'show' && id !== 'dive') || MASCOTS[getMascot()][id]);
+const clipsOf = () => (Object.keys(CLIPS) as MartiAction[]).filter((id) => id === 'flip' ? !MASCOTS[getMascot()].noFlip : id === 'fly' ? !MASCOTS[getMascot()].dive : (id !== 'show' && id !== 'dive') || MASCOTS[getMascot()][id]);
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
-export function frameAt(action: MartiAction, n: number): number | null {
+function frameAt(action: MartiAction, n: number): number | null {
   const { frames, loop } = clip(action);
   if (n < frames) return n;
   if (loop === undefined) return null;

@@ -1,24 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MARK_FRAME, MARK_LEGS, MARK_TICK, MARK_VIEWBOX } from '@/data/logo-mark';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getIntro, getIntroServer, INTRO_CANCEL, INTRO_READY, INTRO_WAIT, PULL_DELAY, subscribeIntro, type IntroVersion } from '@/lib/intro';
+import { INTRO_CANCEL, INTRO_READY, INTRO_WAIT, PULL_DELAY } from '@/lib/intro';
 
 /**
  * Sayt açılanda giriş videosu: maskotlar kosmosdan Yerə enib Megastore-a gəlir. Video sürüşdürmə ilə idarə olunur
  * (aşağı – irəli, yuxarı – geri). Maskotlar marketin qapısına yaxınlaşanda görüntü temanın rənginə (ağ/qara) bulanıqlaşaraq
  * keçir və sayt həmin bulanıqlıqdan açılır. Sayt açılandan sonra səhifənin ən yuxarısında yuxarı sürüşdürəndə video
- * eyni bulanıqlıqdan geri qayıdır və arxaya oynayır. Bir neçə versiya var (bax: lib/intro.ts): "son" əsasdır, qalanları
- * başlıqdakı müvəqqəti siyahıdan seçilir.
+ * eyni bulanıqlıqdan geri qayıdır və arxaya oynayır.
  */
 type Version = {
   src: { hd: string; sd: string };
   poster: string;
   /** videonun son kadrı (s): maskotlar marketin qapısındadır, boş rəflər görünmür */
   end: number;
-  /** oğlan danışanda üstdən qoyulan köpük (yalnız köhnə videoda; yenisində köpük videonun özündədir) */
-  talk?: [number, number];
   /** 16:9-dan enli video (en/hündürlük): kompüterdə bütöv görünür, yuxarı-aşağıda tünd zolaq qalır (intro.css: .intro--wide) */
   wide?: number;
   /**
@@ -29,10 +26,18 @@ type Version = {
   /** videonun üstündə hekayə danışan mətn: video bu aralıqda (s) olanda göstərilir */
   story?: StoryPart[];
   /** telefonun dik ekranı üçün ayrıca şaquli (9:16) video: ekran bu nisbətdən (en/hündürlük) dar olanda onu oynayır */
-  tall?: Omit<Version, 'tall' | 'wide' | 'talk'>;
+  tall?: Omit<Version, 'tall' | 'wide'>;
 };
+/**
+ * Replikanın yeri (yalnız enli videoda): balonun mərkəzi videonun kadrına nisbətən faizlə (x – soldan, y – yuxarıdan).
+ * to – danışan kadrdadırsa, onun yeri (eyni faizlərlə): quyruq həmin nöqtəyə tərəf dönür. Verilməsə quyruq danışanın öz tərəfinə
+ * (kadrdan kənara) əyilir. Dik telefon videosunda yer CSS-dədir (intro.css: aspect-ratio < 0.7).
+ */
+type Place = { x: number; y: number; to?: { x: number; y: number } };
+/** enli videonun ölçüsü: faizləri eyni vahidə gətirib quyruğun bucağını hesablamaq üçün */
+const WIDE_W = 2200, WIDE_H = 940;
 type StoryPart = { from: number; to: number; /** 3-cü element 1: danışan kadrda görünmür (komikslərdəki kimi quyruq kadrın kənarına doğru olur) */
-  lines: [Who, string, (0 | 1)?][] };
+  lines: [Who, string, (0 | 1)?, Place?][] };
 /** bu nisbətdən (en/hündürlük) dar ekranda şaquli video göstərilir (intro.css ilə eyni) */
 const TALL_BELOW = 0.7;
 /** videonun üstündə danışan personajlar: oğlan – Kapitan M, qız – MegaFlash, robot – MegaDost */
@@ -58,13 +63,18 @@ function fitBubble(li: HTMLElement) {
   li.style.width = `${(w * 1.46 + 0.8).toFixed(2)}em`;
   li.style.height = `${(h * 1.46 + 0.9).toFixed(2)}em`;
 }
-/** replikalar (kompüter və telefon videosu ayrıdır: kadrlar fərqli vaxtlara düşür) */
+/**
+ * replikalar (kompüter və telefon videosu ayrıdır: kadrlar fərqli vaxtlara düşür).
+ * Enli videoda balonlar personajların üzünü və bədənini örtməsin deyə kadrın boş yerlərinə qoyulur: video dayandığı kadrlarda
+ * (0.68 s – robot tək, 4.22 s – robotun yaxın planı, 6.18 s – xəritə) yanlardakı kosmos, xəritənin cənub hissəsi, sonda sol yuxarı səma.
+ */
+const ROBOT_R: Place = { x: 80, y: 30, to: { x: 62, y: 33 } }; // robotun sağında, quyruq onun başına doğru
 const STORY_WIDE: StoryPart[] = [
-  { from: 0, to: 1.1, lines: [['robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?']] },
-  { from: 1.3, to: 4.5, lines: [['oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1], ['qiz', 'Mən hazıram! Səndən sürətli kim var?', 1], ['robot', 'Dayanın… siqnal alıram!']] },
-  { from: 4.6, to: 6.5, lines: [['robot', 'Skan edirəm… Tapdım! Megastore, dəqiq koordinat.', 1], ['qiz', 'Bəs bizi orada nə gözləyir?', 1], ['oglan', 'Rəflər dolu, qiymətlər aşağı. Gedək!', 1]] },
-  // uçuş: dünyaya doğru; yerə endikdən (≈7.5 s) sonra robot çatdıqlarını deyir
-  { from: 7.7, to: 9.9, lines: [['robot', 'Çatdıq! Budur, Megastore!']] },
+  { from: 0, to: 1.1, lines: [['robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?', 0, ROBOT_R]] },
+  { from: 1.3, to: 4.5, lines: [['oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1, { x: 15, y: 77 }], ['qiz', 'Mən hazıram! Səndən sürətli kim var?', 1, { x: 85, y: 77 }], ['robot', 'Dayanın… siqnal alıram!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
+  { from: 4.6, to: 6.5, lines: [['robot', 'Skan edirəm… Tapdım! Megastore, dəqiq koordinat.', 1, { x: 22, y: 24 }], ['qiz', 'Bəs bizi orada nə gözləyir?', 1, { x: 84, y: 78 }], ['oglan', 'Rəflər dolu, qiymətlər aşağı. Gedək!', 1, { x: 16, y: 78 }]] },
+  // uçuş: dünyaya doğru; yerə endikdən (≈7.5 s) sonra robot çatdıqlarını deyir (sol yuxarı səma boşdur; sağda Megastore lövhəsidir)
+  { from: 7.7, to: 9.9, lines: [['robot', 'Çatdıq! Budur, Megastore!', 0, { x: 33, y: 20, to: { x: 47, y: 42 } }]] },
 ];
 // telefon videosu: 1.28 s – üçü birlikdə kameraya gülümsəyir · 5.11 s – dünya və Megastore işarəsi · 7.11 s – yerə endilər
 const STORY_TALL: StoryPart[] = [
@@ -73,17 +83,15 @@ const STORY_TALL: StoryPart[] = [
   { from: 4.0, to: 5.4, lines: [['robot', 'Skan etdim! Ən yaxşı qiymətlər məhz burada.'], ['qiz', 'Onda gecikməyək – şimşək kimi!'], ['oglan', 'Səbətlər mənlikdir!']] },
   { from: 6.9, to: 8.9, lines: [['robot', 'Çatdıq! Budur, Megastore!']] },
 ];
-const VERSIONS: Record<IntroVersion, Version> = {
-  son: { src: { hd: '/brand/intro3d-1080.mp4', sd: '/brand/intro3d-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940,
-    // robot yaxınlaşır · digərləri onun yanına gəlir · danışırlar · robot dünyanı skan edir · Yerə, marketin qarşısına enirlər · içəri (sayt)
-    // dayanacaqlar: robot gəlir; digərləri gəlir, danışırlar, robot qulağına toxunur; gözləri yaşıllaşır, dünyanı skan edir; sonra dünyaya uçub yerə enmə sona qədər oynayır
-    // dəqiq kadr vaxtları (videoda bu kadrlar tam (I) kadrdır: dayananda şəkil ən keyfiyyətli görünür)
-    beats: [0.6792, 4.2208, 6.1792], story: STORY_WIDE,
-    // telefonda: robot yaxınlaşır, digərləri gəlir · robot skan edir · dünyaya dönürlər, marketin yeri işarələnir · Yerə enirlər · qapıya gedib içəri girirlər (sayt)
-    tall: { src: { hd: '/brand/intro4m-1080.mp4', sd: '/brand/intro4m-720.mp4' }, poster: '/brand/intro4m-poster.webp', end: 9, beats: [1.2767, 5.11, 7.11], story: STORY_TALL } },
-  yeni: { src: { hd: '/brand/intro2-1080.mp4', sd: '/brand/intro2-720.mp4' }, poster: '/brand/intro2-poster.webp', end: 10 },
-  kohne: { src: { hd: '/brand/intro-1080.mp4', sd: '/brand/intro-720.mp4' }, poster: '/brand/intro-poster.webp', end: 10.4, talk: [2.55, 3.875] },
-};
+const INTRO = {
+  src: { hd: '/brand/intro3d-1080.mp4', sd: '/brand/intro3d-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940,
+  // robot yaxınlaşır · digərləri onun yanına gəlir · danışırlar · robot dünyanı skan edir · Yerə, marketin qarşısına enirlər · içəri (sayt)
+  // dayanacaqlar: robot gəlir; digərləri gəlir, danışırlar, robot qulağına toxunur; gözləri yaşıllaşır, dünyanı skan edir; sonra dünyaya uçub yerə enmə sona qədər oynayır
+  // dəqiq kadr vaxtları (videoda bu kadrlar tam (I) kadrdır: dayananda şəkil ən keyfiyyətli görünür)
+  beats: [0.6792, 4.2208, 6.1792], story: STORY_WIDE,
+  // telefonda: robot yaxınlaşır, digərləri gəlir · robot skan edir · dünyaya dönürlər, marketin yeri işarələnir · Yerə enirlər · qapıya gedib içəri girirlər (sayt)
+  tall: { src: { hd: '/brand/intro4m-1080.mp4', sd: '/brand/intro4m-720.mp4' }, poster: '/brand/intro4m-poster.webp', end: 9, beats: [1.2767, 5.11, 7.11], story: STORY_TALL } } satisfies Version;
+const { poster: POSTER, wide: WIDE, tall: TALL } = INTRO;
 /** sürüşdürmə nisbəti: bu andan bulanıqlaşma başlayır; NEXT-dən sonra qalanı özü oynayır */
 const BLUR_FROM = 0.86;
 const AUTO_FROM = 0.9;
@@ -95,11 +103,6 @@ const SMOOTH_MS = 140;
 const SPEED = 0.8;
 /** dayanacaqda sürüşdürülməyəndə: geri qayıtmazdan əvvəl, geri nöqtədə və dayanacaqda gözləmə (ms) */
 const REST_MS = Infinity, LOW_MS = 150, HOME_MS = 250; // Infinity – dayanacaqda video dayanır; son hərəkətin geri qayıdıb təkrarlanması üçün: 400
-/**
- * Köhnə videoda qız danışanda (3.875 s) ağ köpük çıxır, oğlan danışanda (2.55–3.875 s) çıxmır: həmin vaxt eyni köpük
- * videonun eyni yerinə (1920x1080 koordinatlarında) üstdən qoyulur – qızın köpüyü gələndə o artıq orada olur.
- */
-const BUBBLE = 'M947 27C1116.6 27 1254 87 1254 161C1254 214 1185 259 1132 279L1175 332L1085 291C1041 293 995 295 947 295C893 295 852 293 826 289L740 338L770 283C703 263 640 215 640 161C640 87 777.4 27 947 27Z';
 /** bulanıqlıqdan sayta keçid (ms; intro.css ilə eyni) */
 const OUT_MS = 900;
 /** səhifənin başında videonu geri açmaq üçün lazım olan yuxarı sürüşdürmə (px) – təsadüfi açılmasın */
@@ -111,9 +114,7 @@ const SPLASH_MS = 2200;
 
 let played = false; // sayt daxilində ana səhifəyə qayıdanda özü açılmır (yuxarı sürüşdürəndə açılır)
 /** yüklənmiş videolar (blob) – ana səhifəyə qayıdanda və video geri açılanda yenidən yüklənmir */
-const cached: Partial<Record<IntroVersion, string>> = {};
-/** başlıqdakı düymə ilə istənən sonuncu oynatma (lib/intro.ts-dəki run) artıq göstərilib */
-let shownRun = 0;
+let cached: string | undefined;
 // səhifə yenilənəndə brauzer köhnə sürüşdürmə yerini bərpa etməsin – yoxsa giriş buraxılır
 if (typeof window !== 'undefined' && window.location.pathname === '/' && !window.location.hash) window.history.scrollRestoration = 'manual';
 
@@ -121,14 +122,7 @@ if (typeof window !== 'undefined' && window.location.pathname === '/' && !window
 export const introOpen = () => !!document.querySelector('.intro:not(.is-hidden)');
 
 export function HeroIntro() {
-  const { version, run } = useSyncExternalStore(subscribeIntro, getIntro, getIntroServer);
-  // düymə basılanda giriş yenidən qurulur və seçilmiş versiya əvvəldən açılır
-  return <Intro key={run} version={version} replay={run > shownRun} run={run} />;
-}
-
-function Intro({ version, replay, run }: { version: IntroVersion; replay: boolean; run: number }) {
-  const { poster: POSTER, talk: TALK, wide: WIDE, tall: TALL } = VERSIONS[version];
-  const [startOpen] = useState(() => !played || replay);
+  const [startOpen] = useState(() => !played);
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const ambientRef = useRef<HTMLCanvasElement>(null);
@@ -139,8 +133,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     const root = rootRef.current, video = videoRef.current;
     if (!root || !video) return;
     // dik telefon ekranında şaquli video (varsa) – ölçü, hərəkətlər və kadr fərqlidir
-    const tall = !!TALL && root.clientWidth / Math.max(1, root.clientHeight) < TALL_BELOW;
-    const { src: SRC, end: END, beats: BEATS, story: STORY } = tall ? TALL : VERSIONS[version];
+    const tall = root.clientWidth / Math.max(1, root.clientHeight) < TALL_BELOW;
+    const { src: SRC, end: END, beats: BEATS, story: STORY } = tall ? TALL : INTRO;
     const ar = tall ? 9 / 16 : WIDE ?? 16 / 9;
     const ambient = tall ? null : ambientRef.current?.getContext('2d');
     let drawnAt = -1;
@@ -161,9 +155,12 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       story.classList.remove('is-on');
       window.clearTimeout(capTimer);
       if (i >= 0 && STORY) capTimer = window.setTimeout(() => {
-        storyText.replaceChildren(...STORY[i].lines.map(([who, text, off], k) => {
+        storyText.replaceChildren(...STORY[i].lines.map(([who, text, off, place], k) => {
           const li = document.createElement('li'), b = document.createElement('b');
-          li.className = 'is-' + who + (off ? ' is-off' : ''); li.style.setProperty('--k', String(k));
+          li.className = 'is-' + who + (off ? ' is-off' : '') + (place?.to ? ' tail-aim' : ''); li.style.setProperty('--k', String(k));
+          if (place) { li.style.setProperty('--x', place.x + '%'); li.style.setProperty('--y', place.y + '%'); }
+          // quyruğun bucağı (dərəcə, 0 – sağa, 90 – aşağı): balonun mərkəzindən danışanın yerinə
+          if (place?.to) li.style.setProperty('--ta', `${Math.atan2((place.to.y - place.y) * WIDE_H, (place.to.x - place.x) * WIDE_W) * 180 / Math.PI}deg`);
           const t = document.createElement('span');
           b.textContent = WHO[who]; t.textContent = text.replace(/ – /g, '\u00A0– '); // tire sətrin əvvəlində tək qalmasın
           li.append(b, t);
@@ -184,7 +181,6 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     let pending = 0; // video yüklənərkən istənən hərəkət (1/-1): hazır olan kimi oynayır, sürüşdürmə "itmir"
     let parked = false; // video yüklənməmiş səhifə aşağı sürüşdürülüb: yüklənən kimi video yuxarı çəkilib açılacaq
     const ctrl = new AbortController();
-    shownRun = Math.max(shownRun, run);
     /** hərəkətlərin sonları (nisbət, 0–1): video yalnız bunlarda dayanır */
     const stops = BEATS ? [0, ...BEATS.map((b) => b / END), 1] : null;
 
@@ -326,7 +322,6 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       // hərəkət bitib, növbəti sürüşdürmə gözlənilir
       root.classList.toggle('is-waiting', stops ? (loopOn || shown === target) && target < 1 : target < 0.02);
       if (STORY) { const ct = video.currentTime; setCap(STORY.findIndex((c) => ct >= c.from && ct <= c.to)); }
-      if (TALK) root.classList.toggle('is-talking', video.currentTime >= TALK[0] && video.currentTime < TALK[1]);
       // videonun örtmədiyi yer (telefonda yuxarı-aşağı, enli ekranda yanlar) onun öz bulanıq rəngləri ilə dolur
       if (ambient && drawnAt !== video.currentTime && !video.seeking) {
         drawnAt = video.currentTime;
@@ -337,7 +332,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
 
     // video bütöv yüklənir (blob): sürüşdürəndə hər yerə dərhal keçmək olur, şəbəkə gözlənmir
     const fetchVideo = async () => {
-      if (cached[version]) return cached[version];
+      if (cached) return cached;
       // ekranda videonun eni (cihaz pikseli; intro.css-dəki .intro__frame kimi): telefonda 720p bəs edir
       const w = root.clientWidth, h = root.clientHeight;
       const frameW = tall ? Math.max(w, h * ar) // ekranı tam örtür
@@ -354,7 +349,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         if (done) break;
         parts.push(value);
       }
-      return (cached[version] = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })));
+      return (cached = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })));
     };
     const load = async () => {
       loading = true;
@@ -386,8 +381,8 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
     const slow = !!net && (net.saveData || /2g/.test(net.effectiveType ?? ''));
     const off = slow || prefersReducedMotion();
     if (mode === 'open') {
-      // ünvanda bölmə varsa (#...), istifadəçi ora gedir – giriş göstərilmir (düymə ilə istənibsə göstərilir)
-      const toSection = !replay && !!window.location.hash;
+      // ünvanda bölmə varsa (#...), istifadəçi ora gedir – giriş göstərilmir
+      const toSection = !!window.location.hash;
       if (!toSection) window.scrollTo({ top: 0, behavior: 'instant' });
       if (off || toSection) {
         mode = 'leaving';
@@ -403,7 +398,7 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
         timeout = window.setTimeout(giveUp, LOAD_MS);
         load().catch(failed);
       }
-    } else if (cached[version] && !off) load().catch(failed);
+    } else if (cached && !off) load().catch(failed);
     raf = requestAnimationFrame(frame);
 
     /** sayt açıqdır, səhifənin başındayıq və istifadəçi yuxarı sürüşdürür: video geri açılır */
@@ -498,16 +493,15 @@ function Intro({ version, replay, run }: { version: IntroVersion; replay: boolea
       video.removeAttribute('src');
       video.load();
     };
-  }, [startOpen, version, run, replay, TALK, WIDE, TALL]);
+  }, [startOpen]);
 
   return (
-    <div ref={rootRef} className={'intro' + (WIDE ? ' intro--wide' : '') + (TALL ? ' intro--tall' : '') + (startOpen ? ' is-loading' : ' is-hidden')}
-      style={{ '--poster': `url(${POSTER})`, '--poster-tall': `url(${(TALL ?? VERSIONS[version]).poster})` } as CSSProperties}>
+    <div ref={rootRef} className={'intro' + (WIDE ? ' intro--wide' : '') + ' intro--tall' + (startOpen ? ' is-loading' : ' is-hidden')}
+      style={{ '--poster': `url(${POSTER})`, '--poster-tall': `url(${TALL.poster})` } as CSSProperties}>
       {/* çərçivə videonun "cover" ölçüsündədir: köpük videodakı yerində qalır */}
       <canvas ref={ambientRef} className="intro__ambient" width={48} height={27} aria-hidden="true" />
       <div className="intro__frame">
         <video ref={videoRef} className="intro__video" muted playsInline preload="none"  aria-hidden="true" />
-        {TALK && <svg className="intro__bubble" viewBox="0 0 1920 1080" aria-hidden="true"><path d={BUBBLE} /></svg>}
       </div>
       <span className="intro__veil" aria-hidden="true" />
       {/* videonun üstündə hekayəni danışan mətn (video vaxtına görə dəyişir) */}

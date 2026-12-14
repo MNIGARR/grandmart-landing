@@ -12,12 +12,12 @@ export const MASCOT_CHANGE = 'mascot:change';
  */
 /** show – maskotun öz şousu (kadr dəsti, kadr sayı, sürət): kənarda durana toxunanda əvəzlənmək yerinə onu oynayır */
 /** scrollUp – şou toxunuşda yox, səhifə yuxarı sürüşdürüləndə oynayır (toxunuş maskotu adi qaydada əvəzləyir) */
-export interface MascotShow { file: string; frames: number; fps: number; scrollUp?: boolean }
+interface MascotShow { file: string; frames: number; fps: number; scrollUp?: boolean }
 /** dive – səhifə aşağı sürüşdürüləndə oynayan hərəkət (adi uçuş klipinin yerinə) */
 /** strike – düyməyə klikləyəndə hədəfə vurulan effekt: eyes – gözlərdən yaşıl şüa (robot), letter – M hərfləri (oğlan), lightning – ildırım (qız) */
-export type MascotStrike = 'eyes' | 'letter' | 'lightning';
+type MascotStrike = 'eyes' | 'letter' | 'lightning';
 /** fly – adi uçuş klipinin əvəzinə bu maskotun öz uçuş kadr dəsti (fly-hover.webp; fayl adı dəyişir ki, brauzer köhnə şəkli keşdən verməsin): kadr sayı və sürət */
-export interface MascotFly { file: string; frames: number; fps: number }
+interface MascotFly { file: string; frames: number; fps: number }
 /** noFlip – dönmə (flip) hərəkəti yoxdur: robot yerində "əla" göstərir, qızın köhnə dönmə klipi silinib */
 interface Mascot { strike: MascotStrike; noFlip?: boolean; fly?: MascotFly; sheets: string; hello: string; show?: MascotShow; dive?: MascotShow; feet?: [number, number, number, number][]; beam: { clip: 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
 

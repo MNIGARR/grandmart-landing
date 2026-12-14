@@ -11,7 +11,6 @@ export interface CategoryNode {
 export interface Category {
   id: CategoryId;
   name: string;
-  icon: string;
   children: readonly CategoryNode[];
 }
 
@@ -25,7 +24,6 @@ export interface Product {
   price: number;
   /** Endirimdən əvvəlki qiymət; yoxdursa məhsul endirimdə deyil */
   old?: number;
-  emoji: string;
   /** public/ altında şəkil ünvanı */
   img: string;
 }

@@ -5,9 +5,9 @@
  * Qatlanma xətti C ilə P-nin orta perpendikulyarıdır. Bu xəttin C tərəfindəki hissə qopub xəttə görə güzgülənir və "arxası görünən qanad"
  * (flap) olur, qalan hissə yerində qalır (base). Qanadın altında növbəti səhifə görünür.
  */
-export type Pt = [number, number];
+type Pt = [number, number];
 
-export interface Curl {
+interface Curl {
   /** yerində qalan hissə (clip-path üçün) */
   base: Pt[];
   /** qopan hissə – qanadın öz koordinatında (güzgülənməzdən əvvəl) */

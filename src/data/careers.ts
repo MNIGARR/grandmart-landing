@@ -24,7 +24,7 @@ export const CAREER = {
 } as const;
 
 export type VacancyGroup = 'head' | 'store' | 'logistics';
-export interface Vacancy { id: string; group: VacancyGroup; title: string; place: string }
+interface Vacancy { id: string; group: VacancyGroup; title: string; place: string }
 
 export const VACANCIES: Vacancy[] = [
   { id: 'hr', group: 'head', title: 'İnsan resursları üzrə kiçik inzibatçı', place: 'Bakı' },

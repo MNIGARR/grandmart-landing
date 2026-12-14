@@ -24,7 +24,7 @@
   .countdown { gap: 6px; } .countdown__cell { min-width: 0; flex: 1; } .countdown__cell b { font-size: 24px; } .countdown__cell span { font-size: 10px; }
   .deal-grid { grid-template-columns: 1fr; }
 }
-.page__collage .pimg, .line .pimg, .deal .pimg, .mega__item .pimg { object-fit: cover; border-radius: 8px; }
+.line .pimg, .deal .pimg { object-fit: cover; border-radius: 8px; }
 .camp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 22px; }
 .camp-head h3 { font-size: 22px; }
 /* kartlar: rəngli, yumşaq künclü; "Hamısı" görünüşündə həftəlik kampaniya iri göstərilir */
@@ -83,7 +83,6 @@
 .countdown__cell b { font-size: 28px; font-weight: 700; }
 .countdown__cell span { color: var(--c-muted); font-size: 11.5px; }
 .deals .btn--dark { background: var(--c-text); color: var(--c-bg); }
-.deals .btn--dark .emoji { display: none; }
 .deal .emoji { width: 56px; height: 56px; border-radius: 10px; overflow: hidden; font-size: 34px; display: grid; place-items: center; background: var(--c-surface-2); }
 .deal .pimg { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; border-radius: 0; }
 .deal .stamp { top: 10px; right: 10px; width: auto; height: auto; padding: 2px 7px; border-radius: 6px; font-size: 12px; transform: none; }

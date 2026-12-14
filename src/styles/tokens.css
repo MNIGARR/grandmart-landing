@@ -14,7 +14,6 @@
   --c-yellow: #ffd400;
   --c-red: light-dark(#d62828, #ff5d5d);
   --c-red-solid: var(--c-brand);
-  --c-logo-blue: light-dark(#1d5fae, #7fb2ff);
   --c-bg: light-dark(#fffaf5, #140f0e);
   --c-surface: light-dark(#ffffff, #1d1615);
   --c-surface-2: light-dark(#f8f1ec, #292020);
@@ -25,10 +24,8 @@
   --c-shelf-wall: light-dark(#f5ece6, #231b19);
   --c-shelf-wall-2: light-dark(#ecdfd7, #1b1413);
   --c-shelf-frame: light-dark(#d5c6be, #4a3a36);
-  --c-tag: light-dark(#ffffff, #332826);
   --shadow-1: 0 1px 2px rgb(0 0 0 / .05), 0 4px 14px rgb(0 0 0 / .05);
   --shadow-2: 0 18px 48px rgb(0 0 0 / .18);
-  --radius: 20px;
   --bar-h: 76px;
   /* başlığın hündürlüyü: JS (Header.tsx) dəqiqini yazana qədər – səhifə açılanda giriş videosu düz başlığın altından başlasın */
   --header-h: 81px;

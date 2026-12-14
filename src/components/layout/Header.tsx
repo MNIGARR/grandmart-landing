@@ -1,14 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useShop } from '@/components/providers/ShopProvider';
 import { useUI } from '@/components/providers/UIProvider';
 import { Logo } from '@/components/ui/Logo';
-import { Select } from '@/components/ui/Select';
 import { TEXT } from '@/data/text';
-import { getIntro, getIntroServer, INTRO_TABS, playIntro, subscribeIntro, type IntroVersion } from '@/lib/intro';
 import { MegaMenu } from './MegaMenu';
 import { navTarget, navUrl } from '@/lib/nav';
 import { GAME, NavLinks } from './NavLinks';
@@ -25,16 +23,6 @@ export function Header() {
   const { cart } = useShop();
   const { openCart } = useUI();
   const pathname = usePathname();
-  const router = useRouter();
-  // müvəqqəti: giriş videosunun versiyalarına baxmaq üçün siyahı (eyni versiyanı seçmək onu yenidən oynadır)
-  const introVersion = useSyncExternalStore(subscribeIntro, getIntro, getIntroServer).version;
-  const switchIntro = (v: string) => {
-    setMenuOpen(false);
-    setMegaOpen(false);
-    playIntro(v as IntroVersion);
-    if (pathname !== '/') router.push('/');
-  };
-
   // səhifə dəyişəndə açıq menyular avtomatik bağlanır
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
@@ -111,13 +99,6 @@ export function Header() {
             <span className="count-pill" data-zero={cart.length === 0}>{cart.length}</span>
           </button>
           <ThemeToggle />
-          <Select
-            className="intro-pick"
-            value={introVersion}
-            options={INTRO_TABS.map((t) => ({ value: t.id, label: t.label }))}
-            onChange={switchIntro}
-            aria-label="Giriş videosunun versiyası"
-          />
           <button
             ref={menuBtnRef}
             className="icon-btn menu-btn"

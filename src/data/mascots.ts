@@ -1,13 +1,11 @@
 import type { MascotId } from '@/lib/mascot';
 
 /** "Maskotlarımız" bölməsindəki tanıtım mətnləri. Adlar və mətnlər buradan dəyişdirilir. */
-export interface MascotProfile {
+interface MascotProfile {
   name: string;
   role: string;
   about: string;
   traits: string[];
-  /** üzərinə gələndə oynanan hərəkət */
-  wave: 'talk' | 'thumbs';
   /** kartın arxa üzü: kimlik, güc, şüar və hekayə (kartı çevirəndə yazılır) */
   back: { alias: string; power: string; motto: string; story: string };
 }
@@ -18,7 +16,6 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
     role: 'Ağır səbətlərin qəhrəmanı',
     about: 'Megastore-un ən güclü qəhrəmanı. Ağır səbətlər, böyük alış-veriş və iri paketlər onun işidir. Səbətiniz nə qədər dolu olsa da, Kapitan M yanınızdadır.',
     traits: ['Polad qollar', 'Ağır yük daşıyıcı', 'Dolu səbət dostu'],
-    wave: 'talk',
     back: {
       alias: 'Kapitan M · Səbətlərin qoruyucusu',
       power: 'Qeyri-adi qüvvə və qorumaq iradəsi',
@@ -31,7 +28,6 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
     role: 'Kampaniya bələdçisi',
     about: 'Şimşək sürətli qəhrəman. Yeni kampaniyaları, mövsümi təklifləri və Ozio bonuslarını ilk o xəbər verir – heç bir fürsət gözdən qaçmır.',
     traits: ['Şimşək sürəti', 'Yeni təkliflər', 'Həmişə "əla!"'],
-    wave: 'talk',
     back: {
       alias: 'MEgaFlash · İldırım sürətli kömək',
       power: 'İldırım sürəti',
@@ -44,7 +40,6 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
     role: 'Ağıllı köməkçi',
     about: 'Megastore-un ağıllı köməkçisi. Siyahınızı yadda saxlayır, qiymətləri müqayisə edir və virtual mağaza oyununda yol yoldaşınız olur.',
     traits: ['Siyahı yaddaşı', 'Qiymət hesablayıcı', 'Ozio bonusları'],
-    wave: 'thumbs',
     back: {
       alias: 'MegaDost · Kosmosdan gələn bələdçi',
       power: 'Hər məhsulu saniyələr içində tapır',

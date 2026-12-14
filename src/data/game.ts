@@ -1,4 +1,4 @@
-export interface GameLevel {
+interface GameLevel {
   title: string;
   story: string;
   /** məhsul id → lazım olan say */
@@ -12,7 +12,7 @@ export const GAME_LEVELS: readonly GameLevel[] = [
   { title: 'Bayram süfrəsi', story: 'Qonaqlar gəlir! Siyahını diqqətlə oxuyun.', need: { apple: 2, orange: 2, banana: 1, chocolate: 2, juice: 1, coffee: 1, beef: 1 } }
 ];
 
-export type ShelfKind = 'produce' | 'shelf' | 'fridge';
+type ShelfKind = 'produce' | 'shelf' | 'fridge';
 
 /** Rəf üzü: hansı divarda/gondolada hansı məhsullar durur */
 export interface ShelfFace {

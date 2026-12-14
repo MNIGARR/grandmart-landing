@@ -4,7 +4,7 @@ import { TEXT } from '@/data/text';
 import { findSub, isCategoryId, pathsOf } from '@/lib/catalog';
 import type { CategoryId } from '@/types';
 
-export interface ResolvedCategory {
+interface ResolvedCategory {
   cat: CategoryId | 'all';
   /** Alt kateqoriyanın adı */
   sub: string | null;

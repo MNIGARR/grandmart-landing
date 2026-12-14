@@ -11,7 +11,7 @@ export function money(n: number): string {
 export const discountPct = (p: Pick<Product, 'price' | 'old'>): number => (p.old ? Math.round((1 - p.price / p.old) * 100) : 0);
 
 /** Axtarış üçün: kiçik hərf, diakritiklər və Azərbaycan hərfləri latın əsasına salınır */
-export function normalize(s: string): string {
+function normalize(s: string): string {
   return s
     .toLocaleLowerCase('az')
     .normalize('NFD')

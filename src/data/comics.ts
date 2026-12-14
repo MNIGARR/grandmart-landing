@@ -51,6 +51,5 @@ export const COMICS_TEXT = {
   soundOff: 'Səhifə səsini söndür',
   cover: 'Üz qabığı',
   back: 'Son səhifə',
-  pageAlt: (n: number, t: string) => `${t}, səhifə ${n}`,
-  hint: 'Səhifəni çevirmək üçün kliklə, sürüşdür və ya ← → düymələrindən istifadə et'
+  pageAlt: (n: number, t: string) => `${t}, səhifə ${n}`
 };

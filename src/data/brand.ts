@@ -1,7 +1,6 @@
 export const BRAND = {
   id: 'grandmart',
   name: 'Megastore',
-  site: 'megastore.az',
   currency: '₼',
   contacts: [
     { icon: 'phone', label: 'Qaynar xətt: *0000', href: 'tel:*0000' },

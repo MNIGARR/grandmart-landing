@@ -9,10 +9,10 @@ export function weekEnd(now: Date = new Date()): Date {
   return d;
 }
 
-export const formatDate = (d: Date): string => `${d.getDate()} ${TEXT.months[d.getMonth()]}`;
+const formatDate = (d: Date): string => `${d.getDate()} ${TEXT.months[d.getMonth()]}`;
 
 /** Həftənin başlanğıc və son günü: ["30 noyabr", "6 dekabr"] */
-export function weekBounds(now: Date = new Date()): [string, string] {
+function weekBounds(now: Date = new Date()): [string, string] {
   const end = weekEnd(now);
   const start = new Date(end);
   start.setDate(end.getDate() - 6);

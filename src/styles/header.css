@@ -70,14 +70,11 @@
 .mega__title { font-size: 22px; padding: 6px 14px 10px; }
 .mega__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .mega__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: none; text-align: left; font-weight: 600; transition: background-color .15s, color .15s; }
-.mega__item .emoji { font-size: 20px; width: 26px; text-align: center; }
 .mega__item > span { flex: 1; min-width: 0; }
 .mega__item::after { content: "›"; font-size: 22px; line-height: 1; color: var(--c-muted); }
 .mega__item--leaf::after { content: none; }
-.mega__item small { color: var(--c-muted); font-weight: 600; white-space: nowrap; }
 .mega__item:hover, .mega__item[aria-current="true"] { background: var(--c-primary-soft); color: var(--c-primary); }
 .mega__item[aria-current="true"]::after { color: var(--c-primary); }
-.mega__price { font-weight: 700; white-space: nowrap; }
 @media (max-width: 899px) {
   .mega-btn { order: 3; min-height: 42px; }
   .mega__grid { grid-template-columns: 1fr; padding-block: 10px; height: auto; }
@@ -98,10 +95,6 @@
 @media (max-width: 640px) {
   .logo { height: 44px; }
 }
-.mega__item:not(.mega__item--leaf) > .emoji { display: none; }
-.mega__item--leaf .emoji { flex: none; width: 40px; height: 40px; display: block; font-size: 24px; line-height: 40px; text-align: center; overflow: hidden; border-radius: 8px; background: var(--c-surface-2); }
-.mega__item--leaf .pimg { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; mix-blend-mode: normal; }
-.mega__item--leaf > strong { white-space: nowrap; }
 @media (max-width: 899px) { .mega__grid { padding-bottom: calc(var(--bar-h) + 24px); }
 }
 
@@ -157,9 +150,3 @@
   .header__row .header__nav { order: 3; flex-basis: 100%; padding: 0 0 2px; }
 }
 
-/* müvəqqəti: giriş videosunun versiyası (Ən son / Yeni / Köhnə) */
-.intro-pick { align-self: center; }
-.intro-pick .sel__btn { min-height: 36px; gap: 6px; padding: 0 8px 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
-.intro-pick .sel__btn svg { width: 15px; height: 15px; }
-.intro-pick .sel__list { left: auto; right: 0; font-size: 14px; }
-@media (max-width: 899px) { .intro-pick .sel__btn { min-height: 32px; gap: 3px; padding: 0 5px 0 9px; font-size: 12px; } .intro-pick .sel__btn svg { width: 13px; height: 13px; } }

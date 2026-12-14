@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CameraButton } from '@/components/camera/CameraButton';
 import { ProductImage } from '@/components/ui/ProductImage';
+import { CAMERA_TEXT } from '@/data/camera';
 import { GAME_LEVELS, SHELF_FACES } from '@/data/game';
 import { PRODUCT_BY_ID } from '@/data/products';
 import { useCartActions } from '@/hooks/useCartActions';
@@ -278,6 +280,7 @@ export function Game() {
                 <p className="game__how"><b>Gəzmək:</b> W A S D (telefonda sol alt küncdəki cövstika: yumrunu tutub istiqamətə sürüşdürün) · <b>Baxmaq:</b> siçanı tərpədin (telefonda ekranı barmaqla çəkin), Esc – siçanı buraxır · <b>Götürmək:</b> nişangahı məhsula tuşlayıb klikləyin – məhsul gözünüzün qarşısına gəlir; klik / Enter – arabaya atır, sağ klik / Backspace – rəfə qaytarır · Arabadakı sonuncunu da Backspace və ya sağ klik rəfə qaytarır (siçan buraxılıbsa, alt paneldəki şəkilə klikləyin) · Sonda piştaxtanın qarşısındakı sarı zonada dayanın – kassir barkodları oxudur.</p>
                 <button className="btn btn--primary" type="button" onClick={play}>Başla</button>
                 {level > 0 && <button className="btn btn--ghost" type="button" onClick={() => start(0)}>Birinci mərhələdən</button>}
+                <CameraButton className="btn btn--ghost" />
               </>
             )}
             {phase === 'wrong' && (
@@ -302,6 +305,8 @@ export function Game() {
                 <button className="btn btn--ghost" type="button" disabled={addedToCart} onClick={() => { basket.forEach((b) => commit(b.id, true)); setAddedToCart(true); }}>
                   {addedToCart ? '✓ Saytın səbətinə əlavə olundu' : 'Bu məhsulları real səbətə at'}
                 </button>
+                <p className="game__cam">{CAMERA_TEXT.gameText}</p>
+                <CameraButton className="btn btn--ghost" />
               </>
             )}
           </div>

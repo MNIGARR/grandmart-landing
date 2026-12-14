@@ -79,7 +79,6 @@
 .sheet__sum { display: flex; justify-content: space-between; align-items: baseline; }
 .sheet__sum strong { font-size: 26px; font-weight: 700; }
 .sheet__sum span { color: var(--c-muted); font-weight: 600; }
-.sheet__store { font-size: 13.5px; color: var(--c-muted); }
 @media (max-width: 420px) {
   .line { grid-template-columns: auto minmax(0, 1fr) auto; }
   .line__sum { grid-column: 2 / 3; text-align: left; min-width: 0; }

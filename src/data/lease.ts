@@ -50,13 +50,13 @@ export const LEASE = {
   ],
   formTitle: 'Müraciət formu',
   fields: [
-    { name: 'name', label: 'Ad', type: 'text', auto: 'given-name', min: 2, error: 'Adı yazın.' },
-    { name: 'surname', label: 'Soyad', type: 'text', auto: 'family-name', min: 2, error: 'Soyadı yazın.' },
+    { name: 'name', label: 'Ad', type: 'text', auto: 'given-name', error: 'Adı yazın.' },
+    { name: 'surname', label: 'Soyad', type: 'text', auto: 'family-name', error: 'Soyadı yazın.' },
     { name: 'email', label: 'E-poçt', type: 'email', auto: 'email', error: 'Düzgün e-poçt ünvanı yazın.' },
     { name: 'phone', label: 'Mobil nömrə', type: 'tel', auto: 'tel', error: 'Nömrəni yazın, məsələn: +994 50 123 45 67.' },
-    { name: 'city', label: 'Şəhər', type: 'select', auto: 'off', min: 2, error: 'Şəhəri seçin.' },
-    { name: 'district', label: 'Rayon', type: 'select', auto: 'off', min: 2, error: 'Rayonu seçin.' },
-    { name: 'street', label: 'Küçə', type: 'select', auto: 'off', min: 2, error: 'Küçəni seçin və ya yazın.' },
+    { name: 'city', label: 'Şəhər', type: 'select', auto: 'off', error: 'Şəhəri seçin.' },
+    { name: 'district', label: 'Rayon', type: 'select', auto: 'off', error: 'Rayonu seçin.' },
+    { name: 'street', label: 'Küçə', type: 'select', auto: 'off', error: 'Küçəni seçin və ya yazın.' },
     { name: 'area', label: 'Ümumi sahə, m²', type: 'text', auto: 'off', error: 'Sahəni rəqəmlə yazın.' }
   ],
   /** küçə siyahıda yoxdursa: seçiləndə küçə adı əl ilə yazılır */

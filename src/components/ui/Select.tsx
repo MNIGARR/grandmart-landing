@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 
-export interface SelectOption { value: string; label: string }
+interface SelectOption { value: string; label: string }
 
 interface Props {
   value: string;

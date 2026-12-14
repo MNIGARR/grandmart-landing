@@ -8,7 +8,7 @@ import { TEXT } from '@/data/text';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { flyToCart } from '@/lib/fly';
 
-export interface AddOptions {
+interface AddOptions {
   /** Uçuşun başladığı element (və ya onun ölçüsü) */
   from?: Element | null;
   rect?: DOMRect | null;

@@ -161,18 +161,7 @@
 .slot.is-lifted .item__front { transform: perspective(520px) scale(.9); }
 @keyframes press { to { transform: translateY(-4px) scale(1.06); } }
 
-/* Qiymət etiketi */
-.tag {
-  position: relative; display: grid; grid-template-columns: 1fr auto; gap: 4px 6px; align-items: end; padding: 10px 14px 14px;
-  border: 0; border-radius: 0 0 20px 20px; background: transparent; color: var(--c-text);
-}
-.tag__name { grid-column: 1 / -1; min-height: 2.6em; font-weight: 600; font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tag__size { color: var(--c-muted); font-weight: 400; font-size: 12px; }
-.tag__price { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; white-space: nowrap; }
-.tag__price strong { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-.tag__price s { font-size: 12.5px; color: var(--c-muted); }
-.tag--sale .tag__price strong { color: var(--c-red); }
-.tag__actions { display: flex; gap: 5px; }
+/* Qiymət etiketindəki dairəvi düymə */
 .tag__btn {
   width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%;
   border: 1.5px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-size: 15px; font-weight: 700; line-height: 1;

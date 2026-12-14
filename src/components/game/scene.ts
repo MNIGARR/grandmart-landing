@@ -8,8 +8,12 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { CHECKOUT, SHELF_FACES, type ShelfFace } from '@/data/game';
 import { MASCOTS, type MascotId } from '@/lib/mascot';
 
-/** kassanın yanındakı maskotların 3D modelləri (public/models); fayl yoxdursa şəkil lövhəsi qalır */
-const MODEL_OF: Record<MascotId, string> = { robot: '/models/megatron.glb', oglan: '/models/superm.glb', qiz: '/models/kapitanm.glb' };
+/**
+ * Kassanın yanındakı maskotların 3D modelləri. Hələ hazır deyil: public/models/ boşdur, ona görə burada heç nə yoxdur və
+ * şəkil lövhəsi qalır (olmayan faylı sorğulamaq 404 verirdi). Model hazır olanda faylı public/models/ qovluğuna qoyub
+ * bura əlavə edin: { robot: '/models/megatron.glb', oglan: '/models/superm.glb', qiz: '/models/kapitanm.glb' }
+ */
+const MODEL_OF: Partial<Record<MascotId, string>> = {};
 const MODEL_H = 1.7;
 
 const FONT = '"Manrope", system-ui, "Segoe UI", sans-serif';
@@ -24,7 +28,7 @@ const clampPitch = (v: number) => Math.max(-PITCH, Math.min(PITCH, v));
 
 export type Move = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight';
 
-export interface GameOptions {
+interface GameOptions {
   canvas: HTMLCanvasElement;
   info: (id: string) => { name: string; price: string };
   /** Məhsul götürüldü. `key` – rəfdəki konkret ədəd (geri qaytarmaq üçün) */
@@ -689,7 +693,8 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
     const x = 3.7 + i * 1.05;
     const plane = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.35), new THREE.MeshBasicMaterial({ map, alphaTest: 0.4, transparent: true, side: THREE.DoubleSide })), x, 0.8, 7.05);
     box(0.7, 0.12, 0.35, red, x, 0.06, 7.05);
-    loadStandee(MODEL_OF[(Object.keys(MASCOTS) as MascotId[])[i]], x, plane);
+    const model = MODEL_OF[(Object.keys(MASCOTS) as MascotId[])[i]];
+    if (model) loadStandee(model, x, plane);
   });
 
   /* ---------- baxılan məhsulun çərçivəsi ---------- */

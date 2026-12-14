@@ -32,8 +32,7 @@ export const TEXT = {
   },
   mega: {
     button: 'Məhsullar',
-    label: 'Məhsul kateqoriyaları',
-    count: (n: number) => `${n} məhsul`
+    label: 'Məhsul kateqoriyaları'
   },
   hero: {
     label: 'Kampaniya bannerləri',
@@ -48,7 +47,6 @@ export const TEXT = {
     eyebrow: 'Bu həftə',
     title: 'Endirimli məhsullar',
     lead: '',
-    allProducts: 'Bütün məhsullar',
     more: 'Ətraflı',
     close: 'Bağla',
     details: (n: string, p: string) => `${n}, ${p} – məlumat üçün bas və ya arabaya sürüşdür`,
