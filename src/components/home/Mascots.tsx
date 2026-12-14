@@ -1,16 +1,17 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { CELL } from '@/components/mascot/MartiPlayer';
 import { Section } from '@/components/ui/Section';
 import { MASCOT_PROFILES, MASCOT_TEXT } from '@/data/mascots';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { getMascot, MASCOT_CHANGE, MASCOT_PICK, type MascotId } from '@/lib/mascot';
+import { getMascot, MASCOT_CHANGE, MASCOT_PICK, MASCOTS, type MascotId } from '@/lib/mascot';
 
 /** kartların sırası: oğlan – solda, robot – ortada, qız – sağda */
 const CARDS: MascotId[] = ['oglan', 'robot', 'qiz'];
 
-/** Kart şəkilləri (qara fon təmizlənib); fayl adı dəyişəndə nömrəni artır – keş */
+/** Kartın sakit şəkli: şou yüklənənədək, hərəkət azaldılanda və arxa üzdə; fayl adı dəyişəndə nömrəni artır – keş */
 const PHOTOS: Record<MascotId, { src: string; w: number; h: number }> = {
   oglan: { src: '/brand/crew/oglan-1.webp', w: 342, h: 701 },
   robot: { src: '/brand/crew/robot-1.webp', w: 329, h: 618 },
@@ -25,6 +26,52 @@ function Typed({ text, from, typed }: { text: string; from: number; typed: numbe
       {text.slice(0, n)}
       {typed >= from && n < text.length && <i className="crew__caret" />}
       <span className="crew__ghost">{text.slice(n)}</span>
+    </>
+  );
+}
+
+/** son kadr bu qədər saniyə saxlanılır, sonra şou təkrarlanır */
+const HOLD_S = 1;
+
+/** kartdakı maskot öz şousunu (MASCOTS[id].show) dövrlə oynayır; yalnız kart ekranda olanda yüklənir və oynayır */
+function Figure({ id, name }: { id: MascotId; name: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [live, setLive] = useState(false);
+  const photo = PHOTOS[id];
+
+  useEffect(() => {
+    const canvas = ref.current, ctx = canvas?.getContext('2d');
+    const { sheets, show } = MASCOTS[id];
+    if (!canvas?.parentElement || !ctx || !show || prefersReducedMotion()) return;
+    const img = new window.Image(); // "Image" adı next/image-ə aiddir
+    let raf = 0, time = 0, last = 0, drawn = -1;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (!img.complete || !img.naturalWidth) return;
+      time += last ? Math.min(100, now - last) : 0;
+      last = now;
+      const f = Math.min(show.frames - 1, Math.floor((time / 1000) * show.fps) % (show.frames + show.fps * HOLD_S));
+      if (f === drawn) return;
+      ctx.clearRect(0, 0, CELL.w, CELL.h);
+      ctx.drawImage(img, (f % CELL.cols) * CELL.w, Math.floor(f / CELL.cols) * CELL.h, CELL.w, CELL.h, 0, 0, CELL.w, CELL.h);
+      if (drawn < 0) setLive(true);
+      drawn = f;
+    };
+    const watch = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (!entry.isIntersecting) return;
+      if (!img.src) img.src = `${sheets}/${show.file}.webp`;
+      raf = requestAnimationFrame(tick);
+    }, { rootMargin: '200px 0px' });
+    watch.observe(canvas.parentElement);
+    return () => { watch.disconnect(); cancelAnimationFrame(raf); };
+  }, [id]);
+
+  return (
+    <>
+      <Image className="crew__photo" src={photo.src} width={photo.w} height={photo.h} alt={name} sizes="(max-width: 899px) 140px, 160px" hidden={live} />
+      <canvas ref={ref} className="crew__show" width={CELL.w} height={CELL.h} role="img" aria-label={name} hidden={!live} />
     </>
   );
 }
@@ -73,12 +120,7 @@ function Card({ id, index, current }: { id: MascotId; index: number; current: bo
         <span className="crew__glow" aria-hidden="true" />
         <span className="crew__podium" aria-hidden="true" />
         <span className={`crew__fig${hop ? ' is-hop' : ''}`} onAnimationEnd={(e) => { if (e.animationName === 'crew-hop') setHop(false); }}>
-          {/* pose: hər maskotun öz canlı hərəkəti (crew.css); fx: külək xətləri / şimşək qığılcımı / robot gözü */}
-          <span className="crew__pose">
-            <span className="crew__fx crew__fx--back" aria-hidden="true"><i /><i /><i /></span>
-            <Image className="crew__photo" src={photo.src} width={photo.w} height={photo.h} alt={p.name} sizes="(max-width: 899px) 140px, 160px" />
-            <span className="crew__fx crew__fx--front" aria-hidden="true"><i /><i /></span>
-          </span>
+          <Figure id={id} name={p.name} />
         </span>
         {current && <span className="crew__badge">{MASCOT_TEXT.current}</span>}
       </div>

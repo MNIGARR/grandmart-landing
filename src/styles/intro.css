@@ -56,13 +56,10 @@
 .intro__veil { position: absolute; inset: 0; background: var(--c-bg); opacity: calc(var(--out) * var(--out)); pointer-events: none; }
 .intro.is-leaving .intro__veil { opacity: 1; transition: opacity .35s ease; }
 .intro.is-leaving .intro__frame { filter: blur(22px); transform: scale(1.08); transition: filter .35s, transform .35s; }
-/* sayt açıq ikən səhifənin başında yuxarı sürüşdürəndə video temanın rəngindən geri gəlir */
 .intro.is-hidden { display: none; }
-.intro.is-returning { animation: intro-in .45s ease both; }
 /* video yüklənməmiş səhifə sürüşdürülmüşdü: maskot aşağı uçandan sonra video aşağıdan yuxarı çəkilir */
 .intro.is-pulling { animation: intro-pull .8s cubic-bezier(.2, .8, .25, 1) both; }
 @keyframes intro-pull { from { translate: 0 100%; } }
-@keyframes intro-in { from { opacity: 0; } }
 /* örtük çəkilir: arxadakı aydın sayt görünür */
 .intro.is-leaving { animation: intro-out .9s .35s ease forwards; pointer-events: none; }
 @keyframes intro-out { to { opacity: 0; } }
@@ -74,9 +71,9 @@ body:has(.intro:not(.is-hidden)) .marti { visibility: hidden; }
  * video bütün ekranı örtür: arxadakı səhifə (animasiyaları ilə) hər kadrda boş yerə yenidən çəkilməsin – video rəvan oynasın.
  * visibility yerini saxlayır: səhifənin hündürlüyü və sürüşdürmə dəyişmir
  */
-/* (giriş çəkilərkən, geri gələrkən və yuxarı çəkilərkən səhifə görünməlidir) */
+/* (giriş çəkilərkən və yuxarı çəkilərkən səhifə görünməlidir) */
 /* (giriş özü də #main-in içindədir – o gizlənmir) */
-body:has(.intro:not(.is-hidden, .is-leaving, .is-returning, .is-pulling)) :is(#main > :not(.intro), footer) { visibility: hidden; }
+body:has(.intro:not(.is-hidden, .is-leaving, .is-pulling)) :is(#main > :not(.intro), footer) { visibility: hidden; }
 /* səbət zolağı da: ekran kiçildiləndə (zoom) rəf girişin arxasında "görünür" sayılır, zolaq isə girişin üstünə çıxırdı */
 body:has(.intro:not(.is-hidden)) .cartbar { transform: translateY(calc(100% + 60px)); visibility: hidden; }
 /* JS olmadan və ya hərəkət azaldılanda giriş göstərilmir */

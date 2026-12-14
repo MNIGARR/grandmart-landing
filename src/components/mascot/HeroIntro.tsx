@@ -8,8 +8,7 @@ import { INTRO_CANCEL, INTRO_READY, INTRO_WAIT, PULL_DELAY } from '@/lib/intro';
 /**
  * Sayt açılanda giriş videosu: maskotlar kosmosdan Yerə enib Megastore-a gəlir. Video sürüşdürmə ilə idarə olunur
  * (aşağı – irəli, yuxarı – geri). Maskotlar marketin qapısına yaxınlaşanda görüntü temanın rənginə (ağ/qara) bulanıqlaşaraq
- * keçir və sayt həmin bulanıqlıqdan açılır. Sayt açılandan sonra səhifənin ən yuxarısında yuxarı sürüşdürəndə video
- * eyni bulanıqlıqdan geri qayıdır və arxaya oynayır.
+ * keçir və sayt həmin bulanıqlıqdan açılır. Sayt açılandan sonra video geri qayıtmır: yalnız səhifə yenilənəndə təzədən oynayır.
  */
 type Version = {
   src: { hd: string; sd: string };
@@ -77,14 +76,16 @@ function fitBubble(li: HTMLElement) {
 /**
  * replikalar (kompüter və telefon videosu ayrıdır: kadrlar fərqli vaxtlara düşür).
  * Enli videoda balonlar personajların üzünü və bədənini örtməsin deyə kadrın boş yerlərinə qoyulur: video dayandığı kadrlarda
- * (0.68 s – robot tək, 4.22 s – robotun yaxın planı) yanlardakı kosmos, sonda sol yuxarı səma.
+ * (0.68 s – robot tək, 3.42 s – üçü birlikdə, 4.22 s – robotun yaxın planı) yanlardakı kosmos, sonda sol yuxarı səma.
  */
 const ROBOT_R: Place = { x: 80, y: 30, to: { x: 62, y: 33 } }; // robotun sağında, quyruq onun başına doğru
 const STORY_WIDE: StoryPart[] = [
   // 0.45 – robot yaxınlaşıb gülümsəyir
   { from: 0, to: 1.1, lines: [[0.45, 'robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?', 0, ROBOT_R]] },
-  // 2.2 – oğlan danışır · 3.0 – qız danışır · 3.75 – robot qulağına toxunur
-  { from: 1.3, to: 4.5, lines: [[2.2, 'oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1, { x: 15, y: 77 }], [3.0, 'qiz', 'Mən hazıram! Səndən sürətli kim var?', 1, { x: 85, y: 77 }], [3.75, 'robot', 'Siqnal alıram… Tapdım! Megastore! Gedək!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
+  // 2.2 – oğlan danışır · 3.0 – qız danışır (hər ikisi kadrdadır: quyruq yuxarı, özlərinə tərəf)
+  { from: 1.3, to: 3.45, lines: [[2.2, 'oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 0, { x: 15, y: 77, to: { x: 25, y: 48 } }], [3.0, 'qiz', 'Mən hazıram! Səndən sürətli kim var?', 0, { x: 85, y: 77, to: { x: 75, y: 48 } }]] },
+  // 3.625 – robot yaxın planda (yalnız onun balonu qalır) · 3.75 – qulağına toxunur
+  { from: 3.6, to: 4.5, lines: [[3.75, 'robot', 'Siqnal alıram… Tapdım! Megastore! Gedək!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
   // uçuş: dünyaya doğru; yerə endikdən (≈7.5 s) sonra robot çatdıqlarını deyir (sol yuxarı səma boşdur; sağda Megastore lövhəsidir)
   { from: 7.5, to: 9.9, lines: [[7.9, 'robot', 'Çatdıq! Budur, Megastore!', 0, { x: 33, y: 20, to: { x: 47, y: 42 } }]] },
 ];
@@ -98,9 +99,9 @@ const STORY_TALL: StoryPart[] = [
 const INTRO = {
   src: { hd: '/brand/intro3d-1080.mp4', sd: '/brand/intro3d-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940,
   // robot yaxınlaşır · digərləri onun yanına gəlir · danışırlar · robot dünyanı skan edir · Yerə, marketin qarşısına enirlər · içəri (sayt)
-  // dayanacaqlar: robot gəlir; digərləri gəlir, danışırlar, robot qulağına toxunur; sonra dünyanı skan edib ora uçma və yerə enmə sona qədər dayanmadan oynayır
+  // dayanacaqlar: robot gəlir; digərləri gəlir, danışırlar; robot yaxın planda qulağına toxunur; sonra dünyanı skan edib ora uçma və yerə enmə sona qədər dayanmadan oynayır
   // dəqiq kadr vaxtları (videoda bu kadrlar tam (I) kadrdır: dayananda şəkil ən keyfiyyətli görünür)
-  beats: [0.6792, 4.2208], story: STORY_WIDE,
+  beats: [0.6792, 3.4167, 4.2208], story: STORY_WIDE,
   // telefonda: robot yaxınlaşır, digərləri gəlir · robot skan edir · dünyaya dönürlər, marketin yeri işarələnir · Yerə enirlər · qapıya gedib içəri girirlər (sayt)
   tall: { src: { hd: '/brand/intro4m-1080.mp4', sd: '/brand/intro4m-720.mp4' }, poster: '/brand/intro4m-poster.webp', end: 9, beats: [1.2767, 5.11, 7.11], story: STORY_TALL } } satisfies Version;
 const { poster: POSTER, wide: WIDE, tall: TALL } = INTRO;
@@ -117,15 +118,13 @@ const SPEED = 0.8;
 const REST_MS = Infinity, LOW_MS = 150, HOME_MS = 250; // Infinity – dayanacaqda video dayanır; son hərəkətin geri qayıdıb təkrarlanması üçün: 400
 /** bulanıqlıqdan sayta keçid (ms; intro.css ilə eyni) */
 const OUT_MS = 900;
-/** səhifənin başında videonu geri açmaq üçün lazım olan yuxarı sürüşdürmə (px) – təsadüfi açılmasın */
-const RETURN_PX = 80;
 /** yükləmə bu müddətdə (ms) bitməsə giriş göstərilmir – səhifə örtülü qalmasın */
 const LOAD_MS = 15000;
 /** video tez yüklənsə də qarşılama ekranı bu qədər (ms) qalır – bir anlıq yanıb-sönməsin */
 const SPLASH_MS = 2200;
 
-let played = false; // sayt daxilində ana səhifəyə qayıdanda özü açılmır (yuxarı sürüşdürəndə açılır)
-/** yüklənmiş videolar (blob) – ana səhifəyə qayıdanda və video geri açılanda yenidən yüklənmir */
+let played = false; // sayt daxilində ana səhifəyə qayıdanda açılmır
+/** yüklənmiş video (blob) – giriş bitməmiş başqa səhifəyə keçib qayıdanda yenidən yüklənmir */
 let cached: string | undefined;
 // səhifə yenilənəndə brauzer köhnə sürüşdürmə yerini bərpa etməsin – yoxsa giriş buraxılır
 if (typeof window !== 'undefined' && window.location.pathname === '/' && !window.location.hash) window.history.scrollRestoration = 'manual';
@@ -143,7 +142,7 @@ export function HeroIntro() {
 
   useEffect(() => {
     const root = rootRef.current, video = videoRef.current;
-    if (!root || !video) return;
+    if (!root || !video || !startOpen) return;
     // dik telefon ekranında şaquli video (varsa) – ölçü, hərəkətlər və kadr fərqlidir
     const tall = root.clientWidth / Math.max(1, root.clientHeight) < TALL_BELOW;
     const { src: SRC, end: END, beats: BEATS, story: STORY } = tall ? TALL : INTRO;
@@ -155,7 +154,7 @@ export function HeroIntro() {
     video.addEventListener('seeked', redraw);
     video.addEventListener('loadeddata', redraw);
     /** open – video ekrandadır; leaving – sayta keçid gedir; closed – sayt görünür */
-    let mode: 'open' | 'leaving' | 'closed' = startOpen ? 'open' : 'closed';
+    let mode: 'open' | 'leaving' | 'closed' = 'open';
     const bornAt = performance.now();
     let autoplay = 0;
     // hekayə mətni: dəyişəndə əvvəlcə söndürülür, sonra yeni mətnlə yanır
@@ -183,9 +182,8 @@ export function HeroIntro() {
         story.classList.add('is-on');
       }, 260);
     };
-    let raf = 0, timeout = 0, last = 0, ready = false, loading = false, finish = false, upPx = 0, wantedAt = 0;
-    /** yuxarı jest səhifə artıq başda dayananda başlayıb (aşağıdan sürətlə qalxanda ətalət videonu açmasın) */
-    let fromTop = false, wheelAt = 0, wheelAbs = 0, wheelDir = 0, stepAt = 0;
+    let raf = 0, timeout = 0, last = 0, ready = false, finish = false;
+    let wheelAt = 0, wheelAbs = 0, wheelDir = 0, stepAt = 0;
     let target = 0, shown = 0; // sürüşdürmənin istədiyi və ekrandakı nisbət (0–1)
     let vel = 0; // hərəkətlərə bölünmüş videoda oynatma sürəti (nisbət/s, işarəli)
     // sürüşdürülməyəndə son hərəkət geri qayıdıb təkrarlanır: loopOn – dövr gedir, home – dayanacaq, low – geri qayıdış nöqtəsi
@@ -204,7 +202,7 @@ export function HeroIntro() {
       setCap(-1);
       window.clearTimeout(timeout);
       root.classList.add('is-hidden');
-      root.classList.remove('is-leaving', 'is-returning', 'is-loading');
+      root.classList.remove('is-leaving', 'is-loading');
       document.body.classList.add('is-arriving');
       window.setTimeout(() => document.body.classList.remove('is-arriving'), OUT_MS + 300);
     };
@@ -239,27 +237,12 @@ export function HeroIntro() {
         mode = 'open';
         shown = target = 0; vel = 0; finish = false;
         root.style.setProperty('--out', '0');
-        root.classList.remove('is-hidden', 'is-leaving', 'is-returning');
+        root.classList.remove('is-hidden', 'is-leaving');
         root.classList.add('is-pulling');
         window.setTimeout(() => root.classList.remove('is-pulling'), 900);
         window.scrollTo({ top: 0, behavior: 'instant' });
       }, PULL_DELAY);
     };
-    /** sayt açıq ikən yuxarı sürüşdürəndə video sonundan (bulanıq, temanın rəngində) geri gəlir */
-    const reopen = (): boolean => {
-      if (mode !== 'closed' || !ready) return false;
-      mode = 'open';
-      shown = 1;
-      // bulanıqlıqdan çıxış özü oynayır, sonra sürüşdürmə ilə geri gedir
-      target = stops ? stops[stops.length - 2] : BLUR_FROM - 0.01;
-      finish = false;
-      root.style.setProperty('--out', '1');
-      root.classList.remove('is-hidden', 'is-leaving');
-      root.classList.add('is-returning');
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      return true;
-    };
-
     const push = (amount: number) => {
       if (!ready || mode !== 'open') return;
       target = Math.min(1, Math.max(0, target + amount));
@@ -371,7 +354,6 @@ export function HeroIntro() {
       return (cached = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })));
     };
     const load = async () => {
-      loading = true;
       video.src = await fetchVideo();
       await new Promise<void>((ok, fail) => {
         video.addEventListener('loadeddata', () => ok(), { once: true });
@@ -381,7 +363,7 @@ export function HeroIntro() {
       const hold = SPLASH_MS - (performance.now() - bornAt);
       if (mode === 'open' && !parked && hold > 0) await new Promise<void>((ok) => window.setTimeout(ok, hold));
       if (ctrl.signal.aborted) return;
-      video.currentTime = mode === 'open' || parked ? 0 : END;
+      video.currentTime = 0;
       ready = true;
       if (pending && mode === 'open') step(pending);
       pending = 0;
@@ -390,59 +372,41 @@ export function HeroIntro() {
       root.classList.remove('is-loading');
       if (mode === 'open') window.clearTimeout(timeout);
       else if (parked) pullUp();
-      // sayt açıq ikən yuxarı sürüşdürülüb, video indi hazırdır
-      else if (window.scrollY <= 0 && performance.now() - wantedAt < 2500) reopen();
     };
-    /** yükləmə alınmasa: giriş gedirsə sayt açılır, sonradan geri açılma olmur */
-    const failed = () => { if (!ctrl.signal.aborted) { loading = false; close(); unpark(false); } };
+    /** yükləmə alınmasa: sayt açılır */
+    const failed = () => { if (!ctrl.signal.aborted) { close(); unpark(false); } };
 
     const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     const slow = !!net && (net.saveData || /2g/.test(net.effectiveType ?? ''));
     const off = slow || prefersReducedMotion();
-    if (mode === 'open') {
-      // ünvanda bölmə varsa (#...), istifadəçi ora gedir – giriş göstərilmir
-      const toSection = !!window.location.hash;
-      if (!toSection) window.scrollTo({ top: 0, behavior: 'instant' });
-      if (off || toSection) {
-        mode = 'leaving';
-        timeout = window.setTimeout(close, 0);
-      } else {
-        // arxa vərəqdə açılıbsa, vaxt vərəqə baxılandan sayılır
-        const giveUp = () => {
-          if (ready) return;
-          if (document.hidden) timeout = window.setTimeout(giveUp, 1000);
-          else { ctrl.abort(); close(); }
-        };
-        root.classList.add('is-loading');
-        timeout = window.setTimeout(giveUp, LOAD_MS);
-        load().catch(failed);
-      }
-    } else if (cached && !off) load().catch(failed);
+    // ünvanda bölmə varsa (#...), istifadəçi ora gedir – giriş göstərilmir
+    const toSection = !!window.location.hash;
+    if (!toSection) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (off || toSection) {
+      mode = 'leaving';
+      timeout = window.setTimeout(close, 0);
+    } else {
+      // arxa vərəqdə açılıbsa, vaxt vərəqə baxılandan sayılır
+      const giveUp = () => {
+        if (ready) return;
+        if (document.hidden) timeout = window.setTimeout(giveUp, 1000);
+        else { ctrl.abort(); close(); }
+      };
+      root.classList.add('is-loading');
+      timeout = window.setTimeout(giveUp, LOAD_MS);
+      load().catch(failed);
+    }
     raf = requestAnimationFrame(frame);
 
-    /** sayt açıqdır, səhifənin başındayıq və istifadəçi yuxarı sürüşdürür: video geri açılır */
-    const pull = (px: number) => {
-      if (mode !== 'closed' || off || window.scrollY > 0 || !fromTop) { upPx = 0; return false; }
-      upPx += px;
-      if (upPx < RETURN_PX) return false;
-      upPx = 0;
-      wantedAt = performance.now();
-      if (ready) return reopen();
-      if (!loading) load().catch(failed);
-      return false;
-    };
-
     // giriş ekrandaykən səhifə sürüşmür: sürüşdürmə videonu irəli/geri aparır
-    let touchY = 0, swipe = 0, ownTouch = false;
+    let touchY = 0, swipe = 0;
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) return; // böyütmə
+      if (e.ctrlKey || mode === 'closed') return; // böyütmə və ya sayt artıq açıqdır
       const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
       // 250 ms fasilədən sonra gələn təkər hərəkəti yeni jestdir
       const now = performance.now();
       const fresh = now - wheelAt > 250;
-      if (fresh) { fromTop = window.scrollY <= 0; upPx = 0; }
       wheelAt = now;
-      if (mode === 'closed') { if (dy < 0 && pull(-dy)) e.preventDefault(); else if (dy > 0) upPx = 0; return; }
       e.preventDefault();
       // hərəkətlərə bölünmüş videoda bir jest (ətalət də daxil) – bir hərəkət
       if (stops) {
@@ -457,15 +421,12 @@ export function HeroIntro() {
       } else push(dy / WHEEL_FULL);
     };
     const onTouchStart = (e: TouchEvent) => {
-      touchY = e.touches[0].clientY; upPx = 0; swipe = 0; fromTop = window.scrollY <= 0;
-      // küncdəki maskotu sürükləmək səhifəni sürüşdürmək deyil: video geri açılmasın
-      ownTouch = !!(e.target as Element | null)?.closest?.('.marti');
+      touchY = e.touches[0].clientY; swipe = 0;
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length > 1 || ownTouch) return;
+      if (e.touches.length > 1 || mode === 'closed') return;
       const y = e.touches[0].clientY, dy = touchY - y;
       touchY = y;
-      if (mode === 'closed') { if (dy < 0 && pull(-dy * 1.5)) e.preventDefault(); return; }
       e.preventDefault();
       if (!stops) { push(dy / (window.innerHeight * 2.4)); return; }
       // bir sürüşdürmə (barmaq qalxanadək) – bir hərəkət
@@ -474,12 +435,7 @@ export function HeroIntro() {
       if (Math.abs(swipe) >= 40) step(Math.sign(swipe));
     };
     const onKey = (e: KeyboardEvent) => {
-      if (mode === 'closed') {
-        if (e.repeat || !['ArrowUp', 'PageUp', 'Home'].includes(e.key) || (e.target as Element).closest('input, textarea, select')) return;
-        fromTop = window.scrollY <= 0;
-        if (pull(RETURN_PX)) e.preventDefault();
-        return;
-      }
+      if (mode === 'closed') return;
       if (e.key === 'Escape') { skipRef.current(); return; }
       const delta = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? 0.1 : ['ArrowUp', 'PageUp'].includes(e.key) ? -0.1 : 0;
       if (!delta || (e.target as Element).closest('input, button, a, textarea')) return;
