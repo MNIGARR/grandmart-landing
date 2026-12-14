@@ -9,6 +9,7 @@ export const TEXT = {
     navMore: 'Menyunun davamı',
     close: 'Bağla',
     menuOpen: 'Menyunu aç', menuClose: 'Menyunu bağla',
+    snowOff: 'Qarı söndür', snowOn: 'Qarı yandır',
     themeToDark: 'Tünd temaya keç', themeToLight: 'Açıq temaya keç',
     cartLabel: (n: number) => `Səbət: ${n} məhsul`
   },

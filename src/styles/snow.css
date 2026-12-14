@@ -1,0 +1,17 @@
+/* Yüngül qar (components/ui/Snow.tsx çəkir), yalnız tünd temada */
+.snow { position: fixed; inset: 0; z-index: 80; width: 100%; height: 100%; pointer-events: none; }
+/* komiks oxuyanda mane olmasın */
+body:has(.reader) .snow { display: none; }
+/* başlıqdakı qar düyməsi: digərlərindən kiçik */
+.tools .icon-btn.snow-toggle { min-width: 40px; width: 40px; padding: 0; }
+.tools .icon-btn.snow-toggle svg { width: 20px; height: 20px; }
+.snow-toggle[aria-pressed="false"] { opacity: .6; }
+@media (max-width: 380px) { .tools .icon-btn.snow-toggle { min-width: 32px; width: 32px; } }
+/* açıq temada qar yoxdur, düyməsi də gizlənir */
+html[data-theme="light"] .tools .icon-btn.snow-toggle { display: none; }
+@media (prefers-color-scheme: light) { html:not([data-theme="dark"]) .tools .icon-btn.snow-toggle { display: none; } }
+/* hərəkəti azalt aktivdirsə qar onsuz da yağmır */
+@media (prefers-reduced-motion: reduce) { .tools .icon-btn.snow-toggle { display: none; } }
+/* yığılan qar: səhifə ilə sürüşür; başlığın (50), səbət zolağının və çatın altında qalır */
+.snow-piles { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; }
+.snow-piles canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }

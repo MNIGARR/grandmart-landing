@@ -10,6 +10,7 @@ import { TEXT } from '@/data/text';
 import { MegaMenu } from './MegaMenu';
 import { navTarget, navUrl } from '@/lib/nav';
 import { GAME, NavLinks } from './NavLinks';
+import { SnowToggle } from './SnowToggle';
 import { ThemeToggle } from './ThemeToggle';
 
 const delay = (s: number) => ({ '--intro-delay': `${s}s` }) as CSSProperties;
@@ -91,6 +92,7 @@ export function Header() {
         </nav>
 
         <div className="tools intro-fade" style={delay(1.4)}>
+          <SnowToggle />
           <button className="icon-btn" type="button" onClick={openCart} aria-label={TEXT.ui.cartLabel(cart.length)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 7H6.2" /><circle cx="9.5" cy="20" r="1.5" /><circle cx="17.5" cy="20" r="1.5" />

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CELL } from '@/components/mascot/MartiPlayer';
 import { CloseButton } from '@/components/ui/Dialog';
-import { CAMERA_POSES, CAMERA_STAND, CAMERA_TEXT as T, type PoseId } from '@/data/camera';
+import { CAMERA_POSES, CAMERA_SIT, CAMERA_STAND, CAMERA_TEXT as T, type PoseId } from '@/data/camera';
 import { MASCOT_PROFILES } from '@/data/mascots';
 import { MASCOTS, ORDER, getMascot, type MascotId } from '@/lib/mascot';
 
@@ -32,7 +32,11 @@ function loadImage(src: string) {
   }
   return p;
 }
-const poseSrc = (id: MascotId, pose: PoseId) => (pose === 'stand' ? CAMERA_STAND[id] : `${MASCOTS[id].sheets}/${pose}.webp`);
+const poseSrc = (id: MascotId, pose: PoseId) => {
+  if (pose === 'stand') return CAMERA_STAND[id];
+  if (pose === 'sit') return CAMERA_SIT[id] ?? CAMERA_STAND[id];
+  return `${MASCOTS[id].sheets}/${pose}.webp`;
+};
 
 /**
  * Kamera rejimi: arxa kamera (və ya qalereyadan şəkil) fonunda maskot. Maskot barmaqla sürüşdürülür, iki barmaqla böyüdülür və fırladılır.
@@ -264,6 +268,12 @@ export default function CameraStudio({ onClose }: { onClose: () => void }) {
   };
   const backToCamera = () => { restart(); setPhoto(null); };
 
+  /** oturan şəkli olmayan maskota keçəndə poza "Duruş"a qayıdır */
+  const pickMascot = (id: MascotId) => {
+    setMascot(id);
+    if (pose === 'sit' && !CAMERA_SIT[id]) setPose('stand');
+  };
+
   const name = MASCOT_PROFILES[mascot].name;
   const blocked = cam === 'denied' || cam === 'nocam' || cam === 'insecure';
   const ready = cam === 'live' || cam === 'image';
@@ -329,7 +339,7 @@ export default function CameraStudio({ onClose }: { onClose: () => void }) {
           <>
             <div className="camera__row" role="radiogroup" aria-label={T.mascot}>
               {ORDER.map((id) => (
-                <button key={id} type="button" role="radio" aria-checked={mascot === id} className="camera__who" onClick={() => setMascot(id)}>
+                <button key={id} type="button" role="radio" aria-checked={mascot === id} className="camera__who" onClick={() => pickMascot(id)}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- kiçik şəffaf ikon, artıq keşdədir */}
                   <img src={CAMERA_STAND[id]} alt="" width={28} height={56} />
                   <span>{MASCOT_PROFILES[id].name}</span>
@@ -337,7 +347,7 @@ export default function CameraStudio({ onClose }: { onClose: () => void }) {
               ))}
             </div>
             <div className="camera__row" role="radiogroup" aria-label={T.pose}>
-              {CAMERA_POSES.map((p) => (
+              {CAMERA_POSES.filter((p) => p.id !== 'sit' || CAMERA_SIT[mascot]).map((p) => (
                 <button key={p.id} type="button" role="radio" aria-checked={pose === p.id} className="camera__pose" onClick={() => setPose(p.id)}>{p.label}</button>
               ))}
               <label className="camera__size">

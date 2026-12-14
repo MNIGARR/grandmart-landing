@@ -6,9 +6,9 @@ export const CAREER = {
   banner: { title: 'İstedadını pərakəndə ticarətdə kəşf etmək istəyirsən?', text: 'Gəl, Megastore ailəsi ilə çalış!', button: 'Vakansiyalara bax' },
   promiseTitle: 'Sizə nələr vəd edirik?',
   promises: [
-    { icon: 'store', items: ['Hər gün böyüyən şirkət', 'Pərakəndədə real təcrübə', 'Tanınmış marketlər şəbəkəsində çalışmaq fürsəti'] },
-    { icon: 'growth', items: ['Fəaliyyəti irəli aparan iş mühiti', 'Müxtəlif öyrənmə və inkişaf imkanları', 'Karyera inkişafı imkanları'] },
-    { icon: 'team', items: ['Mütəxəssislərdən ibarət işçi heyəti', 'Pozitiv və dinamik mühit', 'Səmimi və mehriban kollektiv'] }
+    { icon: 'store', title: 'Böyüyən şirkət', items: ['Hər gün böyüyən şirkət', 'Pərakəndədə real təcrübə', 'Tanınmış marketlər şəbəkəsində çalışmaq fürsəti'] },
+    { icon: 'growth', title: 'İnkişaf imkanı', items: ['Fəaliyyəti irəli aparan iş mühiti', 'Müxtəlif öyrənmə və inkişaf imkanları', 'Karyera inkişafı imkanları'] },
+    { icon: 'team', title: 'Güclü komanda', items: ['Mütəxəssislərdən ibarət işçi heyəti', 'Pozitiv və dinamik mühit', 'Səmimi və mehriban kollektiv'] }
   ],
   vacanciesTitle: 'Vakansiyalar',
   sendCv: 'CV göndər',

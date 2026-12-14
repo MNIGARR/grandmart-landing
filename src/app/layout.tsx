@@ -9,6 +9,7 @@ import { CartSheet } from '@/components/shop/CartSheet';
 import { DragToCart } from '@/components/shop/DragToCart';
 import { ProductModal } from '@/components/shop/ProductModal';
 import { SupportChat } from '@/components/support/SupportChat';
+import { Snow } from '@/components/ui/Snow';
 import { BRAND } from '@/data/brand';
 import { TEXT } from '@/data/text';
 import { THEME_KEY } from '@/lib/storage';
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <DragToCart />
           <Marti />
           <SupportChat />
+          <Snow />
         </Providers>
         <noscript><p style={{ padding: 16, textAlign: 'center' }}>Səhifənin tam işləməsi üçün brauzerdə JavaScript-i aktiv edin.</p></noscript>
       </body>

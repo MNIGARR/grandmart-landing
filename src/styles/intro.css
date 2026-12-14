@@ -84,14 +84,14 @@ html:not(.js) .intro { display: none; }
 
 
 /* qarşılama ekranı: video yüklənənədək (is-loading) – loqo, hərf-hərf açılan ad, nöqtələr */
-.intro__loader { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: calc(14 * var(--u)); text-align: center; color: #fff;
-  background: radial-gradient(60% 55% at 50% 42%, rgb(226 28 36 / .32), transparent 70%), radial-gradient(40% 30% at 50% 100%, rgb(255 214 0 / .12), transparent), #05060d;
+.intro__loader { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: calc(14 * var(--u)); text-align: center; color: light-dark(var(--c-text), #fff);
+  background: radial-gradient(60% 55% at 50% 42%, light-dark(rgb(226 28 36 / .12), rgb(226 28 36 / .32)), transparent 70%), radial-gradient(40% 30% at 50% 100%, light-dark(rgb(255 214 0 / .24), rgb(255 214 0 / .12)), transparent), light-dark(var(--c-bg), #05060d);
   opacity: 0; visibility: hidden; pointer-events: none; }
 .intro.is-loading .intro__loader { opacity: 1; visibility: visible; }
 /* loqo footer-dakı kimi canlıdır (şəkil yox, vektor): çərçivə çəkilir, ayaqlar yanır, "əla" işarəsi sol, sonra sağ qol uzanaraq çəkilir; yüngül yellənir */
 .intro__logo { display: block; width: clamp(110px, 21vmin, calc(170 * var(--u))); aspect-ratio: 308 / 330; overflow: visible; fill: none; animation: intro-float 6s ease-in-out infinite; }
-.intro__ghost { stroke: #fff; stroke-width: 14; stroke-opacity: .16; }
-.intro__ghost-tick { fill: #fff; fill-opacity: .16; }
+.intro__ghost { stroke: var(--c-yellow); stroke-width: 14; stroke-opacity: .32; }
+.intro__ghost-tick { fill: #ed1c24; fill-opacity: .2; }
 .intro__legs { fill: #ed1c24; animation: intro-legs 3.8s ease-in-out infinite; }
 .intro__frame2 { stroke: var(--c-yellow); stroke-width: 14; stroke-dasharray: 1; animation: intro-frame 3.8s ease-in-out infinite; }
 .intro__tick { fill: #ed1c24; animation: intro-tick 3.8s linear infinite; filter: drop-shadow(0 0 10px rgb(237 28 36 / .55)); }
@@ -107,7 +107,7 @@ html:not(.js) .intro { display: none; }
 @keyframes intro-legs { 0%, 30% { opacity: .2; } 55%, 88% { opacity: 1; } 100% { opacity: .2; } }
 .intro__welcome { margin: 4px 0 0; display: flex; font-size: clamp(30px, 6.5vmin, calc(52 * var(--u))); font-weight: 800; letter-spacing: -.02em; line-height: 1; }
 .intro__welcome span { display: inline-block; opacity: 0; translate: 0 .5em; filter: blur(6px); animation: intro-letter .6s calc(.45s + var(--k) * .07s) var(--ease-out) forwards; }
-.intro__sub { margin: 0; color: rgb(255 255 255 / .7); font-size: clamp(14px, 2.4vmin, calc(17 * var(--u))); font-weight: 600; opacity: 0; animation: intro-fade .6s 1.2s ease forwards; }
+.intro__sub { margin: 0; color: light-dark(var(--c-muted), rgb(255 255 255 / .7)); font-size: clamp(14px, 2.4vmin, calc(17 * var(--u))); font-weight: 600; opacity: 0; animation: intro-fade .6s 1.2s ease forwards; }
 .intro__sub i { font-style: normal; animation: intro-dot 1.2s infinite; }
 .intro__sub i:nth-child(2) { animation-delay: .2s; } .intro__sub i:nth-child(3) { animation-delay: .4s; }
 @keyframes intro-letter { to { opacity: 1; translate: 0 0; filter: none; } }
@@ -143,6 +143,9 @@ html:not(.js) .intro { display: none; }
 .intro__skip svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); fill: currentColor; transition: translate .25s var(--ease-out); }
 .intro__skip:hover { background: rgb(18 18 22 / .85); }
 .intro__skip:hover svg { translate: calc(3 * var(--u)) 0; }
+/* qarşılama ekranı açıq temada ağdır: "Keç" də ona uyğunlaşır (videonun üstündə tünd qalır) */
+.intro.is-loading .intro__skip { background: light-dark(rgb(34 23 22 / .08), rgb(18 18 22 / .62)); color: light-dark(var(--c-text), #fff); }
+.intro.is-loading .intro__skip:hover { background: light-dark(rgb(34 23 22 / .15), rgb(18 18 22 / .85)); }
 .intro.is-leaving .intro__cue, .intro.is-leaving .intro__skip { opacity: 0; visibility: hidden; }
 @media (max-width: 640px) { .intro__cue { bottom: 20px; } .intro__skip { right: 12px; bottom: 74px; } }
 
@@ -207,4 +210,14 @@ html:not(.js) .intro { display: none; }
   .intro__story li.is-robot { top: 2.2%; left: 50%; translate: -50% 0; }
   .intro__story li.is-oglan { top: 36%; left: 3cqw; }
   .intro__story li.is-qiz { top: 52%; right: 3cqw; left: auto; }
+}
+
+/* açıq temada videonun örtmədiyi zolaqlar qara yox, saytın ağ fonudur */
+.intro { background: light-dark(var(--c-bg), #05060d); }
+/* bulanıq video fonu da orada görünməsin; ağ zolağın üstündə itməsin deyə sürüşdürmə işarəsinə tünd lent verilir */
+html[data-theme="light"] .intro__ambient { display: none; }
+html[data-theme="light"] .intro__cue { padding: 8px 14px; border-radius: 999px; background: rgb(18 18 22 / .55); }
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]) .intro__ambient { display: none; }
+  html:not([data-theme="dark"]) .intro__cue { padding: 8px 14px; border-radius: 999px; background: rgb(18 18 22 / .55); }
 }

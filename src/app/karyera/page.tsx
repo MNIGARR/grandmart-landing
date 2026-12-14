@@ -3,19 +3,20 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Vacancies } from '@/components/career/Vacancies';
 import { Icon } from '@/components/ui/Icon';
+import { Reveal } from '@/components/ui/Reveal';
 import { CAREER } from '@/data/careers';
 import { TEXT } from '@/data/text';
 
 export const metadata: Metadata = { title: CAREER.title, description: CAREER.lead };
 
 /** nümunəvi (mock) işçi portretləri (Unsplash, pulsuz lisenziya – public/brand/career/CREDITS.md) – real əməkdaşların şəkilləri ilə əvəz olunmalıdır */
-const PEOPLE = [1, 2, 3, 4, 5, 6].map((n) => `/brand/career/staff-${n}.jpg`);
-const ROLES = ['Satış məsləhətçisi', 'Mağaza meneceri', 'İnsan resursları', 'Marketoloq', 'Kassir', 'Regional menecer'];
-function Person({ n, caption = true }: { n: number; caption?: boolean }) {
+const PEOPLE = [1, 2, 3, 4, 5].map((n) => `/brand/career/staff-${n}.jpg`);
+const ROLES = ['Satış məsləhətçisi', 'Mağaza meneceri', 'İnsan resursları', 'Marketoloq', 'Kassir'];
+function Person({ n }: { n: number }) {
   return (
     <figure className="career__person">
       <Image src={PEOPLE[n]} alt="" width={300} height={375} />
-      {caption && <figcaption>{ROLES[n]}</figcaption>}
+      <figcaption>{ROLES[n]}</figcaption>
     </figure>
   );
 }
@@ -36,25 +37,26 @@ export default function CareerPage() {
         </header>
 
         <section className="career__banner" aria-labelledby="careerBanner">
-          <div className="career__banner-art" aria-hidden="true"><Person n={0} /><Person n={1} /></div>
           <div className="career__banner-text">
             <h2 id="careerBanner">{CAREER.banner.title}</h2>
             <p>{CAREER.banner.text}</p>
             <a className="btn btn--light" href="#vakansiyalar">{CAREER.banner.button}</a>
           </div>
+          <div className="career__banner-art" aria-hidden="true"><Person n={0} /><Person n={1} /></div>
         </section>
 
-        <section className="career__block" aria-labelledby="careerPromise">
-          <h2 id="careerPromise" className="career__title career__title--center">{CAREER.promiseTitle}</h2>
+        <Reveal as="section" className="career__block" aria-labelledby="careerPromise">
+          <h2 id="careerPromise" className="career__title">{CAREER.promiseTitle}</h2>
           <ul className="career__promises">
             {CAREER.promises.map((p) => (
               <li key={p.icon} className="career__promise">
                 <Icon name={p.icon} />
-                <ul>{p.items.map((t) => <li key={t}>{t}</li>)}</ul>
+                <h3>{p.title}</h3>
+                <ul className="career__checks">{p.items.map((t) => <li key={t}>{t}</li>)}</ul>
               </li>
             ))}
           </ul>
-        </section>
+        </Reveal>
 
         <section className="career__block" id="vakansiyalar" aria-labelledby="careerVac">
           <div className="career__row">
@@ -64,21 +66,15 @@ export default function CareerPage() {
           <Vacancies />
         </section>
 
-        <section className="career__commit" aria-labelledby="careerCommit">
-          <div className="career__commit-text">
-            <h2 id="careerCommit">{CAREER.commitTitle}</h2>
+        <Reveal as="section" className="career__block career__team" aria-labelledby="careerCommit">
+          <div className="career__team-art" aria-hidden="true"><Person n={2} /><Person n={3} /><Person n={4} /></div>
+          <div className="career__team-text">
+            <h2 id="careerCommit" className="career__title">{CAREER.commitTitle}</h2>
             <p>{CAREER.commitText}</p>
+            <p className="career__team-lead">{CAREER.perksTitle}</p>
+            <ul className="career__checks">{CAREER.perks.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
-          <div className="career__commit-art" aria-hidden="true"><Person n={2} /><Person n={3} /><Person n={4} /></div>
-        </section>
-
-        <section className="career__perks" aria-labelledby="careerPerks">
-          <div className="career__hex" aria-hidden="true"><Person n={5} caption={false} /></div>
-          <div>
-            <h2 id="careerPerks">{CAREER.perksTitle}</h2>
-            <ul>{CAREER.perks.map((t) => <li key={t}>{t}</li>)}</ul>
-          </div>
-        </section>
+        </Reveal>
       </div>
     </div>
   );

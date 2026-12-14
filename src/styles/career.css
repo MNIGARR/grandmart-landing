@@ -1,94 +1,82 @@
 /* Karyera səhifəsi */
-.career { padding-block: 22px 40px; background: radial-gradient(60% 420px at 0% 0%, color-mix(in srgb, var(--c-primary) 14%, transparent), transparent 70%); }
-.career__head { padding-block: clamp(24px, 5vw, 56px) clamp(20px, 3vw, 32px); }
-.career__head h1 { font-size: clamp(32px, 6vw, 64px); }
-.career__head p { margin-top: 6px; color: var(--c-muted); font-size: 19px; font-weight: 500; }
+.career { padding-block: 22px 40px; }
+.career__head { padding-block: clamp(16px, 3vw, 32px) clamp(20px, 3vw, 28px); }
+.career__head h1 { font-size: clamp(32px, 6vw, 60px); }
+.career__head p { margin-top: 6px; color: var(--c-muted); font-size: 18px; }
 
 /* işçi portretləri (nümunəvi şəkillər) */
-.career__person { position: relative; flex: none; width: 150px; margin: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 22px; background: #2a1a1a; box-shadow: 0 0 0 1px rgb(255 255 255 / .35), 0 24px 40px -20px rgb(0 0 0 / .65); }
-.career__person img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: grayscale(.15) contrast(1.04); }
-.career__person::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgb(20 8 8 / .6)); pointer-events: none; }
-.career__person figcaption { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 1; padding: 5px 9px; border-radius: 999px; background: rgb(255 255 255 / .94); color: #2b1a1a; font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 14px -8px rgb(0 0 0 / .5); }
+.career__person { position: relative; flex: none; width: 150px; margin: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r-lg); background: #2a1a1a; box-shadow: 0 22px 36px -22px rgb(0 0 0 / .7); }
+.career__person img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.career__person figcaption { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 5px 9px; border-radius: 999px; background: rgb(255 255 255 / .94); color: #2b1a1a; font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* yuxarı lent */
-.career__banner { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px clamp(16px, 4vw, 56px); overflow: hidden; padding: clamp(22px, 4vw, 44px); border-radius: 28px; color: #fff;
-  background: radial-gradient(70% 120% at 0% 0%, rgb(255 255 255 / .16), transparent 60%), linear-gradient(135deg, var(--c-brand), var(--c-brand-dark) 70%, var(--c-brand-deep)); }
-.career__banner-art { display: flex; align-items: flex-end; }
-.career__banner-art { gap: 14px; }
+/* yuxarı lent: mətn solda, portretlər sağda */
+.career__banner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px clamp(16px, 4vw, 56px); overflow: hidden; padding: clamp(24px, 4vw, 48px); border-radius: 28px; color: #fff;
+  background: radial-gradient(70% 120% at 100% 0%, rgb(255 255 255 / .16), transparent 60%), linear-gradient(135deg, var(--c-brand), var(--c-brand-dark) 70%, var(--c-brand-deep)); }
+.career__banner-art { display: flex; align-items: flex-end; gap: 14px; }
 .career__banner-art .career__person { width: 176px; }
 .career__banner-art .career__person + .career__person { margin-bottom: 28px; }
-.career__banner-text { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 560px; }
+.career__banner-text { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 600px; }
 .career__banner-text h2 { font-size: clamp(24px, 3.4vw, 40px); line-height: 1.15; text-wrap: balance; }
 .career__banner-text p { color: #ffe9e9; font-size: 18px; }
 .career__banner-text .btn { margin-top: 6px; padding-inline: 28px; }
 
-.career__block { margin-top: clamp(48px, 7vw, 88px); }
-.career__title { font-size: clamp(26px, 3.4vw, 38px); }
-.career__title--center { text-align: center; }
+.career__block { margin-top: clamp(48px, 7vw, 80px); }
+.career__title { font-size: clamp(26px, 3.4vw, 36px); }
 .career__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 
+/* bütün kartlar üçün ortaq səth (xəbər kartları ilə eyni üslub) */
+.career__promise, .vacancy, .career__team { border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); }
+
 /* vədlər */
-.career__promises { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.career__promise { padding: 28px; border-radius: 24px; background: var(--c-surface); border: 1px solid color-mix(in srgb, var(--c-border) 60%, transparent); box-shadow: 0 12px 30px -22px rgb(0 0 0 / .5); }
-.career__promise .ico { width: 56px; height: 56px; border-radius: 16px; background: var(--c-primary-soft); color: var(--c-primary); }
-.career__promise .ico svg { width: 28px; height: 28px; }
-.career__promise ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
-.career__promise ul li { position: relative; padding-left: 18px; font-weight: 500; }
-.career__promise ul li::before { content: ""; position: absolute; left: 0; top: .6em; width: 7px; height: 7px; border-radius: 50%; background: var(--c-yellow); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-primary) 35%, transparent); }
+.career__promises { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.career__promise { padding: 26px; }
+.career__promise .ico { width: 48px; height: 48px; border-radius: var(--r-md); }
+.career__promise .ico svg { width: 24px; height: 24px; }
+.career__promise h3 { margin: 18px 0 12px; font-size: 19px; }
+
+/* siyahı: ✓ işarəli bəndlər */
+.career__checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.career__checks li { position: relative; padding-left: 26px; line-height: 1.5; }
+.career__checks li::before { content: ""; position: absolute; left: 5px; top: .3em; width: 5px; height: 10px; border: solid var(--c-primary); border-width: 0 2px 2px 0; rotate: 45deg; }
 
 /* vakansiyalar */
-.career__tabs { margin-top: 18px; padding: 5px; width: fit-content; max-width: 100%; border-radius: 999px; background: var(--c-surface-2); gap: 4px; }
-.career__tabs .chip { border-color: transparent; background: transparent; border-radius: 999px; }
-.career__tabs .chip[aria-pressed="true"] { background: var(--c-primary); color: var(--c-primary-ink); box-shadow: 0 8px 16px -10px var(--c-primary); }
-.career__list { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 18px; }
-.vacancy { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; height: 100%; min-height: 200px; padding: 24px; border-radius: 28px; color: var(--c-text); text-decoration: none; overflow: hidden;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--c-primary) 7%, var(--c-surface)), var(--c-surface) 65%); border: 1px solid color-mix(in srgb, var(--c-border) 35%, transparent);
-  box-shadow: 0 18px 40px -30px rgb(0 0 0 / .45); transition: transform .35s var(--ease-out), box-shadow .35s, background-color .3s; }
-.vacancy:hover { transform: translateY(-4px); box-shadow: 0 26px 44px -28px color-mix(in srgb, var(--c-primary) 55%, rgb(0 0 0 / .5)); }
-.vacancy:focus-visible { outline: 3px solid color-mix(in srgb, var(--c-primary) 45%, transparent); outline-offset: 3px; }
-.vacancy .eyebrow { padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--c-primary) 12%, transparent); font-size: 11.5px; }
-.vacancy h3 { font-size: 19px; line-height: 1.3; text-wrap: balance; font-weight: 700; }
-.vacancy__meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; color: var(--c-muted); font-size: 13px; }
-.vacancy__meta span { padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--c-text) 6%, transparent); }
-.vacancy__apply { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; background: var(--c-primary-soft); color: var(--c-primary); font-size: 14px; transition: background-color .25s, color .25s; }
-.vacancy__apply i { font-style: normal; display: inline-block; transition: transform .25s var(--ease-out); }
-.vacancy:hover .vacancy__apply { background: var(--c-primary); color: var(--c-primary-ink); }
-.vacancy:hover .vacancy__apply i { transform: translateX(4px); }
-.career__empty { margin-top: 20px; padding: 24px; border-radius: 20px; background: var(--c-surface-2); color: var(--c-muted); }
+.career__tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.career__tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 8px 6px 16px; border: 0; border-radius: 999px; background: var(--c-surface-2); font-size: 14px; font-weight: 600; transition: background-color .2s, color .2s; }
+.career__tabs button:hover { background: var(--c-primary-soft); }
+.career__tabs button[aria-pressed="true"] { background: var(--c-primary); color: var(--c-primary-ink); }
+.career__tabs small { min-width: 26px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 12px; text-align: center; }
 
-/* öhdəliklər */
-.career__commit { display: grid; grid-template-columns: 1fr 1fr; align-items: center; margin-top: clamp(56px, 8vw, 96px); overflow: hidden; border-radius: 28px; background: var(--c-primary-soft); }
-.career__commit-text { padding: clamp(24px, 4vw, 56px); }
-.career__commit-text h2 { font-size: clamp(26px, 3.4vw, 40px); line-height: 1.15; }
-.career__commit-text p { margin-top: 14px; max-width: 46ch; color: var(--c-muted); }
-.career__commit-art { align-self: stretch; display: flex; align-items: flex-end; justify-content: center; min-height: 260px; padding: 24px 16px 0; background: radial-gradient(80% 90% at 50% 100%, color-mix(in srgb, var(--c-yellow) 55%, transparent), transparent 70%), linear-gradient(160deg, var(--c-brand), var(--c-brand-dark)); }
-.career__commit-art { align-items: center; padding-bottom: 24px; }
-.career__commit-art { gap: 12px; }
-.career__commit-art .career__person { width: 130px; }
-.career__commit-art .career__person:nth-child(2) { width: 156px; z-index: 1; }
+.career__list { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 18px; }
+.vacancy { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 22px; color: var(--c-text); text-decoration: none; transition: transform .3s var(--ease-out), border-color .2s; }
+.vacancy:hover { transform: translateY(-3px); border-color: var(--c-primary); }
+.vacancy__top { display: flex; align-items: center; gap: 12px; color: var(--c-muted); font-size: 13px; font-weight: 600; }
+.vacancy__top .ico { transition: background-color .25s, color .25s; }
+.vacancy:hover .vacancy__top .ico { background: var(--c-primary); color: var(--c-primary-ink); }
+.vacancy h3 { font-size: 18px; line-height: 1.35; text-wrap: balance; }
+.vacancy__meta { display: flex; align-items: center; gap: 6px; margin-top: auto; color: var(--c-muted); font-size: 13.5px; }
+.vacancy__meta .ico { width: 16px; height: 16px; border-radius: 0; background: none; color: inherit; }
+.vacancy__meta .ico svg { width: 16px; height: 16px; }
+.vacancy__apply { padding-top: 14px; border-top: 1px solid var(--c-border); color: var(--c-primary); font-size: 14px; font-weight: 700; }
+.career__empty { margin-top: 20px; padding: 24px; border-radius: var(--r-lg); background: var(--c-surface-2); color: var(--c-muted); }
 
-/* faydalar */
-.career__perks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 64px); margin-top: clamp(48px, 7vw, 88px); }
-.career__hex { justify-self: center; width: min(100%, 360px); padding: 12px; border-radius: 32px; background: linear-gradient(160deg, var(--c-yellow), #ffb300); box-shadow: 0 30px 50px -28px rgb(0 0 0 / .55); }
-.career__hex .career__person { width: 100%; box-shadow: none; }
-.career__perks h2 { font-size: clamp(20px, 2.4vw, 26px); line-height: 1.35; font-weight: 600; }
-.career__perks ul { margin: 20px 0 0; padding-left: 20px; display: grid; gap: 10px; color: var(--c-muted); }
-.career__perks li::marker { color: var(--c-primary); }
+/* komanda: portretlər + öhdəliklər və faydalar bir kartda */
+.career__team { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; }
+.career__team-art { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 32px 20px; background: linear-gradient(160deg, var(--c-brand), var(--c-brand-dark)); }
+.career__team-art .career__person { flex: 0 1 150px; min-width: 0; }
+.career__team-art .career__person:nth-child(2) { flex-basis: 180px; }
+.career__team-text { padding: clamp(24px, 4vw, 48px); }
+.career__team-text > p { margin-top: 12px; color: var(--c-muted); }
+.career__team-text > .career__team-lead { margin: 22px 0 14px; color: var(--c-text); font-weight: 600; }
 
 @media (max-width: 999px) {
-  .career__promises { grid-template-columns: minmax(0, 1fr); }
-  .career__commit, .career__perks { grid-template-columns: minmax(0, 1fr); }
+  .career__promises, .career__team { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .career__banner { grid-template-columns: minmax(0, 1fr); text-align: left; }
-  .career__banner-art { order: 2; justify-content: center; margin-bottom: -10px; }
-  .career__banner-art .career__person { width: 124px; border-radius: 18px; }
+  .career__banner { grid-template-columns: minmax(0, 1fr); }
+  .career__banner-art { justify-content: center; }
   .career__banner-art .career__person + .career__person { margin-bottom: 20px; }
-  .career__person figcaption { font-size: 10.5px; padding: 4px 7px; }
-  .career__tabs { border-radius: 20px; }
-  .career__hex { width: min(78%, 280px); }
-  .career__commit-art { gap: 8px; }
-  .career__commit-art .career__person { width: 92px; border-radius: 16px; }
-  .career__commit-art .career__person:nth-child(2) { width: 112px; }
-  .career__commit-art figcaption { display: none; }
+  .career__banner-art .career__person { width: 136px; }
+  .career__person figcaption { left: 5px; right: 5px; padding: 4px 3px; font-size: 10px; }
+  .career__team-art { gap: 8px; padding: 20px 14px; }
+  .career__team-art figcaption { display: none; }
 }

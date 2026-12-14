@@ -1,19 +1,22 @@
 'use client';
 
 import { useState } from 'react';
+import { Icon } from '@/components/ui/Icon';
 import { CAREER, VACANCIES, type VacancyGroup } from '@/data/careers';
 
 const TABS: (VacancyGroup | 'all')[] = ['all', 'head', 'store', 'logistics'];
+const GROUP_ICON: Record<VacancyGroup, string> = { head: 'building', store: 'store', logistics: 'truck' };
+const inTab = (tab: VacancyGroup | 'all') => VACANCIES.filter((v) => tab === 'all' || v.group === tab);
 
 export function Vacancies() {
   const [tab, setTab] = useState<VacancyGroup | 'all'>('all');
-  const list = VACANCIES.filter((v) => tab === 'all' || v.group === tab);
+  const list = inTab(tab);
   return (
     <>
-      <div className="chips career__tabs" role="group" aria-label={CAREER.vacanciesTitle}>
+      <div className="career__tabs" role="group" aria-label={CAREER.vacanciesTitle}>
         {TABS.map((t) => (
-          <button key={t} type="button" className="chip" aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t === 'all' ? CAREER.all : CAREER.groups[t]}
+          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
+            {t === 'all' ? CAREER.all : CAREER.groups[t]} <small>{inTab(t).length}</small>
           </button>
         ))}
       </div>
@@ -22,13 +25,16 @@ export function Vacancies() {
           {list.map((v) => (
             <li key={v.id}>
               <a className="vacancy" href={`mailto:${CAREER.email}?subject=${encodeURIComponent(`Müraciət: ${v.title}`)}`}>
-                <span className="eyebrow">{CAREER.groups[v.group]}</span>
+                <span className="vacancy__top">
+                  <Icon name={GROUP_ICON[v.group]} />
+                  {CAREER.groups[v.group]}
+                </span>
                 <h3>{v.title}</h3>
                 <span className="vacancy__meta">
-                  <span>{v.place}</span>
-                  <span>{CAREER.ongoing}</span>
+                  <Icon name="pin" />
+                  {v.place} · {CAREER.ongoing}
                 </span>
-                <b className="vacancy__apply">{CAREER.apply} <i aria-hidden="true">→</i></b>
+                <span className="vacancy__apply">{CAREER.apply}</span>
               </a>
             </li>
           ))}

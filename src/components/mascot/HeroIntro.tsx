@@ -70,16 +70,14 @@ function fitBubble(li: HTMLElement) {
 /**
  * replikalar (kompüter və telefon videosu ayrıdır: kadrlar fərqli vaxtlara düşür).
  * Enli videoda balonlar personajların üzünü və bədənini örtməsin deyə kadrın boş yerlərinə qoyulur: video dayandığı kadrlarda
- * (0.68 s – robot tək, 4.22 s – robotun yaxın planı, 6.18 s – xəritə) yanlardakı kosmos, xəritənin cənub hissəsi, sonda sol yuxarı səma.
+ * (0.68 s – robot tək, 4.22 s – robotun yaxın planı) yanlardakı kosmos, sonda sol yuxarı səma.
  */
 const ROBOT_R: Place = { x: 80, y: 30, to: { x: 62, y: 33 } }; // robotun sağında, quyruq onun başına doğru
 const STORY_WIDE: StoryPart[] = [
   // 0.45 – robot yaxınlaşıb gülümsəyir
   { from: 0, to: 1.1, lines: [[0.45, 'robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?', 0, ROBOT_R]] },
   // 2.2 – oğlan danışır · 3.0 – qız danışır · 3.75 – robot qulağına toxunur
-  { from: 1.3, to: 4.5, lines: [[2.2, 'oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1, { x: 15, y: 77 }], [3.0, 'qiz', 'Mən hazıram! Səndən sürətli kim var?', 1, { x: 85, y: 77 }], [3.75, 'robot', 'Dayanın… siqnal alıram!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
-  // 5.4 – xəritədə Megastore işarəsi çıxır
-  { from: 4.6, to: 6.5, lines: [[5.4, 'robot', 'Skan edirəm… Tapdım! Megastore, dəqiq koordinat.', 1, { x: 22, y: 24 }], [5.75, 'qiz', 'Bəs bizi orada nə gözləyir?', 1, { x: 84, y: 78 }], [6.05, 'oglan', 'Rəflər dolu, qiymətlər aşağı. Gedək!', 1, { x: 16, y: 78 }]] },
+  { from: 1.3, to: 4.5, lines: [[2.2, 'oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 1, { x: 15, y: 77 }], [3.0, 'qiz', 'Mən hazıram! Səndən sürətli kim var?', 1, { x: 85, y: 77 }], [3.75, 'robot', 'Siqnal alıram… Tapdım! Megastore! Gedək!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
   // uçuş: dünyaya doğru; yerə endikdən (≈7.5 s) sonra robot çatdıqlarını deyir (sol yuxarı səma boşdur; sağda Megastore lövhəsidir)
   { from: 7.5, to: 9.9, lines: [[7.9, 'robot', 'Çatdıq! Budur, Megastore!', 0, { x: 33, y: 20, to: { x: 47, y: 42 } }]] },
 ];
@@ -95,9 +93,9 @@ const STORY_TALL: StoryPart[] = [
 const INTRO = {
   src: { hd: '/brand/intro3d-1080.mp4', sd: '/brand/intro3d-720.mp4' }, poster: '/brand/intro3-poster.webp', end: 10, wide: 2200 / 940,
   // robot yaxınlaşır · digərləri onun yanına gəlir · danışırlar · robot dünyanı skan edir · Yerə, marketin qarşısına enirlər · içəri (sayt)
-  // dayanacaqlar: robot gəlir; digərləri gəlir, danışırlar, robot qulağına toxunur; gözləri yaşıllaşır, dünyanı skan edir; sonra dünyaya uçub yerə enmə sona qədər oynayır
+  // dayanacaqlar: robot gəlir; digərləri gəlir, danışırlar, robot qulağına toxunur; sonra dünyanı skan edib ora uçma və yerə enmə sona qədər dayanmadan oynayır
   // dəqiq kadr vaxtları (videoda bu kadrlar tam (I) kadrdır: dayananda şəkil ən keyfiyyətli görünür)
-  beats: [0.6792, 4.2208, 6.1792], story: STORY_WIDE,
+  beats: [0.6792, 4.2208], story: STORY_WIDE,
   // telefonda: robot yaxınlaşır, digərləri gəlir · robot skan edir · dünyaya dönürlər, marketin yeri işarələnir · Yerə enirlər · qapıya gedib içəri girirlər (sayt)
   tall: { src: { hd: '/brand/intro4m-1080.mp4', sd: '/brand/intro4m-720.mp4' }, poster: '/brand/intro4m-poster.webp', end: 9, beats: [1.2767, 5.11, 7.11], story: STORY_TALL } } satisfies Version;
 const { poster: POSTER, wide: WIDE, tall: TALL } = INTRO;
