@@ -41,7 +41,6 @@ export function ProductCard({ product: p, index = 0 }: { product: Product; index
         </button>
         {p.old && <span className="pcard__badge" aria-label={`${d}% endirim`}>−{d}%</span>}
       </div>
-      <p className="pcard__sub">{p.sub}</p>
       <h3 className="pcard__name">{p.name} <span>{p.size}</span></h3>
       <div className="pcard__buy">
         <p className={`pcard__price${p.old ? ' is-sale' : ''}`}>

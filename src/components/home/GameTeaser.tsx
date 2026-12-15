@@ -5,13 +5,17 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Reveal } from '@/components/ui/Reveal';
 import { GAME_LEVELS } from '@/data/game';
-import { PRODUCT_BY_ID } from '@/data/products';
 import { useClientValue } from '@/hooks/useClientValue';
 import { readStorage } from '@/lib/storage';
 
-const SAMPLE = Object.entries(GAME_LEVELS[0].need);
+/** Səhnədə arabaya uçan məhsullar (qablaşdırma şəkilləri) və siyahıdakı adları */
+const SAMPLE = [
+  { name: 'Ariel Color, 3 kq', img: '/teaser/ariel-cut.webp' },
+  { name: 'Final mətbəx yağı, 1 kq', img: '/teaser/final-cut.webp' },
+  { name: 'Kamar salami pizza, 250 q', img: '/teaser/kamar-cut.webp' }
+] as const;
 /** Siyahıdakı məhsulların səhnədəki yeri (mərkəz, %): siyahının sırası ilə */
-const SPOTS: readonly [number, number][] = [[24, 12], [7, 34], [20, 64], [5, 80]];
+const SPOTS: readonly [number, number][] = [[24, 14], [7, 46], [21, 77]];
 /** Parıltıların yeri (%) */
 const SPARKS: readonly [number, number][] = [[26, 6], [72, 80], [97, 40], [3, 42], [66, 3], [30, 86]];
 
@@ -40,10 +44,10 @@ export function GameTeaser() {
             <span className="quest__rays" />
             {SPARKS.map(([x, y], i) => <span key={i} className="quest__spark" style={{ left: `${x}%`, top: `${y}%`, '--i': i } as CSSProperties} />)}
             <div className="quest__note">
-              <b>{GAME_LEVELS[0].title}</b>
+              <b>Alış-veriş siyahısı</b>
               <ul>
-                {SAMPLE.map(([id], i) => (
-                  <li key={id} style={{ '--i': i } as CSSProperties}><i />{PRODUCT_BY_ID[id].name.split(', ')[0]}</li>
+                {SAMPLE.map((p, i) => (
+                  <li key={p.name} style={{ '--i': i } as CSSProperties}><i />{p.name}</li>
                 ))}
               </ul>
               <span className="quest__stars">{[0, 1, 2].map((i) => <span key={i} style={{ '--i': i } as CSSProperties}>★</span>)}</span>
@@ -54,9 +58,9 @@ export function GameTeaser() {
               <circle cx="24" cy="48" r="4.5" />
               <circle cx="46" cy="48" r="4.5" />
             </svg>
-            {SAMPLE.map(([id], i) => (
-              <span key={id} className="quest__item" style={{ '--x': `${SPOTS[i][0]}%`, '--y': `${SPOTS[i][1]}%`, '--i': i } as CSSProperties}>
-                <Image src={PRODUCT_BY_ID[id].img} alt="" fill sizes="120px" />
+            {SAMPLE.map((p, i) => (
+              <span key={p.name} className="quest__item" style={{ '--x': `${SPOTS[i][0]}%`, '--y': `${SPOTS[i][1]}%`, '--i': i } as CSSProperties}>
+                <Image src={p.img} alt="" fill sizes="120px" draggable={false} />
               </span>
             ))}
           </div>

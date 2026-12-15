@@ -35,8 +35,8 @@
 @keyframes quest-spark { 0%, 100% { scale: .2; opacity: .1; } 50% { scale: 1; opacity: 1; } }
 
 /* məhsullar: yerində yellənir, öz növbəsində arabaya uçur (siyahıdakı işarə ilə eyni anda) və yenidən peyda olur */
-.quest__item { position: absolute; z-index: 2; left: var(--x); top: var(--y); width: 82px; height: 82px; translate: -50% -50%; overflow: hidden; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 18px 30px -10px rgb(0 0 0 / .7), 0 0 26px rgb(255 210 63 / .25); animation: quest-fly 6s calc(var(--i) * .8s) infinite both, quest-float 3.6s calc(var(--i) * -.9s) ease-in-out infinite; }
-.quest__item img { object-fit: cover; }
+.quest__item { position: absolute; z-index: 2; left: var(--x); top: var(--y); width: 120px; height: 120px; translate: -50% -50%; filter: drop-shadow(0 14px 14px rgb(0 0 0 / .55)); animation: quest-fly 6s calc(var(--i) * .8s) infinite both, quest-float 3.6s calc(var(--i) * -.9s) ease-in-out infinite; }
+.quest__item img { object-fit: contain; }
 @keyframes quest-float { 50% { transform: translateY(-12px) rotate(6deg); } }
 @keyframes quest-fly {
   0%, 3% { left: var(--x); top: var(--y); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(.5, -.4, .7, 1); }
@@ -90,7 +90,7 @@
 }
 @media (max-width: 480px) {
   .quest__scene { --cart-x: 33%; }
-  .quest__item { width: 52px; height: 52px; border-width: 3px; }
+  .quest__item { width: 70px; height: 70px; }
   .quest__cart { width: 62px; }
   .quest__note { left: 74%; width: 52%; padding: 12px 10px 8px; }
   .quest__note b { font-size: 15px; }

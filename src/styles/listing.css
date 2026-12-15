@@ -15,7 +15,11 @@
 .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
 .tree a { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14.5px; transition: background-color .15s, color .15s; }
 .tree a:hover { background: var(--c-surface-2); }
-.tree a[aria-current="page"] { color: var(--c-primary); background: var(--c-primary-soft); }
+.tree a[aria-current="page"] { color: var(--c-primary); background: none; }
+/* alt bölməsi olan sətirlər: ox eyni sətrin sağında; açıq olanda aşağı baxır */
+.tree a.has-kids { justify-content: space-between; }
+.tree a.has-kids::after { content: "›"; flex: none; font-size: 22px; line-height: 1; color: var(--c-muted); transition: rotate .2s var(--ease-out); }
+.tree a.has-kids[data-open]::after { rotate: 90deg; }
 .tree ul { margin: 2px 0 6px 18px; padding-left: 8px; border-left: 2px solid var(--c-border); }
 .tree ul a { font-weight: 400; font-size: 14px; }
 .dual { position: relative; height: 30px; margin: 6px 6px 0; }
@@ -52,7 +56,6 @@
 .pcard .item__front { position: absolute; inset: 0; font-size: 0; }
 .pcard .item:hover .item__front, .pcard .item:focus-visible .item__front { transform: translateY(-6px) scale(1.05); }
 .pcard__badge { position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 2px 8px; border-radius: 6px; background: var(--c-yellow); color: #1f1a05; font-weight: 700; font-size: 12.5px; }
-.pcard__sub { color: var(--c-primary); font-size: 12.5px; font-weight: 600; }
 .pcard__name { font-size: 14.5px; font-weight: 600; letter-spacing: 0; line-height: 1.3; min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pcard__name span { color: var(--c-muted); font-weight: 400; }
 .pcard__buy { display: flex; align-items: end; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; }
@@ -106,7 +109,6 @@
 .pcard__media { height: auto; aspect-ratio: 4 / 3; margin: 0 0 6px; overflow: hidden; border-radius: 16px; }
 .pcard .item .pimg { border-radius: 16px; }
 .pcard__badge { left: 50%; top: 8px; bottom: auto; translate: -50% 0; padding: 3px 10px; border-radius: 999px; box-shadow: 0 4px 10px -4px rgb(0 0 0 / .35); }
-.pcard__sub { margin: 0; font-size: 12px; letter-spacing: .01em; }
 .pcard__name { margin: 0; padding-inline: 4px; font-size: 14.5px; text-wrap: balance; }
 .pcard__buy { flex-direction: column; align-items: stretch; gap: 10px; padding-top: 8px; }
 .pcard__price { flex-direction: row; justify-content: center; align-items: baseline; gap: 8px; }

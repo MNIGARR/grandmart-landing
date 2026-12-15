@@ -55,6 +55,13 @@ export const TEXT = {
   },
   product: {
     add: 'Səbətə əlavə et',
+    category: 'Kateqoriya',
+    size: 'Çəki / həcm',
+    priceNote: 'Saytdakı qiymətlərlə mağaza qiymətləri arasında fərq ola bilər',
+    reviews: 'Müştəri rəyləri',
+    ratings: (n: number) => `${n} dəyərləndirmə`,
+    reviewNote: 'Məhsul dəyərləndirməsi yalnız həmin məhsulu almış şəxslər tərəfindən edilə bilər.',
+    related: 'Oxşar məhsullar',
     save: (s: string, pct: number) => `${s} qənaət (−${pct}%)`
   },
   cart: {

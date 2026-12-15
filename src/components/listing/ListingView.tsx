@@ -66,7 +66,7 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
     <ul>
       {nodes.map((s) => (
         <li key={s.slug}>
-          <Link href={categoryHref(id, s.slug)} aria-current={sub === s.name ? 'page' : undefined}>{s.name}</Link>
+          <Link href={categoryHref(id, s.slug)} aria-current={sub === s.name ? 'page' : undefined} className={s.children.length ? 'has-kids' : undefined} data-open={s.children.length > 0 && trail.some((t) => t.name === s.name) ? '' : undefined}>{s.name}</Link>
           {s.children.length > 0 && trail.some((t) => t.name === s.name) && branch(id, s.children)}
         </li>
       ))}
@@ -114,11 +114,12 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
               <h2 className="lsb__h">{L.category}</h2>
               <ul className="tree">
                 <li><Link href={categoryHref('all')} aria-current={!category ? 'page' : undefined}>{L.all}</Link></li>
-                {CATEGORIES.map((c) => {
+                {/* kateqoriya seçiləndə yalnız o göstərilir; seçilməyibsə hamısı */}
+                {CATEGORIES.filter((c) => !category || c.id === category.id).map((c) => {
                   const active = category?.id === c.id;
                   return (
                     <li key={c.id}>
-                      <Link href={categoryHref(c.id)} aria-current={active && !sub ? 'page' : undefined}>{c.name}</Link>
+                      <Link href={categoryHref(c.id)} aria-current={active && !sub ? 'page' : undefined} className="has-kids" data-open={active ? '' : undefined}>{c.name}</Link>
                       {active && branch(c.id, subsOf(c.id))}
                     </li>
                   );

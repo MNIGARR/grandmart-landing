@@ -1,31 +1,29 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 interface UIContextValue {
-  productId: string | null;
   cartOpen: boolean;
+  /** Məhsul detalı səhifəsinə keçir (/mehsul/<id>) */
   openProduct: (id: string) => void;
-  closeProduct: () => void;
   openCart: () => void;
   closeCart: () => void;
 }
 
 const UIContext = createContext<UIContextValue | null>(null);
 
-/** Açıq dialoqların (məhsul modalı, səbət paneli) vəziyyəti */
+/** Səbət panelinin vəziyyəti və məhsul səhifəsinə keçid */
 export function UIProvider({ children }: { children: ReactNode }) {
-  const [productId, setProductId] = useState<string | null>(null);
+  const router = useRouter();
   const [cartOpen, setCartOpen] = useState(false);
 
   const value = useMemo<UIContextValue>(() => ({
-    productId,
     cartOpen,
-    openProduct: setProductId,
-    closeProduct: () => setProductId(null),
+    openProduct: (id) => router.push(`/mehsul/${id}`),
     openCart: () => setCartOpen(true),
     closeCart: () => setCartOpen(false)
-  }), [productId, cartOpen]);
+  }), [cartOpen, router]);
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
 }

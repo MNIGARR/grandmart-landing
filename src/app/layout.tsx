@@ -7,7 +7,6 @@ import { Providers } from '@/components/providers/Providers';
 import { CartBar } from '@/components/shop/CartBar';
 import { CartSheet } from '@/components/shop/CartSheet';
 import { DragToCart } from '@/components/shop/DragToCart';
-import { ProductModal } from '@/components/shop/ProductModal';
 import { SupportChat } from '@/components/support/SupportChat';
 import { Snow } from '@/components/ui/Snow';
 import { BRAND } from '@/data/brand';
@@ -58,7 +57,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main" tabIndex={-1}>{children}</main>
           <Footer />
           <CartBar />
-          <ProductModal />
           <CartSheet />
           <DragToCart />
           <Marti />

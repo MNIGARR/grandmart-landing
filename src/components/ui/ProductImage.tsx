@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import Image from 'next/image';
 import type { Product } from '@/types';
 
@@ -8,8 +11,13 @@ interface Props {
   priority?: boolean;
 }
 
-/** Məhsul fotosu. Ölçü CSS-də (em ilə) verilir: .pimg */
+/**
+ * Məhsul fotosu. Ölçü CSS-də (em ilə) verilir: .pimg
+ * Səhifə ilk dəfə açılanda çoxlu sorğu (video, kadr dəstləri) eyni anda getdiyindən optimallaşdırıcı bəzən
+ * vaxtında cavab vermir və şəkil sınıq qalır. Belə olanda eyni fayl birbaşa (optimallaşdırmadan) yenidən istənir.
+ */
 export function ProductImage({ product, size = 160, priority = false }: Props) {
+  const [raw, setRaw] = useState(false);
   return (
     <Image
       className="pimg"
@@ -19,6 +27,8 @@ export function ProductImage({ product, size = 160, priority = false }: Props) {
       height={size}
       sizes={`${size}px`}
       priority={priority}
+      unoptimized={raw}
+      onError={() => setRaw(true)}
       draggable={false}
     />
   );

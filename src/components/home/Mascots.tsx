@@ -64,7 +64,7 @@ function Figure({ id, name }: { id: MascotId; name: string }) {
       if (!entry.isIntersecting) return;
       if (!img.src) img.src = `${sheets}/${show.file}.webp`;
       raf = requestAnimationFrame(tick);
-    }, { rootMargin: '200px 0px' });
+    }, { rootMargin: '700px 0px' }); // kart görünməzdən xeyli əvvəl yüklənməyə başlasın ki, gəldikdə artıq hazır olsun
     watch.observe(canvas.parentElement);
     return () => { watch.disconnect(); cancelAnimationFrame(raf); };
   }, [id]);
