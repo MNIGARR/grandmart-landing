@@ -69,19 +69,19 @@ const SPEC: Record<string, { shape: Shape; w: number; h: number; d: number; colo
   rice: { shape: 'carton', w: 0.28, h: 0.4, d: 0.14, color: '#c9a227' },
   pasta: { shape: 'carton', w: 0.2, h: 0.42, d: 0.09, color: '#c2410c' },
   honey: { shape: 'jar', w: 0.2, h: 0.26, d: 0.2, color: '#d98e04' },
-  chocolate: { shape: 'carton', w: 0.22, h: 0.34, d: 0.05, color: '#6b2f12' },
+  merci: { shape: 'carton', w: 0.26, h: 0.26, d: 0.05, color: '#1f6b3a' },
   tea: { shape: 'carton', w: 0.22, h: 0.3, d: 0.14, color: '#a50f15' },
   'nescafe-classic-jar': { shape: 'jar', w: 0.18, h: 0.24, d: 0.18, color: '#4a2c1a' },
   water: { shape: 'bottle', w: 0.15, h: 0.46, d: 0.15, color: '#bfe3f5' },
   juice: { shape: 'carton', w: 0.18, h: 0.4, d: 0.14, color: '#ea580c' },
-  dishsoap: { shape: 'bottle', w: 0.17, h: 0.4, d: 0.17, color: '#22a05a' },
-  detergent: { shape: 'carton', w: 0.34, h: 0.42, d: 0.2, color: '#0e7490' },
-  towel: { shape: 'roll', w: 0.26, h: 0.34, d: 0.26, color: '#f7f7f4' },
-  sponge: { shape: 'carton', w: 0.24, h: 0.2, d: 0.09, color: '#d6a31a' },
-  shampoo: { shape: 'bottle', w: 0.15, h: 0.4, d: 0.15, color: '#e8e8f0' },
-  toothpaste: { shape: 'carton', w: 0.3, h: 0.12, d: 0.08, color: '#1d4ed8' },
-  soap: { shape: 'carton', w: 0.22, h: 0.14, d: 0.12, color: '#7c3aed' },
-  razor: { shape: 'carton', w: 0.2, h: 0.3, d: 0.05, color: '#334155' }
+  fairy: { shape: 'bottle', w: 0.17, h: 0.4, d: 0.17, color: '#f2d21b' },
+  chaika: { shape: 'carton', w: 0.34, h: 0.42, d: 0.2, color: '#1d6fd1' },
+  'aura-towel': { shape: 'roll', w: 0.26, h: 0.34, d: 0.26, color: '#f7f7f4' },
+  'sun-dispenser': { shape: 'carton', w: 0.24, h: 0.2, d: 0.09, color: '#4a7fd6' },
+  'gliss-liquid-silk': { shape: 'bottle', w: 0.15, h: 0.4, d: 0.15, color: '#e8a0c0' },
+  'rexona-invisible': { shape: 'bottle', w: 0.12, h: 0.4, d: 0.12, color: '#e8e8f0' },
+  'pure-sense-soap': { shape: 'bottle', w: 0.17, h: 0.34, d: 0.17, color: '#f0d7a0' },
+  'garnier-color': { shape: 'carton', w: 0.2, h: 0.3, d: 0.05, color: '#6b3a2a' }
 };
 
 export function createGame(o: GameOptions): GameController {

@@ -209,7 +209,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'care', name: 'Şəxsi qulluq', children: [
       node('Saç baxımı', 'Şampunlar', 'Balzam və maskalar', 'Saç boyaları'),
-      node('Gigiyena', 'Diş pastası və fırçaları', 'Sabunlar', 'Duş gelləri', 'Dezodorantlar'),
+      node('Gigiyena', 'Diş pastası və fırçaları', 'Sabunlar', 'Duş gelləri', 'Dezodorantlar', 'Qadın gigiyenası', 'Hamam aksesuarları'),
       node('Qırxılma vasitələri', 'Ülgüclər', 'Qırxılma köpüyü'),
       node('Bədən və üz qulluğu', 'Kremlər', 'Losyonlar')
     ]

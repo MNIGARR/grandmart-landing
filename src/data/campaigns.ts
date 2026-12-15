@@ -51,7 +51,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     title: 'Bayram süfrəsi',
     text: 'Meyvə, şirniyyat, bal və içkilərdə bayram qiymətləri.',
     period: () => '1 – 31 dekabr',
-    products: () => productsOf(['orange', 'chocolate', 'honey', 'juice', 'cheese', 'nescafe-classic-jar']),
+    products: () => productsOf(['orange', 'merci', 'honey', 'juice', 'cheese', 'nescafe-classic-jar']),
     terms: [
       'Kampaniya 31 dekabr 23:59-dək keçərlidir.',
       'Bir çeşiddən 1 müştəriyə 10 ədədədək məhdudiyyət tətbiq oluna bilər.',
@@ -64,7 +64,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     title: 'Kartınız – Ozio',
     text: 'Megastore-da kart kimi Ozio tətbiqi işləyir.',
     period: () => 'Daimi',
-    products: () => productsOf(['nescafe-classic-jar', 'tea', 'honey', 'chocolate']),
+    products: () => productsOf(['nescafe-classic-jar', 'tea', 'honey', 'merci']),
     terms: [
       'Megastore-un ayrıca mağaza kartı yoxdur.',
       'Kassada Ozio tətbiqini təqdim edin.',
@@ -86,7 +86,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Meyvə-Tərəvəz rəfinə keç', action: 'cat:produce' }
   },
   {
-    id: 'home', kind: 'discount', tone: '#a80f16', badge: 'Ev qayğısı', cover: 'sponge',
+    id: 'home', kind: 'discount', tone: '#a80f16', badge: 'Ev qayğısı', cover: 'sun-dispenser',
     title: 'Ev və şəxsi baxım',
     text: 'Təmizlik və gigiyena məhsullarında həftəlik endirimlər.',
     period: () => 'Dekabr boyu',

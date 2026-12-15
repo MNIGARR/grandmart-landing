@@ -25,16 +25,10 @@ Yayımdan əvvəl lisenziya və müəllif göstərişini yoxlayın və ya öz fo
 - battery.jpg — https://commons.wikimedia.org/wiki/File:AA_matchstick-1.jpg — Lead holder, CC BY-SA 3.0
 - bulb.jpg — https://commons.wikimedia.org/wiki/File:Led-lampa.jpg — Zátonyi Sándor, (ifj.) Fizped, CC BY 3.0
 - motoroil.jpg — https://commons.wikimedia.org/wiki/File:SIGAUS_aceite.jpg — SIGAUS, CC BY-SA 4.0
-- toiletpaper.jpg — https://commons.wikimedia.org/wiki/File:Toiletpapier_(Gobran111).jpg — Brandon Blinkenberg, CC BY 2.5
 - redwine.jpg — https://commons.wikimedia.org/wiki/File:Red_Wine_Glass.jpg — André Karwath aka Aka, CC BY-SA 3.0
 - whitewine.jpg — https://commons.wikimedia.org/wiki/File:White_Wine_Glas.jpg — André Karwath aka Aka, CC BY-SA 2.5
 - beer.jpg — https://commons.wikimedia.org/wiki/File:Jeju_beer_09_(cropped).jpg — KOREA.NET - Official page of the Republic of Korea, CC BY 2.0
 - sparkling.jpg — https://commons.wikimedia.org/wiki/File:Glass_of_champagne.jpg — bgvjpe, CC BY 2.0
-- cookies.jpg — https://commons.wikimedia.org/wiki/File:2ChocolateChipCookies.jpg — Jonathunder, GFDL 1.2
-- waffle.jpg — https://commons.wikimedia.org/wiki/File:Akbar_Mashti.JPG — IDangerMouse, Public domain
-- candy.jpg — https://commons.wikimedia.org/wiki/File:HardCandy.jpg — Adam Zivner, CC BY-SA 3.0
-- baklava.jpg — https://commons.wikimedia.org/wiki/File:Baklava(1).png — Sakaman, CC BY-SA 4.0
-- gum.jpg — https://commons.wikimedia.org/wiki/File:Chewing_gum_stick.jpg — Lusheeta, CC BY-SA 3.0
 - yogurt.jpg — https://commons.wikimedia.org/wiki/File:Joghurt.jpg — No machine-readable author provided. Rainer Zenz assumed (based on copyright cla, CC BY-SA 3.0
 - butter.jpg — https://commons.wikimedia.org/wiki/File:%C5%A0v%C3%A9dsk%C3%BD_kol%C3%A1%C4%8D_naruby_904_(cropped).JPG — Matěj Baťha, CC BY-SA 3.0
 - sausage.jpg — https://commons.wikimedia.org/wiki/File:Wiener_Wuerstchen_(fcm).jpg — Frank C. Müller, CC BY-SA 3.0
@@ -48,9 +42,6 @@ Yayımdan əvvəl lisenziya və müəllif göstərişini yoxlayın və ya öz fo
 - salad.jpg — https://commons.wikimedia.org/wiki/File:Caesar_salad_(2).jpg — Geoff Peters from Vancouver, BC, Canada, CC BY 2.0
 - sandwich.jpg — https://commons.wikimedia.org/wiki/File:Bacon,_lettuce,_tomato,_and_avocado.jpg — Jami430, CC BY-SA 4.0
 - doner.jpg — https://commons.wikimedia.org/wiki/File:D%C3%B6ner_kebab_slicing.jpg — ?, CC BY-SA 3.0
-- catfood.jpg — https://commons.wikimedia.org/wiki/File:Gastrointestinal_Haiball_cat_dry_food_(Royal_Canin).jpg — GF38storic, CC BY-SA 4.0
-- dogfood.jpg — https://commons.wikimedia.org/wiki/File:Dog_food_in_a_bowl.jpg — James Redekop, CC BY-SA 2.0
-- birdfood.jpg — https://commons.wikimedia.org/wiki/File:Bird_seed_mixture_in_feeder.jpg — Johntex, CC BY 2.5
 - pan.jpg — https://commons.wikimedia.org/wiki/File:Pfanne_(Edelstahl).jpg — ?, Public domain
 - knife.jpg — https://commons.wikimedia.org/wiki/File:Cucina_012.jpg — Kagor, CC BY-SA 3.0
 - plate.jpg — https://commons.wikimedia.org/wiki/File:Botanical_plate_with_spray_of_fruiting_Indian_Bean_Tree_MET_DP-1687-038_(cropped).jpg — Chelsea porcelain factory, CC0
@@ -63,8 +54,6 @@ Yayımdan əvvəl lisenziya və müəllif göstərişini yoxlayın və ya öz fo
 - lavash.jpg — https://commons.wikimedia.org/wiki/File:Pan_armenio_en_el_mercado_de_Yerevan.JPG — Wiquijote, Public domain
 - croissant.jpg — https://commons.wikimedia.org/wiki/File:Croissant-Petr_Kratochvil.jpg — Petr Kratochvil, CC0
 - cake.jpg — https://commons.wikimedia.org/wiki/File:Pound_layer_cake.jpg — Scheinwerfermann, Public domain
-- flourbag.jpg — https://commons.wikimedia.org/wiki/File:Soy_powder.jpg — Tiia Monto, CC BY-SA 3.0
-- noodles.jpg — https://commons.wikimedia.org/wiki/File:Mie_telor_Indonesia.JPG — Midori, CC BY 3.0
 - pen.jpg — https://commons.wikimedia.org/wiki/File:03-BICcristal2008-03-26.jpg — Trounce, CC BY 3.0
 - pencil.jpg — https://commons.wikimedia.org/wiki/File:Buntstifte_--_2021_--_9156.jpg — Dietmar Rabich, CC BY-SA 4.0
 - notebook.jpg — https://commons.wikimedia.org/wiki/File:Notebooks.jpg — L.Marie, CC BY 2.0
@@ -90,8 +79,6 @@ Yayımdan əvvəl lisenziya və müəllif göstərişini yoxlayın və ya öz fo
 - oliveoil.jpg — https://commons.wikimedia.org/wiki/File:Oliven_V1.jpg — Poyraz 72, CC BY-SA 4.0
 - ketchup.jpg — https://commons.wikimedia.org/wiki/File:Ketchup_20160918_181342_(cropped).jpg — Kim Holger Kelting, CC BY 4.0
 - salt.jpg — https://commons.wikimedia.org/wiki/File:Rock_salt_(halitite)_(Billianwala_Salt_Member,_Salt_Range_Formation,_Ediacaran_to_Lower_Cambrian;_Khewra_Salt_Mine,_Salt_Range,_Pakistan)_14.jpg — James St. John, CC BY 2.0
-- cream.jpg — https://commons.wikimedia.org/wiki/File:White_Petrolatum1.jpg — Kiyok, CC BY-SA 3.0
-- deodorant.jpg — https://commons.wikimedia.org/wiki/File:Old_spice_deodorant_body_spray.jpg — Armbrust, Public domain
 
 ## Rəfdəki şəffaf fonlu (kəsilmiş) məhsullar — public/products/cut/
 
@@ -102,20 +89,35 @@ Mənbə: Wikimedia Commons. Yayımdan əvvəl lisenziya və müəllif göstəri�
 - chicken.webp — https://commons.wikimedia.org/wiki/File:Chicken.png — Tiia Monto, CC BY-SA 4.0
 - cheese.webp — https://commons.wikimedia.org/wiki/File:USDA_2026_Cheese.png — U.S. Department of Health and Human Services, Public domain
 - pasta.webp — https://commons.wikimedia.org/wiki/File:Spaghetti_(53257476437)_(cropped).png — Choo Yut Shing, CC BY 3.0
-- razor.webp — https://commons.wikimedia.org/wiki/File:Razor.png — Tiia Monto, CC BY-SA 4.0
 
-## Təmizlik kateqoriyası şəkilləri
+## Təmizlik kateqoriyası şəkilləri — public/products/cleaning/
 
 Təmizlik kateqoriyasındakı 31 məhsulun şəkli (perwoll-*, chaika, vernel, abc-*, fairy, finish, selpak-*, aura-*, sun-*, papi və s.) təqdim olunan `temizlik` qovluğundan götürülüb, ağ fon kəsilib və 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
 
-## Şirniyyat kateqoriyası şəkilləri
+## Şirniyyat kateqoriyası şəkilləri — public/products/sweets/
 
 Şirniyyat kateqoriyasındakı 22 məhsulun şəkli (toybox, eti-*, oreo, kinder-bueno, merci, raffaello, dirol və s.) təqdim olunan `sirniyyat` qovluğundan götürülüb, ağ fon kəsilib və 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
 
-## Quru qida şəkilləri
+## Quru qida şəkilləri — public/products/dry-food/
 
 `quru-qida` qovluğundan götürülən 19 məhsulun şəkli (berqa-tea, final-tea, azersaker, final-oil, supersun-ghee, valio-butter, kazbegi və s.) ağ fonu kəsilib 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
 
-## Çay-qəhvə şəkilləri
+## Çay-qəhvə şəkilləri — public/products/tea-coffee/
 
 `cay-kofe` qovluğundan götürülən 23 məhsulun şəkli (tess-*, beta-*, nescafe-*, jacobs-*, jardin-deepdark və s.) ağ fonu kəsilib 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
+
+## Hamam (şəxsi qulluq) şəkilləri — public/products/hygiene/
+
+`hamam` qovluğundan və söhbətdə göndərilən 25 məhsulun şəkli (gliss-*, kotex-*, garnier-*, rexona-invisible, ipek-*, duru-shower, listerine-mint və s.) ağ fonu kəsilib 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
+
+## Heyvan yemi şəkilləri — public/products/pet-food/
+
+`heyvan yemi` qovluğundan götürülən 20 məhsulun şəkli (felix-*, whiskas-*, gourmet-*, justin-*, mooor-*, purina-one-cat, gav-dog və s.) ağ fonu kəsilib 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
+
+## Qovluq quruluşu
+
+- `public/products/<id>.jpg` — ilk (nümunə) məhsulların şəkilləri
+- `public/products/cut/` — rəfdəki şəffaf fonlu (kəsilmiş) şəkillər
+- `public/products/cleaning/`, `sweets/`, `dry-food/`, `tea-coffee/`, `hygiene/`, `pet-food/` — sonradan əlavə olunan məhsullar (təmizlik, şirniyyat, quru qida, çay-qəhvə, şəxsi qulluq, heyvan yemi); hər fayl `<məhsul-id>.jpg` adlanır, 600x600 kvadrat
+
+Şəkli dəyişmək üçün həmin qovluqda eyni adlı faylın üzərinə yazmaq kifayətdir. Yeni məhsul əlavə edəndə şəkli uyğun qovluğa qoyub `src/data/products.ts`-də `img: '/products/<qovluq>/<id>.jpg'` yazın.
