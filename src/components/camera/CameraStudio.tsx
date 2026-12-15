@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AR_MODELS } from '@/components/home/MascotAR';
 import { CELL } from '@/components/mascot/MartiPlayer';
 import { CloseButton } from '@/components/ui/Dialog';
 import { CAMERA_POSES, CAMERA_SIT, CAMERA_STAND, CAMERA_TEXT as T, type PoseId } from '@/data/camera';
-import { MASCOT_PROFILES } from '@/data/mascots';
+import { MASCOT_PROFILES, MASCOT_TEXT } from '@/data/mascots';
 import { MASCOTS, ORDER, getMascot, type MascotId } from '@/lib/mascot';
 
 /** kamera vəziyyəti: image – kamera əvəzinə qalereyadan seçilmiş şəkil */
@@ -43,7 +44,7 @@ const poseSrc = (id: MascotId, pose: PoseId) => {
  * "Şəkil çək" kameranın kadrını, maskotu və Megastore loqosunu bir JPEG-də birləşdirir; telefonun paylaşma menyusu ilə göndərilir və ya yüklənir.
  * Hər şey brauzerdə baş verir: kadr serverə göndərilmir. Pəncərə bağlananda kamera dərhal söndürülür.
  */
-export default function CameraStudio({ onClose }: { onClose: () => void }) {
+export default function CameraStudio({ onClose, onAR }: { onClose: () => void; onAR: (id: MascotId) => void }) {
   const [mascot, setMascot] = useState<MascotId>(() => getMascot());
   const [pose, setPose] = useState<PoseId>('stand');
   // kamera vəziyyəti (bu komponent yalnız brauzerdə, pəncərə açılanda çəkilir: window burada var)
@@ -363,7 +364,9 @@ export default function CameraStudio({ onClose }: { onClose: () => void }) {
               <button className="camera__shutter" type="button" onClick={shoot} disabled={!ready || busy} aria-label={T.shoot} />
               {cam === 'image'
                 ? <button className="camera__side" type="button" onClick={backToCamera}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.2" /></svg><span>{T.backToCam}</span></button>
-                : <span className="camera__side" aria-hidden="true" />}
+                : AR_MODELS[mascot]
+                  ? <button className="camera__side" type="button" aria-haspopup="dialog" onClick={() => onAR(mascot)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" /></svg><span>{MASCOT_TEXT.ar.button}</span></button>
+                  : <span className="camera__side" aria-hidden="true" />}
             </div>
           </>
         )}
