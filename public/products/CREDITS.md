@@ -102,5 +102,20 @@ Mənbə: Wikimedia Commons. Yayımdan əvvəl lisenziya və müəllif göstəri�
 - chicken.webp — https://commons.wikimedia.org/wiki/File:Chicken.png — Tiia Monto, CC BY-SA 4.0
 - cheese.webp — https://commons.wikimedia.org/wiki/File:USDA_2026_Cheese.png — U.S. Department of Health and Human Services, Public domain
 - pasta.webp — https://commons.wikimedia.org/wiki/File:Spaghetti_(53257476437)_(cropped).png — Choo Yut Shing, CC BY 3.0
-- coffee.webp — https://commons.wikimedia.org/wiki/File:1._Sehati_Coffee_-_Baroko.png — Rudyasho, CC BY 4.0
 - razor.webp — https://commons.wikimedia.org/wiki/File:Razor.png — Tiia Monto, CC BY-SA 4.0
+
+## Təmizlik kateqoriyası şəkilləri
+
+Təmizlik kateqoriyasındakı 31 məhsulun şəkli (perwoll-*, chaika, vernel, abc-*, fairy, finish, selpak-*, aura-*, sun-*, papi və s.) təqdim olunan `temizlik` qovluğundan götürülüb, ağ fon kəsilib və 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
+
+## Şirniyyat kateqoriyası şəkilləri
+
+Şirniyyat kateqoriyasındakı 22 məhsulun şəkli (toybox, eti-*, oreo, kinder-bueno, merci, raffaello, dirol və s.) təqdim olunan `sirniyyat` qovluğundan götürülüb, ağ fon kəsilib və 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
+
+## Quru qida şəkilləri
+
+`quru-qida` qovluğundan götürülən 19 məhsulun şəkli (berqa-tea, final-tea, azersaker, final-oil, supersun-ghee, valio-butter, kazbegi və s.) ağ fonu kəsilib 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).
+
+## Çay-qəhvə şəkilləri
+
+`cay-kofe` qovluğundan götürülən 23 məhsulun şəkli (tess-*, beta-*, nescafe-*, jacobs-*, jardin-deepdark və s.) ağ fonu kəsilib 600x600 kvadrata gətirilib. Mənbə və istifadə hüququnu yayımdan əvvəl yoxlayın. Ad, ölçü və qiymətlər şərtidir (src/data/products.ts).

@@ -11,9 +11,11 @@ import { discountPct } from '@/lib/format';
 import type { CategoryId, Product } from '@/types';
 import { Select } from '@/components/ui/Select';
 import { PriceRange } from './PriceRange';
+import { Pagination } from './Pagination';
 import { ProductCard } from './ProductCard';
 
 const L = TEXT.listing;
+const PAGE_SIZE = 12;
 type SortKey = keyof typeof L.sorts;
 
 const SORTERS: Record<SortKey, ((a: Product, b: Product) => number) | null> = {
@@ -42,6 +44,7 @@ interface Props {
 export function ListingView({ cat, sub, initialSale = false }: Props) {
   const reduced = useReducedMotion();
   const promoRef = useRef<HTMLUListElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
 
   const base = useMemo(() => productsInCategory(cat, sub), [cat, sub]);
   const bounds = useMemo(() => {
@@ -55,6 +58,7 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
   const [sale, setSale] = useState(initialSale);
   const [sort, setSort] = useState<SortKey>('pop');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
   const category = cat === 'all' ? null : CATEGORY_BY_ID[cat];
   const title = initialSale ? TEXT.catalog.title : (sub ?? category?.name ?? L.all);
@@ -80,7 +84,20 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
     return sorter ? [...list].sort(sorter) : list;
   }, [base, range, sale, sort]);
 
-  const reset = () => { setRange([bounds.lo, bounds.hi]); setSale(false); setSort('pop'); };
+  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const shown = items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  // süzgəc və ya sıralama dəyişəndə nəticə dəyişir – 1-ci səhifəyə qayıt
+  const changeRange = (v: [number, number]) => { setRange(v); setPage(1); };
+  const changeSale = (v: boolean) => { setSale(v); setPage(1); };
+  const changeSort = (v: SortKey) => { setSort(v); setPage(1); };
+  const goPage = (n: number) => {
+    setPage(n);
+    topRef.current?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+  };
+
+  const reset = () => { setRange([bounds.lo, bounds.hi]); setSale(false); setSort('pop'); setPage(1); };
   const slidePromo = (dir: number) => {
     const el = promoRef.current;
     el?.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reduced ? 'auto' : 'smooth' });
@@ -129,16 +146,16 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
 
             <div>
               <h2 className="lsb__h">{L.price}</h2>
-              <PriceRange min={bounds.lo} max={bounds.hi} value={range} onChange={setRange} />
+              <PriceRange min={bounds.lo} max={bounds.hi} value={range} onChange={changeRange} />
             </div>
 
             <div>
-              <label className="switch"><span>{L.onSale}</span><input type="checkbox" role="switch" checked={sale} onChange={(e) => setSale(e.target.checked)} /></label>
+              <label className="switch"><span>{L.onSale}</span><input type="checkbox" role="switch" checked={sale} onChange={(e) => changeSale(e.target.checked)} /></label>
             </div>
             <button className="btn btn--ghost btn--sm" type="button" onClick={reset}>{L.clear}</button>
           </aside>
 
-          <div>
+          <div ref={topRef} className="listing__main">
             <div className="ltop">
               <div>
                 <h1 tabIndex={-1}>{title}</h1>
@@ -148,18 +165,19 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
                 className="sort"
                 aria-label={L.sortLabel}
                 value={sort}
-                onChange={(v) => setSort(v as SortKey)}
+                onChange={(v) => changeSort(v as SortKey)}
                 options={(Object.keys(L.sorts) as SortKey[]).map((k) => ({ value: k, label: L.sorts[k] }))}
               />
             </div>
             <ul className="plist">
-              {items.length ? items.map((p, i) => <ProductCard key={p.id} product={p} index={i} />) : (
+              {items.length ? shown.map((p, i) => <ProductCard key={p.id} product={p} index={i} />) : (
                 <li className="plist__empty">
                   <span>{base.length ? L.empty : L.none}</span>
                   {base.length > 0 && <button className="btn btn--primary btn--sm" type="button" onClick={reset}>{L.clear}</button>}
                 </li>
               )}
             </ul>
+            <Pagination page={current} total={pages} onChange={goPage} />
             <p className="sr-only" aria-live="polite">{L.found(items.length)}</p>
           </div>
         </div>

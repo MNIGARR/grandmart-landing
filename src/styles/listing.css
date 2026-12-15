@@ -67,6 +67,15 @@
 .pcard__add svg { width: 22px; height: 22px; }
 .pcard__add:hover { background: var(--c-primary-strong); transform: scale(1.06); }
 .plist__empty { grid-column: 1 / -1; padding: 40px 20px; text-align: center; border: 1.5px dashed var(--c-border); border-radius: 12px; color: var(--c-muted); font-weight: 600; display: grid; gap: 14px; justify-items: center; }
+.listing__main { scroll-margin-top: calc(var(--header-h) + 14px); }
+.pager { margin-top: 28px; display: flex; justify-content: center; }
+.pager ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.pager__btn { min-width: 40px; height: 40px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 12px; border: 1px solid var(--c-border); background: var(--c-surface); color: inherit; font: inherit; font-weight: 600; font-size: 14.5px; cursor: pointer; transition: border-color .2s, background-color .2s, color .2s; }
+.pager__btn:hover:not(:disabled):not([aria-current="page"]) { border-color: var(--c-primary); color: var(--c-primary); }
+.pager__btn[aria-current="page"] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-primary-ink); cursor: default; }
+.pager__btn:disabled { opacity: .4; cursor: not-allowed; }
+.pager__btn svg { width: 18px; height: 18px; }
+.pager__gap { min-width: 24px; text-align: center; color: var(--c-muted); font-weight: 600; }
 .promo { margin-top: 48px; padding: 22px; border-radius: 16px; background: var(--c-surface-2); border: 1px solid var(--c-border); }
 .promo__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .promo__head h2 { font-size: clamp(22px, 3vw, 30px); }

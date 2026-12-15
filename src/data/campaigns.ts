@@ -15,7 +15,9 @@ export interface Campaign {
   text: string;
   /** Örtük şəklinin məhsul id-si */
   cover: string;
-  /** Endirim faizi əvəzinə göstərilən böyük yazı (endirim olmayan kampaniyalar üçün) */
+  /** Verilərsə, örtük şəkli əvəzinə bu şəkil (məs. ağ loqo) göstərilir: public/ altında ünvan */
+  logo?: string;
+  /** Endirim faizi əvəzinə göstərilən böyük yazı (endirim olmayan kampaniyalar üçün); boş sətir – heç nə göstərmə */
   big?: string;
   period: () => string;
   products: () => Product[];
@@ -32,7 +34,7 @@ export const CAMPAIGN_FILTERS: readonly { kind: CampaignKind | 'all'; label: str
 
 export const CAMPAIGNS: readonly Campaign[] = [
   {
-    id: 'weekly', kind: 'discount', tone: '#d71920', badge: 'Həftəlik', cover: 'coffee',
+    id: 'weekly', kind: 'discount', tone: '#d71920', badge: 'Həftəlik', cover: 'nescafe-classic-jar',
     title: 'Həftənin endirimləri',
     text: 'Hər həftə yenilənən qiymətlər: seçilmiş məhsullarda 21%-dək endirim.',
     period: weekRange,
@@ -49,7 +51,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     title: 'Bayram süfrəsi',
     text: 'Meyvə, şirniyyat, bal və içkilərdə bayram qiymətləri.',
     period: () => '1 – 31 dekabr',
-    products: () => productsOf(['orange', 'chocolate', 'honey', 'juice', 'cheese', 'coffee']),
+    products: () => productsOf(['orange', 'chocolate', 'honey', 'juice', 'cheese', 'nescafe-classic-jar']),
     terms: [
       'Kampaniya 31 dekabr 23:59-dək keçərlidir.',
       'Bir çeşiddən 1 müştəriyə 10 ədədədək məhdudiyyət tətbiq oluna bilər.',
@@ -58,11 +60,11 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Bayram məhsullarına bax', action: 'cat:grocery' }
   },
   {
-    id: 'card', kind: 'card', tone: '#ee2562', badge: 'Ozio', cover: 'tea', big: 'Ozio',
+    id: 'card', kind: 'card', tone: '#ee2562', badge: 'Kart', cover: 'tea', logo: '/brand/ozio-wordmark.png', big: '',
     title: 'Kartınız – Ozio',
     text: 'Megastore-da kart kimi Ozio tətbiqi işləyir.',
     period: () => 'Daimi',
-    products: () => productsOf(['coffee', 'tea', 'honey', 'chocolate']),
+    products: () => productsOf(['nescafe-classic-jar', 'tea', 'honey', 'chocolate']),
     terms: [
       'Megastore-un ayrıca mağaza kartı yoxdur.',
       'Kassada Ozio tətbiqini təqdim edin.',
@@ -113,7 +115,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
 
 /** Kartdakı böyük yazı: "−21%-dək" və ya kampaniyanın öz yazısı */
 export function campaignHeadline(c: Campaign, products: Product[]): string | null {
-  if (c.big) return c.big;
+  if (c.big !== undefined) return c.big || null;
   const d = products.filter((p) => p.old).map(discountPct);
   return d.length ? `−${Math.max(...d)}%-dək` : null;
 }

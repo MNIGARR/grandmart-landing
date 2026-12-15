@@ -206,8 +206,8 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
   .shelf__grid { --per: 6; }
   .slot__stage { --stage-h: clamp(138px, 10.5vw, 190px); }
 }
-/* oxlar maskotdan (z-index 45) üstdə qalır ki, həmişə basıla bilsin */
-.carousel__arrow { position: absolute; top: 40%; z-index: 48; width: 46px; height: 46px; display: grid; place-items: center; padding: 0 0 4px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-primary); font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 10px 24px -8px rgb(0 0 0 / .35); transition: background-color .2s, color .2s, opacity .2s, transform .2s var(--ease-out); }
+/* oxlar maskotun (z-index 45) altındadır: maskot onların üstündən keçir; üst-üstə düşəndə maskot toxunuşu buraxır (.is-over-ctl) */
+.carousel__arrow { position: absolute; top: 40%; z-index: 44; width: 46px; height: 46px; display: grid; place-items: center; padding: 0 0 4px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-primary); font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 10px 24px -8px rgb(0 0 0 / .35); transition: background-color .2s, color .2s, opacity .2s, transform .2s var(--ease-out); }
 .carousel__arrow--prev { left: -16px; }
 .carousel__arrow--next { right: -16px; }
 .carousel__arrow:hover:not(:disabled) { background: var(--c-primary); color: var(--c-primary-ink); transform: scale(1.08); }

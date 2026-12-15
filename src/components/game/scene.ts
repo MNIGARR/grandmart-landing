@@ -71,7 +71,7 @@ const SPEC: Record<string, { shape: Shape; w: number; h: number; d: number; colo
   honey: { shape: 'jar', w: 0.2, h: 0.26, d: 0.2, color: '#d98e04' },
   chocolate: { shape: 'carton', w: 0.22, h: 0.34, d: 0.05, color: '#6b2f12' },
   tea: { shape: 'carton', w: 0.22, h: 0.3, d: 0.14, color: '#a50f15' },
-  coffee: { shape: 'carton', w: 0.2, h: 0.34, d: 0.12, color: '#4a2c1a' },
+  'nescafe-classic-jar': { shape: 'jar', w: 0.18, h: 0.24, d: 0.18, color: '#4a2c1a' },
   water: { shape: 'bottle', w: 0.15, h: 0.46, d: 0.15, color: '#bfe3f5' },
   juice: { shape: 'carton', w: 0.18, h: 0.4, d: 0.14, color: '#ea580c' },
   dishsoap: { shape: 'bottle', w: 0.17, h: 0.4, d: 0.17, color: '#22a05a' },

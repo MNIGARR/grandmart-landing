@@ -14,7 +14,7 @@ import { discountPct, money } from '@/lib/format';
 import type { Product } from '@/types';
 
 /** Şəffaf fonlu (kəsilmiş) şəkli olan məhsullar: public/products/cut/<id>.webp; qalanları çərçivəli foto kimi qalır */
-const CUT = new Set(['apple', 'tomato', 'chicken', 'cheese', 'pasta', 'coffee', 'razor']);
+const CUT = new Set(['apple', 'tomato', 'chicken', 'cheese', 'pasta', 'razor']);
 const DISCOUNTED = PRODUCTS.filter((p) => p.old).sort((a, b) => discountPct(b) - discountPct(a));
 
 interface SlotProps { p: Product; index: number; open: boolean; onToggle: () => void; onClose: () => void }

@@ -14,6 +14,7 @@ const TARGETS = '.nav__links a, .nav__more-list a, .mega-btn, .partner-btn, .her
 const TRICKS: MartiAction[] = ['talk', 'thumbs'];
 /** Göz şüasının çəkildiyi və hədəfin "işıqlandığı" vaxt (ms) – qısa saxlanılıb */
 const BEAM_MS = 420;
+const LETTER_MS = 1000; // loqo daha yavaş uçur ki, görünsün (CSS: marti-m-fly + marti-m-hit)
 /** Əvəzlənmə animasiyasının müddəti (mascot.css ilə eyni); maskot ortasında dəyişir */
 const SWAP_MS = 1000;
 /** Kənara bu qədər yaxın maskot "yanda durur" sayılır (px) */
@@ -161,6 +162,15 @@ export function Marti() {
       if (at) y = at.y;
       // +10: maskot yerində yuxarı-aşağı yellənir
       y = Math.max(top + 12, Math.min(y, bottom - h - 4));
+      // maskot karusel oxunun üstündən keçəndə ox maskotun altında qalır, amma basıla bilir: maskot toxunuşu buraxır
+      let overCtl = false;
+      if (!drag.current) {
+        for (const a of document.querySelectorAll<HTMLElement>('.carousel__arrow:not(:disabled)')) {
+          const r = a.getBoundingClientRect();
+          if (r.width && r.left < left + w && r.right > left && r.top < y + h && r.bottom > y) { overCtl = true; break; }
+        }
+      }
+      if (overCtl !== root.classList.contains('is-over-ctl')) root.classList.toggle('is-over-ctl', overCtl);
       // yazılar: yalnız dəyişəndə
       const tf = `translate3d(${(left - base).toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       if (tf !== shownTf) root.style.transform = shownTf = tf;
@@ -216,7 +226,7 @@ export function Marti() {
         setBeam(null);
         el.dataset.martiGo = '1';
         el.click();
-      }, BEAM_MS);
+      }, me.strike === 'letter' ? LETTER_MS : BEAM_MS);
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
@@ -417,7 +427,8 @@ export function Marti() {
       )}
       {beam && MASCOTS[getMascot()].strike === 'letter' && (
         <div className="marti-m" aria-hidden="true">
-          <span className="marti-m__l" style={{ left: beam.from[0], top: beam.from[1], '--dx': `${beam.x - beam.from[0]}px`, '--dy': `${beam.y - beam.from[1]}px` } as CSSProperties}>M</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="marti-m__l" src="/brand/megastore-logo.png" alt="" width={269} height={326} style={{ left: beam.from[0], top: beam.from[1], '--dx': `${beam.x - beam.from[0]}px`, '--dy': `${beam.y - beam.from[1]}px` } as CSSProperties} />
           <i className="marti-m__ring" style={{ left: beam.x, top: beam.y }} />
         </div>
       )}

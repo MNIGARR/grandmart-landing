@@ -109,9 +109,15 @@ export function CampaignList({ limit }: { limit?: number }) {
           return (
             <article className="camp" key={c.id} style={{ '--tone': c.tone } as CSSProperties}>
               <button className="camp__btn" type="button" aria-haspopup="dialog" aria-label={`${c.title} – ${TEXT.campaigns.more}`} onClick={() => setOpenId(c.id)}>
-                <span className="camp__media" aria-hidden="true">
-                  <Image src={cover.img} alt="" fill sizes="(max-width: 700px) 50vw, 420px" />
-                </span>
+                {c.logo ? (
+                  <span className="camp__media camp__media--logo" aria-hidden="true">
+                    <Image src={c.logo} alt="" width={462} height={200} sizes="160px" />
+                  </span>
+                ) : (
+                  <span className="camp__media" aria-hidden="true">
+                    <Image src={cover.img} alt="" fill sizes="(max-width: 700px) 50vw, 420px" />
+                  </span>
+                )}
                 <span className="camp__top">
                   <span className="camp__badge">{c.badge}</span>
                   <span className="camp__period"><Period campaign={c} /></span>
@@ -126,7 +132,7 @@ export function CampaignList({ limit }: { limit?: number }) {
                     {products.slice(0, 4).map((p) => <span key={p.id}><ProductImage product={p} size={40} /></span>)}
                     {products.length > 4 && <em>+{products.length - 4}</em>}
                   </span>
-                  <span className="camp__more">{TEXT.campaigns.more} <i aria-hidden="true">→</i></span>
+                  <span className="camp__more">{TEXT.campaigns.more}</span>
                 </span>
               </button>
             </article>

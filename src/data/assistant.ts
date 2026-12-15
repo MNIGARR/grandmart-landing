@@ -42,7 +42,7 @@ export const RULES: Rule[] = [
   { keys: ['yumurta'], ids: ['eggs', 'quaileggs'], extra: ['bread', 'butter', 'tomato'] },
   { keys: ['corek', 'corey', 'lavas', 'kruassan', '=tort', 'piroq'], ids: ['bread', 'lavash', 'croissant', 'cake'], extra: ['butter', 'cheese'] },
   { keys: ['=cay', '=cayi', '=caya', '=caylar'], ids: ['tea', 'icedtea'], extra: ['cookies', 'baklava', 'chocolate'] },
-  { keys: ['qehve', 'kofe'], ids: ['coffee'], extra: ['mug', 'chocolate', 'milk', 'croissant'] },
+  { keys: ['qehve', 'kofe'], ids: ['nescafe-classic-jar', 'jacobs-gold', 'nescafe-gold'], extra: ['mug', 'chocolate', 'milk', 'croissant'] },
   { keys: ['sokolad', 'pecenye', 'vafli', 'paxlava', 'karamel', 'saqqiz'], ids: ['chocolate', 'cookies', 'waffle', 'baklava', 'candy', 'gum'] },
   { keys: ['dondurma'], ids: ['icecream'], extra: ['waffle', 'chocolate', 'frozenveg'] },
   { keys: ['dusbere', 'pizza', 'donmus'], ids: ['dumpling', 'pizza', 'frozenveg'], extra: ['ketchup', 'yogurt'] },
@@ -66,7 +66,7 @@ export const RULES: Rule[] = [
 /** Yalnız büdcə yazılanda seçim bu gündəlik məhsullardan yığılır */
 export const EVERYDAY = [
   'bread', 'eggs', 'milk', 'cheese', 'tomato', 'potato', 'apple', 'banana', 'chicken', 'rice', 'pasta', 'tea',
-  'chocolate', 'juice', 'yogurt', 'butter', 'beef', 'coffee', 'honey', 'detergent', 'shampoo', 'oliveoil'
+  'chocolate', 'juice', 'yogurt', 'butter', 'beef', 'nescafe-classic-jar', 'honey', 'detergent', 'shampoo', 'oliveoil'
 ];
 
 interface Voice {

@@ -45,7 +45,7 @@ export const CATEGORIES: readonly Category[] = [
     id: 'home', name: 'Təmizlik', children: [
       node('Paltar yuma vasitələri', 'Yuyucu tozlar', 'Maye yuyucular', 'Yumşaldıcılar'),
       node('Qab yuma vasitələri', 'Qabyuyan mayelər', 'Qabyuyan maşın üçün'),
-      node('Ev təmizliyi', 'Döşəmə təmizləyiciləri', 'Şüşə təmizləyiciləri', 'Hamam və tualet üçün'),
+      node('Ev təmizliyi', 'Döşəmə təmizləyiciləri', 'Şüşə təmizləyiciləri', 'Hamam və tualet üçün', 'Ağardıcılar', 'Mebel təmizləyiciləri', 'Havasaflaşdırıcılar'),
       node('Kağız məhsulları', 'Kağız dəsmallar', 'Tualet kağızı', 'Salfetlər'),
       node('Təmizlik ləvazimatları', 'Süngərlər', 'Zibil torbaları', 'Əlcəklər')
     ]
@@ -174,7 +174,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'dried', name: 'Quru meyvə və çərəzlər', children: [
       node('Quru meyvələr', 'Ərik qurusu', 'Kişmiş', 'Xurma'),
-      node('Çərəzlər', 'Fındıq', 'Qoz', 'Badam', 'Püstə'),
+      node('Çərəzlər', 'Fındıq', 'Qoz', 'Badam', 'Püstə', 'Yerfındığı', 'Qarışıq çərəz'),
       node('Tum və duzlu qəlyanaltılar', 'Tum', 'Çipslər', 'Duzlu krekerlər')
     ]
   },
@@ -198,9 +198,11 @@ export const CATEGORIES: readonly Category[] = [
     id: 'grocery', name: 'Ərzaq məhsulları', children: [
       node('Dənli bitkilər', 'Düyü', 'Qarabaşaq', 'Paxlalılar'),
       node('Makaron məmulatları', 'Spagetti', 'Fiqurlu makaron'),
-      node('Çay və qəhvə', 'Qara çay', 'Yaşıl çay', 'Dənəli qəhvə', 'Üyüdülmüş qəhvə'),
+      node('Çay və qəhvə', 'Qara çay', 'Yaşıl çay', 'Bitki və meyvə çayları', 'Dənəli qəhvə', 'Üyüdülmüş qəhvə', 'Həll olan qəhvə'),
       node('Yağ və souslar', 'Bitki yağı', 'Zeytun yağı', 'Ketçup və mayonez'),
       { name: 'Konservlər' },
+      { name: 'Şəkər' },
+      { name: 'Cem və pastalar' },
       { name: 'Ədviyyat və duz' }
     ]
   },

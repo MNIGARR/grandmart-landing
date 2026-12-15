@@ -187,6 +187,10 @@ export const TEXT = {
     sorts: { pop: 'Populyar məhsullar', asc: 'Qiymət: ucuzdan bahaya', desc: 'Qiymət: bahadan ucuza', name: 'Əlifba sırası', disc: 'Ən böyük endirim' },
     none: 'Bu kateqoriyada hələ məhsul yoxdur.',
     empty: 'Seçdiyiniz filtrlərə uyğun məhsul tapılmadı. Qiymət aralığını genişləndirin və ya filtri təmizləyin.',
+    pagination: 'Səhifələmə',
+    prevPage: 'Əvvəlki səhifə',
+    nextPage: 'Növbəti səhifə',
+    pageN: (n: number) => `Səhifə ${n}`,
     promoTitle: 'Endirimli məhsullar',
     prev: 'Əvvəlki məhsullar',
     next: 'Növbəti məhsullar'
