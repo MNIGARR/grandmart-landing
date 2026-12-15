@@ -64,6 +64,8 @@ export const MASCOT_TEXT = {
     button: 'Otağında gör',
     title: (name: string) => `${name} sizin otağınızda`,
     start: 'Kamerada göstər',
+    back: 'Geri',
+    liveHint: 'Kamera açıqdır. Qızı barmaqla fırladın, iki barmaqla böyüdün, sonra şəkil çəkin.',
     loading: 'Model yüklənir…',
     ready: 'Modeli barmaqla fırladın. Telefonda «Kamerada göstər» düyməsinə basıb döşəməyə və ya masaya tutun. Şəkil çəkmək üçün AR ekranındakı kamera düyməsindən istifadə edin.',
     error: 'Model yüklənmədi. İnternet bağlantısını yoxlayıb pəncərəni yenidən açın.'
