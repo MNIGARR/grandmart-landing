@@ -67,10 +67,15 @@ function eyePoints(view: HTMLCanvasElement): [number, number][] {
   return [at(lx, ly), at(rx, ry)];
 }
 
-/** Effektin maskotdan çıxdığı yer (ekran px): Kapitan M-də sinəsindəki M nişanı (duruş klipinin hər kadrı üçün ölçülüb), başqa hallarda sinənin təxmini yeri */
+/** Effektin maskotdan çıxdığı yer (ekran px): Kapitan M-də sinəsindəki M nişanı, MegaFlash-da sinəsindəki ildırım nişanı (duruş klipinin hər kadrı üçün ölçülüb), başqa hallarda sinənin təxmini yeri */
 function chestPoint(view: HTMLCanvasElement): [number, number] {
   const r = view.getBoundingClientRect(), { chest } = MASCOTS[getMascot()];
-  if (!chest || view.dataset.clip !== 'idle') return [r.left + r.width / 2, r.top + r.height * 0.4];
+  if (!chest) return [r.left + r.width / 2, r.top + r.height * 0.4];
+  // ölçülər yalnız duruş klipi üçündür; başqa klipdə (uçuş, danışma) onların ortası – nişanın təxmini yeri
+  if (view.dataset.clip !== 'idle') {
+    const mx = chest.reduce((t, c) => t + c[0], 0) / chest.length, my = chest.reduce((t, c) => t + c[1], 0) / chest.length;
+    return [r.left + (mx / view.width) * r.width, r.top + (my / view.height) * r.height];
+  }
   const f = Number(view.dataset.frame) / 2, last = chest.length - 1;
   const a = chest[Math.min(last, Math.floor(f))], b = chest[Math.min(last, Math.ceil(f))];
   const x = a[0] + (b[0] - a[0]) * (f % 1), y = a[1] + (b[1] - a[1]) * (f % 1);
@@ -397,8 +402,8 @@ export function Marti() {
         <svg ref={beamRef} className="marti-beam" aria-hidden="true">
           <defs>
             <linearGradient id="martiBeam" gradientUnits="userSpaceOnUse" x2={beam.x} y2={beam.y}>
-              <stop offset="0" stopColor="#d4ffe0" />
-              <stop offset="1" stopColor="#35e86a" />
+              <stop offset="0" stopColor="#fff6bd" />
+              <stop offset="1" stopColor="#ffd400" />
             </linearGradient>
           </defs>
           {[0, 1].map((i) => (

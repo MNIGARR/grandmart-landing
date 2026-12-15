@@ -24,9 +24,9 @@
 
 /* göz şüası: hədəfə doğru çəkilir, sonunda dalğa */
 .marti-beam { position: fixed; inset: 0; z-index: 200; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-/* robot: gözlərdən yaşıl şüa */
-.marti-beam line { stroke: url(#martiBeam); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 6px #4dff86) drop-shadow(0 0 2px #fff); animation: marti-beam .26s ease-out forwards; }
-.marti-beam circle { fill: none; stroke: #7dffa8; stroke-width: 4; opacity: 0; animation: marti-ring .22s .2s ease-out forwards; }
+/* robot: gözlərdən sarı şüa */
+.marti-beam line { stroke: url(#martiBeam); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 6px #ffd400) drop-shadow(0 0 2px #fff); animation: marti-beam .26s ease-out forwards; }
+.marti-beam circle { fill: none; stroke: #ffe066; stroke-width: 4; opacity: 0; animation: marti-ring .22s .2s ease-out forwards; }
 /* qız: ildırım – qırıq xətt çəkilir, sonra bir-iki dəfə yanıb-sönür */
 .marti-beam--bolt path { fill: none; stroke: #fff6bd; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
   filter: drop-shadow(0 0 5px #ffd400) drop-shadow(0 0 12px #ff9d00); animation: marti-bolt .38s ease-out forwards; }

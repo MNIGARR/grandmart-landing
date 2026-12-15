@@ -14,7 +14,7 @@ export const MASCOT_CHANGE = 'mascot:change';
 /** scrollUp – şou toxunuşda yox, səhifə yuxarı sürüşdürüləndə oynayır (toxunuş maskotu adi qaydada əvəzləyir) */
 interface MascotShow { file: string; frames: number; fps: number; scrollUp?: boolean }
 /** dive – səhifə aşağı sürüşdürüləndə oynayan hərəkət (adi uçuş klipinin yerinə) */
-/** strike – düyməyə klikləyəndə hədəfə vurulan effekt: eyes – gözlərdən yaşıl şüa (robot), letter – M hərfləri (oğlan), lightning – ildırım (qız) */
+/** strike – düyməyə klikləyəndə hədəfə vurulan effekt: eyes – gözlərdən sarı şüa (robot), letter – M hərfləri (oğlan), lightning – ildırım (qız) */
 type MascotStrike = 'eyes' | 'letter' | 'lightning';
 /** fly – adi uçuş klipinin əvəzinə bu maskotun öz uçuş kadr dəsti (fly-hover.webp; fayl adı dəyişir ki, brauzer köhnə şəkli keşdən verməsin): kadr sayı və sürət */
 interface MascotFly { file: string; frames: number; fps: number }
@@ -55,6 +55,14 @@ export const MASCOTS: Record<MascotId, Mascot> = {
     calm: true,
     /** videodan kəsilmiş havada dayanma: əllər beldə, saçı dalğalanır; sürüşdürməyəndə görünür; 60 kadr, 12 kadr/san, irəli-geri */
     idle: { file: 'idle', frames: 60, fps: 12 },
+    /** sinəsindəki sarı ildırım nişanının mərkəzi: idle klipinin hər 2-ci kadrında (30 ölçü); ildırım oradan çıxır */
+    chest: [
+      [174.6, 119.3], [174.5, 114.5], [174.2, 111], [174.2, 107.7], [174.2, 105.8], [173.9, 106],
+      [174.1, 108.3], [174.1, 110.9], [174.4, 114.1], [174.4, 117.2], [174.3, 120.2], [174.4, 121.9],
+      [174.4, 122], [174.4, 121.2], [174.6, 117.7], [174.3, 114], [174.4, 110.5], [174.3, 107.6],
+      [174.4, 106.1], [174.2, 105.1], [174.4, 105.8], [174.3, 108.3], [174.2, 110.8], [174.5, 113.9],
+      [174.6, 117.7], [174.5, 120.3], [174.6, 121.5], [174.7, 122.8], [174.6, 121.1], [174.7, 117.2]
+    ],
     hello: 'Salam! Mən MegaFlasham – yeni təklifləri ilk mən xəbər verirəm.',
     /** ildırımla Megastore loqosunu çəkir */
     show: { file: 'show-2', frames: 120, fps: 12 },
