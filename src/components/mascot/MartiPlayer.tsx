@@ -11,13 +11,12 @@ import { getMascot, MASCOTS } from '@/lib/mascot';
 export const CELL = { w: 320, h: 360, cols: 8 };
 const FPS = 24;
 
-export type MartiAction = 'idle' | 'fly' | 'flip' | 'talk' | 'thumbs' | 'show' | 'dive';
+export type MartiAction = 'idle' | 'fly' | 'talk' | 'thumbs' | 'show' | 'dive';
 
 /** frames – kadr sayı; loop – "gedib-qayıdan" təkrarın başladığı kadr (yoxdursa bir dəfə oynayır); fps – başqa sürətlə çəkilibsə */
 const CLIPS: Record<MartiAction, { frames: number; loop?: number; fps?: number; file?: string }> = {
   idle: { frames: 11, loop: 0 },
   fly: { frames: 23, loop: 0 },
-  flip: { frames: 23 },
   talk: { frames: 15 },
   thumbs: { frames: 15 },
   /** maskotun öz şousu: kadr sayı, sürət və fayl maskotdan gəlir (MASCOTS[...].show) */
@@ -30,7 +29,7 @@ const clip = (id: MartiAction): { frames: number; loop?: number; fps?: number; f
   id === 'show' || id === 'dive' ? MASCOTS[getMascot()][id] ?? CLIPS[id] : id === 'fly' || id === 'idle' ? { ...CLIPS[id], ...MASCOTS[getMascot()][id] } : CLIPS[id];
 /** klipin kadr dəsti; dəyişəndə fayl adı da dəyişir ki, brauzer köhnəsini keşdən göstərməsin */
 const fileOf = (id: MartiAction) => `${MASCOTS[getMascot()].sheets}/${clip(id).file ?? id}.webp`;
-const clipsOf = () => (Object.keys(CLIPS) as MartiAction[]).filter((id) => MASCOTS[getMascot()].calm && (id === 'talk' || id === 'thumbs') ? false : id === 'flip' ? !MASCOTS[getMascot()].noFlip : id === 'fly' ? !MASCOTS[getMascot()].dive : (id !== 'show' && id !== 'dive') || MASCOTS[getMascot()][id]);
+const clipsOf = () => (Object.keys(CLIPS) as MartiAction[]).filter((id) => MASCOTS[getMascot()].calm && (id === 'talk' || id === 'thumbs') ? false : id === 'fly' ? !MASCOTS[getMascot()].dive : (id !== 'show' && id !== 'dive') || MASCOTS[getMascot()][id]);
 
 /** n-ci addımda göstəriləcək kadr; null – klip bitib */
 function frameAt(action: MartiAction, n: number): number | null {

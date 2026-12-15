@@ -4,7 +4,7 @@
 .marti__btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .marti__btn { transition: translate .25s; }
 /* uçuş pozası kadrın bütün enini tutur: kənarda kəsilməsin deyə içəri çəkilir */
-.marti:not(.is-left) .marti__btn:has(canvas[data-clip="fly"], canvas[data-clip="flip"]) { translate: -17% 0; }
+.marti:not(.is-left) .marti__btn:has(canvas[data-clip="fly"]) { translate: -17% 0; }
 .marti__btn:focus-visible { outline-offset: 6px; border-radius: 16px; }
 .marti__body { transform-origin: 50% 20%; transition: transform .1s linear; }
 /* havada yüngül üzmə; pozalar canvas kadrlarındadır */

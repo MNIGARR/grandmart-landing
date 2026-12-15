@@ -6,23 +6,35 @@ export const MASCOT_PICK = 'mascot:pick';
 /** küncdəki maskot dəyişdi (detail: MascotId) – bölmə hansının seçildiyini göstərir */
 export const MASCOT_CHANGE = 'mascot:change';
 
-/**
- * beam – klikdə oynanan hərəkət (gözlər açıq olmalıdır) və həmin klipin hər 2-ci kadrında
- * göz bəbəklərinin yeri: [sol x, sol y, sağ x, sağ y], 320x360 kadr daxilində.
- */
-/** show – maskotun öz şousu (kadr dəsti, kadr sayı, sürət): kənarda durana toxunanda əvəzlənmək yerinə onu oynayır */
-/** scrollUp – şou toxunuşda yox, səhifə yuxarı sürüşdürüləndə oynayır (toxunuş maskotu adi qaydada əvəzləyir) */
-interface MascotShow { file: string; frames: number; fps: number; scrollUp?: boolean }
-/** dive – səhifə aşağı sürüşdürüləndə oynayan hərəkət (adi uçuş klipinin yerinə) */
+/** show – maskotun öz şousu (fayl, kadr sayı, sürət): kənarda durana toxunanda əvəzlənmək yerinə onu oynayır */
+interface MascotShow {
+  file: string;
+  frames: number;
+  fps: number;
+  /** şou toxunuşda yox, səhifə yuxarı sürüşdürüləndə oynayır (toxunuş maskotu adi qaydada əvəzləyir) */
+  scrollUp?: boolean;
+}
 /** strike – düyməyə klikləyəndə hədəfə vurulan effekt: eyes – gözlərdən sarı şüa (robot), letter – M hərfləri (oğlan), lightning – ildırım (qız) */
 type MascotStrike = 'eyes' | 'letter' | 'lightning';
-/** fly – adi uçuş klipinin əvəzinə bu maskotun öz uçuş kadr dəsti (fly-hover.webp; fayl adı dəyişir ki, brauzer köhnə şəkli keşdən verməsin): kadr sayı və sürət */
+/** fly və idle – adi uçuş və dayanma klipinin əvəzinə bu maskotun öz kadr dəsti (fayl adı dəyişir ki, brauzer köhnə şəkli keşdən verməsin): kadr sayı və sürət */
 interface MascotFly { file: string; frames: number; fps: number }
-/** idle – fly kimi, adi dayanma klipinin əvəzinə (idle.webp dəstək çatı və oyun üçün qalır) */
-/** calm – jestləri (danışma, əla, dönmə) yoxdur: həmişə duruş klipində qalır, yalnız sürüşdürmə hərəkətləri oynayır */
-/** noFlip – dönmə (flip) hərəkəti yoxdur: robot yerində "əla" göstərir, qızın və oğlanın köhnə dönmə klipi silinib */
-/** chest – sinədəki M nişanının yeri duruş (idle) klipinin hər 2-ci kadrında, 320x360 kadr daxilində: M hərfi oradan atılır */
-interface Mascot { chest?: [number, number][]; strike: MascotStrike; noFlip?: boolean; calm?: boolean; idle?: MascotFly; fly?: MascotFly; sheets: string; hello: string; show?: MascotShow; dive?: MascotShow; beam: { clip: 'idle' | 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
+interface Mascot {
+  strike: MascotStrike;
+  /** jestləri (danışma, əla) yoxdur: həmişə duruş klipində qalır, yalnız sürüşdürmə hərəkətləri oynayır */
+  calm?: boolean;
+  /** dayanma klipinin əvəzi (idle.webp dəstək çatı və oyun üçün qalır) */
+  idle?: MascotFly;
+  fly?: MascotFly;
+  sheets: string;
+  hello: string;
+  show?: MascotShow;
+  /** səhifə aşağı sürüşdürüləndə oynayan hərəkət (adi uçuş klipinin yerinə) */
+  dive?: MascotShow;
+  /** sinədəki nişanın yeri duruş (idle) klipinin hər 2-ci kadrında, 320x360 kadr daxilində: M hərfi və ya ildırım oradan atılır */
+  chest?: [number, number][];
+  /** beam – klikdə oynanan hərəkət (gözlər açıq olmalıdır) və həmin klipin hər 2-ci kadrında göz bəbəklərinin yeri: [sol x, sol y, sağ x, sağ y], 320x360 kadr daxilində */
+  beam: { clip: 'idle' | 'talk' | 'thumbs'; eyes: [number, number, number, number][] };
+}
 
 export const MASCOTS: Record<MascotId, Mascot> = {
   oglan: {
@@ -30,7 +42,6 @@ export const MASCOTS: Record<MascotId, Mascot> = {
     // /brand faylları brauzerdə bir gün saxlanılır (next.config.ts): kadrlar dəyişəndə qovluğun və ya faylın adı da dəyişməlidir
     sheets: '/brand/kapitan',
     calm: true,
-    noFlip: true,
     /** videodan kəsilmiş havada dayanma: qolları çarpaz, plaşı dalğalanır; 48 kadr, 12 kadr/san, irəli-geri */
     idle: { file: 'idle', frames: 48, fps: 12 },
     chest: [
@@ -48,7 +59,6 @@ export const MASCOTS: Record<MascotId, Mascot> = {
   },
   qiz: {
     strike: 'lightning',
-    noFlip: true,
     /** videodan kəsilmiş hava üzməsi: 48 kadr, 24 kadr/san, irəli-geri təkrarlanır */
     fly: { file: 'fly-hover', frames: 48, fps: 24 },
     sheets: '/brand/megaflash',
@@ -70,7 +80,6 @@ export const MASCOTS: Record<MascotId, Mascot> = {
   },
   robot: {
     strike: 'eyes',
-    noFlip: true,
     sheets: '/brand/robot',
     calm: true,
     /** videodan kəsilmiş havada dayanma: ayaqlarının altından alov püskürür; 60 kadr, 12 kadr/san, irəli-geri */

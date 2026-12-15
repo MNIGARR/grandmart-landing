@@ -3,7 +3,7 @@ import { BRAND } from './brand';
 import { SERVICE } from './service';
 import type { MascotId } from '@/lib/mascot';
 
-export type TopicId = 'breakfast' | 'tea' | 'clean' | 'sweet' | 'baby' | 'pet' | 'party' | 'bbq' | 'healthy';
+type TopicId = 'breakfast' | 'tea' | 'clean' | 'sweet' | 'baby' | 'pet' | 'party' | 'bbq' | 'healthy';
 
 /**
  * keys – diakritiksiz yazılır (ə→e, ş→s ...). 3 hərfə qədər söz dəqiq, uzunu əvvəlindən uyğun gəlir;
@@ -147,7 +147,7 @@ export const VOICES: Record<MascotId, Voice> = {
   }
 };
 
-export interface SupportAnswer {
+interface SupportAnswer {
   keys: string[];
   text: string;
   /** cavabın altında "Müştəri xidmətləri" keçidi göstərilsin */

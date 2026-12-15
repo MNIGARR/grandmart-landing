@@ -6,15 +6,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CHECKOUT, SHELF_FACES, type ShelfFace } from '@/data/game';
-import { MASCOTS, type MascotId } from '@/lib/mascot';
-
-/**
- * Kassanın yanındakı maskotların 3D modelləri. Hələ hazır deyil: public/models/ boşdur, ona görə burada heç nə yoxdur və
- * şəkil lövhəsi qalır (olmayan faylı sorğulamaq 404 verirdi). Model hazır olanda faylı public/models/ qovluğuna qoyub
- * bura əlavə edin: { robot: '/models/megatron.glb', oglan: '/models/superm.glb', qiz: '/models/kapitanm.glb' }
- */
-const MODEL_OF: Partial<Record<MascotId, string>> = {};
-const MODEL_H = 1.7;
+import { MASCOTS } from '@/lib/mascot';
 
 const FONT = '"Manrope", system-ui, "Segoe UI", sans-serif';
 const EYE = 1.6;
@@ -646,41 +638,6 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
   tube(V(-BW, -0.02, -BD), V(-BW, -0.02, BD), 0.01, chrome);
   tube(V(BW, -0.02, -BD), V(BW, -0.02, BD), 0.01, chrome);
 
-  // 3D maskotlar: bir dəfə yüklənir; hazır olanda şəkil lövhəsi dəyişir, xəta olarsa lövhə qalır
-  const standees: { rig: THREE.Group; base: THREE.Vector3; ph: number; mixer?: THREE.AnimationMixer }[] = [];
-  let gltfLoader: Promise<import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader> | null = null;
-  const getLoader = () => (gltfLoader ??= Promise.all([
-    import('three/examples/jsm/loaders/GLTFLoader.js'),
-    // @ts-expect-error – paketin bu faylı tip bəyanatı olmadan göndərilir
-    import('three/examples/jsm/libs/meshopt_decoder.module.js')
-  ]).then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)));
-  const loadStandee = (url: string, x: number, plane: THREE.Object3D) => {
-    getLoader()
-      .then((l) => l.loadAsync(url))
-      .then((g) => {
-        if (disposed) return;
-        const model = g.scene;
-        const b0 = new THREE.Box3().setFromObject(model);
-        const k = MODEL_H / Math.max(b0.max.y - b0.min.y, 1e-3);
-        model.scale.multiplyScalar(k);
-        const b1 = new THREE.Box3().setFromObject(model);
-        // ayaqlar postamentin üstünə (y=0.12), ortası postamentin ortasına oturur
-        model.position.set(-(b1.min.x + b1.max.x) / 2, -b1.min.y, -(b1.min.z + b1.max.z) / 2);
-        model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-        const rig = new THREE.Group();
-        rig.add(model);
-        rig.position.set(x, 0.12, 7.05);
-        rig.rotation.y = Math.atan2(-1 - x, 9 - 7.05); // oyunçunun gəldiyi tərəfə baxır (billboard deyil)
-        S.add(rig);
-        const st: (typeof standees)[number] = { rig, base: rig.scale.clone(), ph: x * 2.3 };
-        if (g.animations.length) { st.mixer = new THREE.AnimationMixer(model); st.mixer.clipAction(g.animations[0]).play(); }
-        standees.push(st);
-        plane.parent?.remove(plane);
-        R.shadowMap.needsUpdate = true;
-      })
-      .catch(() => { /* fayl yoxdur və ya xətalıdır – köhnə lövhə qalır */ });
-  };
-
   // kassanın yanında növbə ilə duran maskotlar (saytdakılarla eyni): hər birinin duruş kadrı, 320x360
   Object.values(MASCOTS).forEach((m, i) => {
     const sheet = new Image();
@@ -691,10 +648,8 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
     };
     sheet.src = `${m.sheets}/idle.webp`;
     const x = 3.7 + i * 1.05;
-    const plane = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.35), new THREE.MeshBasicMaterial({ map, alphaTest: 0.4, transparent: true, side: THREE.DoubleSide })), x, 0.8, 7.05);
+    add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.35), new THREE.MeshBasicMaterial({ map, alphaTest: 0.4, transparent: true, side: THREE.DoubleSide })), x, 0.8, 7.05);
     box(0.7, 0.12, 0.35, red, x, 0.06, 7.05);
-    const model = MODEL_OF[(Object.keys(MASCOTS) as MascotId[])[i]];
-    if (model) loadStandee(model, x, plane);
   });
 
   /* ---------- baxılan məhsulun çərçivəsi ---------- */
@@ -942,7 +897,7 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
 
   const pace = { f: 0, s: 0 };
   const clock = new THREE.Clock();
-  let raf = 0, atTill = false, frames = 0, disposed = false;
+  let raf = 0, atTill = false, frames = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -1027,19 +982,6 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
     }
     // fotolar yükləndikcə ilk saniyələrdə kölgə yenilənir
     if (frames < 90 && frames % 30 === 0) R.shadowMap.needsUpdate = true;
-    // maskotların yüngül idle hərəkəti: nəfəs (scale y ±1%) və yırğalanma; hazır animasiya varsa o oynayır
-    if (standees.length) {
-      const t = performance.now() / 1000;
-      for (const st of standees) {
-        if (st.mixer) st.mixer.update(dt);
-        else {
-          st.rig.rotation.z = Math.sin(t * 0.9 + st.ph) * 0.025;
-          st.rig.rotation.x = Math.sin(t * 0.6 + st.ph) * 0.01;
-        }
-        st.rig.scale.y = st.base.y * (1 + Math.sin(t * 1.6 + st.ph) * 0.01);
-      }
-      if (!lite && frames % 12 === 0 && Math.hypot(pos.x - 5, pos.z - 7) < 9) R.shadowMap.needsUpdate = true;
-    }
     frames++;
     R.render(S, cam);
   }
@@ -1125,7 +1067,6 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
       if (p && held) { const h = held; held = null; S.remove(h.holder); setVisible(h.index, true); o.onInspect(null, -1); }
       if (p) { moves.clear(); stick.x = stick.y = 0; drag = null; hover = null; pace.f = pace.s = 0; mark(-1); o.onHover(null, 0, 0); if (locked()) document.exitPointerLock(); } },
     dispose() {
-      disposed = true;
       void audio?.close();
       cancelAnimationFrame(raf);
       ro.disconnect();

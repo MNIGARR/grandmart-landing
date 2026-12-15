@@ -11,7 +11,7 @@ import { MartiPlayer, type MartiAction } from './MartiPlayer';
 /** Maskotun "göndərdiyi" keçidlər: menyu, Məhsullar, Partnyorluq, slayd və bölmə düymələri */
 const TARGETS = '.nav__links a, .nav__more-list a, .mega-btn, .partner-btn, .hero__cta, .shelf-more a, .quest__play, .deals .btn--dark';
 /** Toxunuşda növbə ilə göstərilən hərəkətlər */
-const TRICKS: MartiAction[] = ['talk', 'thumbs', 'flip'];
+const TRICKS: MartiAction[] = ['talk', 'thumbs'];
 /** Göz şüasının çəkildiyi və hədəfin "işıqlandığı" vaxt (ms) – qısa saxlanılıb */
 const BEAM_MS = 420;
 /** Əvəzlənmə animasiyasının müddəti (mascot.css ilə eyni); maskot ortasında dəyişir */
@@ -35,11 +35,8 @@ const HELLO = [
   'Bir şey axtarırsınız? Menyuya klikləyin – yolu göstərim.'
 ];
 
-/** dönmə hərəkəti olmayan maskotlar (robot, qız) onun yerinə "əla" göstərir */
-const trickOf = (n: number): MartiAction => {
-  const action = TRICKS[n % TRICKS.length];
-  return action === 'flip' && MASCOTS[getMascot()].noFlip ? 'thumbs' : action;
-};
+/** növbəti jest: danışmaq və "əla" növbə ilə */
+const trickOf = (n: number): MartiAction => TRICKS[n % TRICKS.length];
 
 /** x, y – hədəf düymə; from – effektin maskotdan çıxdığı yer (sinəsi); bolts – ildırımın qırıq xətləri (yalnız qızda) */
 interface Beam { x: number; y: number; from: [number, number]; bolts: string[] }

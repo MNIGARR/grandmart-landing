@@ -5,7 +5,7 @@ import { money, normalize } from '@/lib/format';
 import type { MascotId } from '@/lib/mascot';
 import type { Product } from '@/types';
 
-export interface Query {
+interface Query {
   budget: number | null;
   rules: Rule[];
   sale: boolean;
