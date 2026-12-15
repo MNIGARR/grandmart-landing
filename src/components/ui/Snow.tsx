@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { introOpen } from '@/components/mascot/HeroIntro';
-import { createPiles } from '@/lib/snow-piles';
 import { snowStore } from '@/lib/snow-store';
 
 /** z – dərinlik (0 uzaq, 1 yaxın): ölçü, sürət, yellənmə və şəffaflıq ondan asılıdır */
@@ -30,10 +29,9 @@ function sprite(): HTMLCanvasElement {
   return c;
 }
 
-/** Yüngül qar: yağır və kartların üstünə yığılır. Yalnız tünd temada; "hərəkəti azalt" aktivdirsə çəkilmir. */
+/** Yüngül qar: yağır (heç nəyin üstünə yığılmır). Yalnız tünd temada; "hərəkəti azalt" aktivdirsə çəkilmir. */
 export function Snow() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const layerRef = useRef<HTMLDivElement>(null);
   const on = useSyncExternalStore(snowStore.subscribe, snowStore.getSnapshot, snowStore.getServerSnapshot);
 
   useEffect(() => {
@@ -45,7 +43,6 @@ export function Snow() {
     let flakes: Flake[] = [];
     let w = 0, h = 0, raf = 0, last = 0;
     const dot = sprite();
-    const piles = createPiles(layerRef.current!);
     const isDark = () => (document.documentElement.dataset.theme ?? (scheme.matches ? 'dark' : 'light')) === 'dark';
     let dark = isDark();
 
@@ -69,17 +66,13 @@ export function Snow() {
       const t = now / 1000;
       const wind = Math.sin(t * 0.13) * 14 + Math.sin(t * 0.37) * 6;
       ctx.clearRect(0, 0, w, h);
-      // açıq temada və giriş videosu ekranda olanda: nə yağır, nə yığılır
-      if (!dark || introOpen()) { piles.clear(); return; }
-      piles.update(now, dt);
+      // açıq temada və giriş videosu ekranda olanda qar yağmır
+      if (!dark || introOpen()) return;
       for (const f of flakes) {
-        const fromY = f.y;
         f.y += (20 + f.z * 60) * dt;
         f.x += (wind * (0.4 + f.z) + Math.cos(t * f.freq + f.phase) * (8 + f.z * 18)) * dt;
         const size = 2.5 + f.z * 6.5;
-        // yaxın dənəciklər kartın üstündə qalır, uzaqdakılar arxadan keçib gedir
-        const stuck = f.z > 0.2 && piles.land(f.x, fromY, f.y, size);
-        if (stuck || f.y > h + size) { f.y = -size; f.x = Math.random() * w; continue; }
+        if (f.y > h + size) { f.y = -size; f.x = Math.random() * w; continue; }
         f.x = (f.x + w) % w;
         ctx.globalAlpha = 0.45 + f.z * 0.45;
         ctx.drawImage(dot, f.x - size / 2, f.y - size / 2, size, size);
@@ -90,7 +83,6 @@ export function Snow() {
     const start = () => {
       cancelAnimationFrame(raf);
       ctx.clearRect(0, 0, w, h);
-      piles.clear();
       if (!still.matches) raf = requestAnimationFrame(frame);
     };
 
@@ -105,7 +97,6 @@ export function Snow() {
     scheme.addEventListener('change', retheme);
     return () => {
       cancelAnimationFrame(raf);
-      piles.clear();
       themeWatch.disconnect();
       sizeWatch.disconnect();
       still.removeEventListener('change', start);
@@ -115,10 +106,5 @@ export function Snow() {
 
   if (!on) return null;
 
-  return (
-    <>
-      <canvas ref={ref} className="snow" aria-hidden="true" />
-      <div ref={layerRef} className="snow-piles" aria-hidden="true" />
-    </>
-  );
+  return <canvas ref={ref} className="snow" aria-hidden="true" />;
 }

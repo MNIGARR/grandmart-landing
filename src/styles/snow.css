@@ -12,6 +12,3 @@ html[data-theme="light"] .tools .icon-btn.snow-toggle { display: none; }
 @media (prefers-color-scheme: light) { html:not([data-theme="dark"]) .tools .icon-btn.snow-toggle { display: none; } }
 /* hərəkəti azalt aktivdirsə qar onsuz da yağmır */
 @media (prefers-reduced-motion: reduce) { .tools .icon-btn.snow-toggle { display: none; } }
-/* yığılan qar: səhifə ilə sürüşür; başlığın (50), səbət zolağının və çatın altında qalır */
-.snow-piles { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; }
-.snow-piles canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }

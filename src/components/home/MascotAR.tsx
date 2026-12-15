@@ -48,11 +48,8 @@ function ModelView({ src, name }: { src: string; name: string }) {
     if (!viewer) return;
     const loaded = () => setState('ready');
     const failed = () => setState('error');
-    // telefonun öz AR görüntüləyicisi açılmasa, səhifədaxili kameraya keçilir
-    const arStatus = (e: Event) => { if ((e as CustomEvent<{ status: string }>).detail?.status === 'failed') openLive(); };
     viewer.addEventListener('load', loaded);
     viewer.addEventListener('error', failed);
-    viewer.addEventListener('ar-status', arStatus);
     let script = document.querySelector<HTMLScriptElement>(`script[src="${VIEWER}"]`);
     if (!script) {
       script = document.createElement('script');
@@ -66,7 +63,6 @@ function ModelView({ src, name }: { src: string; name: string }) {
     return () => {
       viewer.removeEventListener('load', loaded);
       viewer.removeEventListener('error', failed);
-      viewer.removeEventListener('ar-status', arStatus);
       script.removeEventListener('error', failed);
     };
   }, []);
@@ -100,13 +96,6 @@ function ModelView({ src, name }: { src: string; name: string }) {
   }, [live === 'off' || live === 'insecure' || live === 'nocam', attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot.url); }, [shot]);
-
-  /** "Kamerada göstər": mümkündürsə telefonun AR görüntüləyicisi (yalnız https), əks halda səhifədaxili kamera */
-  const show = () => {
-    const v = ref.current;
-    if (v?.canActivateAR && window.isSecureContext) v.activateAR().catch(openLive);
-    else openLive();
-  };
 
   const close = () => { setShot(null); setLive('off'); };
 
@@ -170,8 +159,8 @@ function ModelView({ src, name }: { src: string; name: string }) {
             'touch-action': 'pan-y',
             'shadow-intensity': '1'
           },
-          // modelin öz AR düyməsi gizlədilir: əvəzinə aşağıdakı həmişə görünən düymə işləyir (o, AR olmayanda da kameranı açır)
-          <span key="ar" slot="ar-button" hidden />
+          // telefonun öz AR görüntüləyicisi: model-viewer bu düyməni yalnız AR mümkün olanda göstərir; əsas düymə isə həmişə kameranı açır
+          <button key="ar" slot="ar-button" type="button" className="ar__native">{MASCOT_TEXT.ar.native}</button>
         )}
         {on && live === 'starting' && <p className="ar__state">{CAMERA_TEXT.starting}</p>}
         {blocked && (
@@ -184,7 +173,7 @@ function ModelView({ src, name }: { src: string; name: string }) {
           // eslint-disable-next-line @next/next/no-img-element -- yenicə çəkilmiş şəkil (blob:)
           <img className="ar__shot" src={shot.url} alt={CAMERA_TEXT.shotAlt(name)} />
         )}
-        {!on && <button type="button" className="ar__start" onClick={show}>{T.start}</button>}
+        {!on && <button type="button" className="ar__start" onClick={openLive}>{T.start}</button>}
         {on && !shot && (
           <div className="ar__tools">
             <button type="button" className="btn btn--light btn--sm" onClick={close}>{T.back}</button>
