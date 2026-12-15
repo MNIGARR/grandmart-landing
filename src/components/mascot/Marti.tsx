@@ -67,6 +67,16 @@ function eyePoints(view: HTMLCanvasElement): [number, number][] {
   return [at(lx, ly), at(rx, ry)];
 }
 
+/** Effektin maskotdan çıxdığı yer (ekran px): Kapitan M-də sinəsindəki M nişanı (duruş klipinin hər kadrı üçün ölçülüb), başqa hallarda sinənin təxmini yeri */
+function chestPoint(view: HTMLCanvasElement): [number, number] {
+  const r = view.getBoundingClientRect(), { chest } = MASCOTS[getMascot()];
+  if (!chest || view.dataset.clip !== 'idle') return [r.left + r.width / 2, r.top + r.height * 0.4];
+  const f = Number(view.dataset.frame) / 2, last = chest.length - 1;
+  const a = chest[Math.min(last, Math.floor(f))], b = chest[Math.min(last, Math.ceil(f))];
+  const x = a[0] + (b[0] - a[0]) * (f % 1), y = a[1] + (b[1] - a[1]) * (f % 1);
+  return [r.left + (x / view.width) * r.width, r.top + (y / view.height) * r.height];
+}
+
 /**
  * Megastore maskotu "Marti": səhifə ilə birlikdə uçaraq aşağı enir, hover/toxunuşa reaksiya verir,
  * menyu keçidinə klikləyəndə gözlərindən hədəfə işıq göndərir və keçidi açır (~0,4 san).
@@ -196,8 +206,7 @@ export function Marti() {
       const t = el.getBoundingClientRect();
       const tx = t.left + t.width / 2, ty = t.top + t.height / 2;
       const me = MASCOTS[getMascot()];
-      const r = view.getBoundingClientRect();
-      const from: [number, number] = [r.left + r.width / 2, r.top + r.height * 0.4]; // sinə (oğlanın M nişanı)
+      const from = chestPoint(view);
       setBeam({ x: tx, y: ty, from, bolts: me.strike === 'lightning' ? [bolt(from, [tx, ty], 34), bolt(from, [tx, ty], 50), bolt(from, [tx, ty], 22)] : [] });
       if (me.beam.clip !== 'idle') play(me.beam.clip); // 'idle' onsuz da oynayır
       say(`${(el.textContent || '').trim() || 'Gedirik'}!`, 1400);
@@ -406,9 +415,7 @@ export function Marti() {
       )}
       {beam && MASCOTS[getMascot()].strike === 'letter' && (
         <div className="marti-m" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="marti-m__l" style={{ left: beam.from[0], top: beam.from[1], '--dx': `${beam.x - beam.from[0]}px`, '--dy': `${beam.y - beam.from[1]}px`, '--i': i } as CSSProperties}>M</span>
-          ))}
+          <span className="marti-m__l" style={{ left: beam.from[0], top: beam.from[1], '--dx': `${beam.x - beam.from[0]}px`, '--dy': `${beam.y - beam.from[1]}px` } as CSSProperties}>M</span>
           <i className="marti-m__ring" style={{ left: beam.x, top: beam.y }} />
         </div>
       )}

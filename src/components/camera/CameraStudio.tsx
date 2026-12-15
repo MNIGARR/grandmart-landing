@@ -41,7 +41,7 @@ const poseSrc = (id: MascotId, pose: PoseId) => {
 
 /**
  * Kamera rejimi: arxa kamera (və ya qalereyadan şəkil) fonunda maskot. Maskot barmaqla sürüşdürülür, iki barmaqla böyüdülür və fırladılır.
- * "Şəkil çək" kameranın kadrını, maskotu və Megastore loqosunu bir JPEG-də birləşdirir; telefonun paylaşma menyusu ilə göndərilir və ya yüklənir.
+ * "Şəkil çək" kameranın kadrını və maskotu bir JPEG-də birləşdirir (loqo və yazı əlavə olunmur); telefonun paylaşma menyusu ilə göndərilir və ya yüklənir.
  * Hər şey brauzerdə baş verir: kadr serverə göndərilmir. Pəncərə bağlananda kamera dərhal söndürülür.
  */
 export default function CameraStudio({ onClose, onAR }: { onClose: () => void; onAR: (id: MascotId) => void }) {
@@ -71,7 +71,6 @@ export default function CameraStudio({ onClose, onAR }: { onClose: () => void; o
   const fileRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const place = useRef<Place>({ x: 0.5, y: 0.6, s: 0.55, r: 0, flip: false });
-  const logo = useRef<HTMLImageElement | null>(null);
 
   /** maskotun yerini ekrana yazır (React yenidən çəkmədən: barmaq hərəkəti hamar qalsın) */
   const apply = useCallback(() => {
@@ -84,10 +83,7 @@ export default function CameraStudio({ onClose, onAR }: { onClose: () => void; o
     if (sizeRef.current) sizeRef.current.value = String(Math.round(p.s * 100));
   }, []);
 
-  useEffect(() => {
-    apply();
-    loadImage('/brand/megastore-logo.png').then((im) => { logo.current = im; }, () => {});
-  }, [apply]);
+  useEffect(() => { apply(); }, [apply]);
 
   // ── kamera ──
   const stopStream = useCallback(() => {
@@ -203,7 +199,7 @@ export default function CameraStudio({ onClose, onAR }: { onClose: () => void; o
     }
   };
 
-  // ── şəkil: fon (ekranda göründüyü kimi kəsilir), maskot və loqo bir kətanda ──
+  // ── şəkil: fon (ekranda göründüyü kimi kəsilir) və maskot bir kətanda ──
   const shoot = async () => {
     const stage = stageRef.current, fig = figRef.current;
     const src = cam === 'image' ? photoRef.current : videoRef.current;
@@ -236,17 +232,6 @@ export default function CameraStudio({ onClose, onAR }: { onClose: () => void; o
     g.scale(p.flip ? -1 : 1, 1);
     g.drawImage(fig, -mw / 2, -mh / 2, mw, mh);
     g.restore();
-    const lg = logo.current;
-    if (lg) {
-      // ölçü şəklin qısa tərəfindən: enli (kompüter) şəkildə də loqo kiçik və səliqəli qalır
-      const short = Math.min(W, H), lw = Math.max(48, short * 0.13), lh = (lw * lg.naturalHeight) / lg.naturalWidth, pad = lw * 0.14, m = short * 0.04;
-      g.fillStyle = 'rgb(255 255 255 / .88)';
-      const bx = W - m - lw - pad * 2, by = H - m - lh - pad * 2;
-      g.beginPath();
-      if (g.roundRect) g.roundRect(bx, by, lw + pad * 2, lh + pad * 2, pad * 1.4); else g.rect(bx, by, lw + pad * 2, lh + pad * 2);
-      g.fill();
-      g.drawImage(lg, W - m - lw - pad, H - m - lh - pad, lw, lh);
-    }
     const blob = await new Promise<Blob | null>((res) => out.toBlob(res, 'image/jpeg', 0.92));
     setBusy(false);
     if (!blob) return;

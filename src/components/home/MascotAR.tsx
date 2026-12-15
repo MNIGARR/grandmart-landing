@@ -57,7 +57,9 @@ function ModelView({ src, name }: { src: string; name: string }) {
           alt: name,
           // true olmalıdır: alət yüklənmiş olanda React bunu xassə kimi yazır və boş mətn AR-ı söndürür
           ar: true,
-          'ar-modes': 'webxr scene-viewer quick-look',
+          // Android-də əvvəlcə Google-un AR görüntüləyicisi (Scene Viewer): onda şəkil çəkmək düyməsi var; brauzerin öz
+          // AR rejimində (webxr) yalnız bağlama düyməsi olur və kameranın görüntüsü səhifəyə verilmir. iPhone-da Quick Look.
+          'ar-modes': 'scene-viewer webxr quick-look',
           'camera-controls': '',
           // bir az uzaqdan: aşağıdakı düymə ayaqları örtməsin
           'camera-orbit': '0deg 80deg 120%',

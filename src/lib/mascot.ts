@@ -21,7 +21,8 @@ interface MascotFly { file: string; frames: number; fps: number }
 /** idle – fly kimi, adi dayanma klipinin əvəzinə (idle.webp dəstək çatı və oyun üçün qalır) */
 /** calm – jestləri (danışma, əla, dönmə) yoxdur: həmişə duruş klipində qalır, yalnız sürüşdürmə hərəkətləri oynayır */
 /** noFlip – dönmə (flip) hərəkəti yoxdur: robot yerində "əla" göstərir, qızın və oğlanın köhnə dönmə klipi silinib */
-interface Mascot { strike: MascotStrike; noFlip?: boolean; calm?: boolean; idle?: MascotFly; fly?: MascotFly; sheets: string; hello: string; show?: MascotShow; dive?: MascotShow; beam: { clip: 'idle' | 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
+/** chest – sinədəki M nişanının yeri duruş (idle) klipinin hər 2-ci kadrında, 320x360 kadr daxilində: M hərfi oradan atılır */
+interface Mascot { chest?: [number, number][]; strike: MascotStrike; noFlip?: boolean; calm?: boolean; idle?: MascotFly; fly?: MascotFly; sheets: string; hello: string; show?: MascotShow; dive?: MascotShow; beam: { clip: 'idle' | 'talk' | 'thumbs'; eyes: [number, number, number, number][] } }
 
 export const MASCOTS: Record<MascotId, Mascot> = {
   oglan: {
@@ -32,6 +33,12 @@ export const MASCOTS: Record<MascotId, Mascot> = {
     noFlip: true,
     /** videodan kəsilmiş havada dayanma: qolları çarpaz, plaşı dalğalanır; 48 kadr, 12 kadr/san, irəli-geri */
     idle: { file: 'idle', frames: 48, fps: 12 },
+    chest: [
+      [108, 104.5], [108.5, 105], [109, 106], [110.5, 106.5], [111, 107], [111.5, 107.5],
+      [111.5, 107.5], [111.5, 107.5], [111, 107], [110, 106.5], [109, 106], [108, 105],
+      [107.5, 104.5], [107.5, 104], [107.5, 104], [107.5, 104], [107.5, 104.5], [108, 104.5],
+      [108.5, 105], [109.5, 105.5], [110.5, 106.5], [111, 107], [111.5, 107.5], [111.5, 107.5]
+    ],
     hello: 'Salam! Mən Kapitan M-əm – ağır səbətləri mənə tapşırın!',
     /** yumruğunu qaldırıb havada uçur, plaşı dalğalanır (10 s, 120 kadr); səhifə yuxarı sürüşdürüləndə oynayır */
     show: { file: 'show-1', frames: 120, fps: 12, scrollUp: true },

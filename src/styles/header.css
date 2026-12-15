@@ -1,5 +1,5 @@
 /* Başlıq: loqo, menyu, mega menyu. Geniş ekranda hər şey bir sətirdə; telefonda menyu ikinci sətrə keçir */
-.site-header { position: sticky; top: 0; z-index: 50; padding-top: env(safe-area-inset-top); background: var(--c-bg); border-bottom: 1px solid var(--c-border); }
+.site-header { position: sticky; top: 0; z-index: 50; padding-top: env(safe-area-inset-top); background: var(--c-bg); }
 .header__row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; min-height: 80px; padding-block: 12px 8px; }
 .brand { display: inline-flex; align-items: center; flex: none; margin-right: 8px; text-decoration: none; border-radius: 10px; }
 .tools { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }

@@ -9,7 +9,7 @@
 .intro > * { --u: max(1px, calc(100cqw / 1440)); }
 /* enli videonun çərçivəsinin eni (.intro--wide .intro__frame ilə eyni düstur): replikalar çərçivəyə nisbətən yerləşdirilir */
 .intro > * { --fw: min(max(100cqw, 100cqh * 2.3404), min(100cqw, 100cqh * 2.3404) * 1.12); }
-@container (aspect-ratio > 1.587) { .intro > * { --fw: min(100cqw, 100cqh * 2.3404); } }
+@container (aspect-ratio > 1.587) { .intro > * { --fw: 100cqw; } }
 /*
  * Videonun çərçivəsi (16:9, mərkəzdə; köpük video ilə birlikdə yerləşir): ekranı örtür, amma heç bir tərəfdən ~12%-dən çox
  * kəsilmir (telefonda üç maskot da görünür, qalan yer bulanıq fonla dolur); enli ekranda isə bütöv görünür.
@@ -36,7 +36,8 @@
  */
 .intro--wide .intro__frame { aspect-ratio: 2200 / 940; width: min(max(100cqw, 100cqh * 2.3404), min(100cqw, 100cqh * 2.3404) * 1.12); }
 @container (aspect-ratio > 1.587) {
-  .intro--wide .intro__frame { width: min(100cqw, 100cqh * 2.3404); }
+  /* video həmişə eninə tam açılır: 2.34:1-dən enli ekranda yanlarda boşluq qalmır, əvəzinə yuxarı-aşağıdan bir az kəsilir */
+  .intro--wide .intro__frame { width: 100cqw; }
   .intro--wide .intro__ambient { display: none; }
 }
 @container (orientation: portrait) { .intro__frame { top: 46%; } }

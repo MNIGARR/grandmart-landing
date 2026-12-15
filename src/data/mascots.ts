@@ -65,7 +65,7 @@ export const MASCOT_TEXT = {
     title: (name: string) => `${name} sizin otağınızda`,
     start: 'Kamerada göstər',
     loading: 'Model yüklənir…',
-    ready: 'Modeli barmaqla fırladın. Telefonda «Kamerada göstər» düyməsinə basıb döşəməyə və ya masaya tutun. Düymə yoxdursa, cihaz AR dəstəkləmir.',
+    ready: 'Modeli barmaqla fırladın. Telefonda «Kamerada göstər» düyməsinə basıb döşəməyə və ya masaya tutun. Şəkil çəkmək üçün AR ekranındakı kamera düyməsindən istifadə edin.',
     error: 'Model yüklənmədi. İnternet bağlantısını yoxlayıb pəncərəni yenidən açın.'
   }
 };
