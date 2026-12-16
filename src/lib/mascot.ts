@@ -22,7 +22,7 @@ interface Mascot {
   strike: MascotStrike;
   /** jestləri (danışma, əla) yoxdur: həmişə duruş klipində qalır, yalnız sürüşdürmə hərəkətləri oynayır */
   calm?: boolean;
-  /** dayanma klipinin əvəzi (idle.webp dəstək çatı və oyun üçün qalır) */
+  /** dayanma klipi: küncdəki maskot, dəstək çatı və oyun eyni faylı göstərir */
   idle?: MascotFly;
   fly?: MascotFly;
   sheets: string;

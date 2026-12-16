@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AR_MODELS } from '@/components/home/MascotAR';
 import { CELL } from '@/components/mascot/MartiPlayer';
 import { CloseButton } from '@/components/ui/Dialog';
-import { CAMERA_POSES, CAMERA_SIT, CAMERA_STAND, CAMERA_TEXT as T, type PoseId } from '@/data/camera';
+import { CAMERA_POSES, CAMERA_STAND, CAMERA_TEXT as T, type PoseId } from '@/data/camera';
 import { MASCOT_PROFILES, MASCOT_TEXT } from '@/data/mascots';
 import { MASCOTS, ORDER, getMascot, type MascotId } from '@/lib/mascot';
 
@@ -17,8 +17,6 @@ interface Shot { url: string; file: File; canShare: boolean }
 const MIN_S = 0.15, MAX_S = 1.3;
 /** çəkilən şəklin uzun tərəfi ən çox bu qədər piksel olur (paylaşmaq üçün kifayətdir, fayl kiçik qalır) */
 const MAX_SIDE = 2048;
-/** animasiyalı pozaların sürəti (kadr/san) */
-const POSE_FPS = 14;
 const clampS = (s: number) => Math.min(MAX_S, Math.max(MIN_S, s));
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -33,10 +31,11 @@ function loadImage(src: string) {
   }
   return p;
 }
+/** pozanın kadr dəsti; 'stand' tək şəkildir */
+const poseClip = (id: MascotId, pose: PoseId) => (pose === 'stand' ? undefined : MASCOTS[id][pose]);
 const poseSrc = (id: MascotId, pose: PoseId) => {
-  if (pose === 'stand') return CAMERA_STAND[id];
-  if (pose === 'sit') return CAMERA_SIT[id] ?? CAMERA_STAND[id];
-  return `${MASCOTS[id].sheets}/${pose}.webp`;
+  const clip = poseClip(id, pose);
+  return clip ? `${MASCOTS[id].sheets}/${clip.file}.webp` : CAMERA_STAND[id];
 };
 
 /**
@@ -124,19 +123,18 @@ export default function CameraStudio({ onClose, onAR }: { onClose: () => void; o
   // ── maskot: seçilmiş pozanın şəkli kətana çəkilir; kadr dəstidirsə, gedib-qayıdan animasiya kimi oynayır ──
   useEffect(() => {
     let raf = 0, off = false;
-    const meta = CAMERA_POSES.find((p) => p.id === pose)!;
+    const clip = poseClip(mascot, pose);
     loadImage(poseSrc(mascot, pose)).then((im) => {
       const c = figRef.current;
       if (off || !c) return;
       const g = c.getContext('2d')!;
-      const sheet = !!meta.frames;
-      c.width = sheet ? CELL.w : im.naturalWidth;
-      c.height = sheet ? CELL.h : im.naturalHeight;
-      if (!sheet) { g.drawImage(im, 0, 0); return; }
-      const n = meta.frames!, span = (n - 1) * 2, t0 = performance.now();
+      c.width = clip ? CELL.w : im.naturalWidth;
+      c.height = clip ? CELL.h : im.naturalHeight;
+      if (!clip) { g.drawImage(im, 0, 0); return; }
+      const n = clip.frames, span = (n - 1) * 2, t0 = performance.now();
       let last = -1;
       const tick = (now: number) => {
-        const k = Math.floor(((now - t0) * POSE_FPS) / 1000) % span;
+        const k = Math.floor(((now - t0) * clip.fps) / 1000) % span;
         const f = k < n ? k : span - k;
         if (f !== last) {
           last = f;
@@ -254,10 +252,10 @@ export default function CameraStudio({ onClose, onAR }: { onClose: () => void; o
   };
   const backToCamera = () => { restart(); setPhoto(null); };
 
-  /** oturan şəkli olmayan maskota keçəndə poza "Duruş"a qayıdır */
+  /** yeni maskotda seçilmiş poza yoxdursa, "Duruş"a qayıdır */
   const pickMascot = (id: MascotId) => {
     setMascot(id);
-    if (pose === 'sit' && !CAMERA_SIT[id]) setPose('stand');
+    if (!CAMERA_POSES[id].some((p) => p.id === pose)) setPose('stand');
   };
 
   const name = MASCOT_PROFILES[mascot].name;
@@ -333,7 +331,7 @@ export default function CameraStudio({ onClose, onAR }: { onClose: () => void; o
               ))}
             </div>
             <div className="camera__row" role="radiogroup" aria-label={T.pose}>
-              {CAMERA_POSES.filter((p) => p.id !== 'sit' || CAMERA_SIT[mascot]).map((p) => (
+              {CAMERA_POSES[mascot].map((p) => (
                 <button key={p.id} type="button" role="radio" aria-checked={pose === p.id} className="camera__pose" onClick={() => setPose(p.id)}>{p.label}</button>
               ))}
               <label className="camera__size">

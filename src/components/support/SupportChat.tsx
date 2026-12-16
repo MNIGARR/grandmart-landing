@@ -16,8 +16,8 @@ import { getMascot, MASCOT_CHANGE, MASCOT_PICK, MASCOTS, ORDER, type MascotId } 
 
 type Message = { key: number } & ({ mine: true; text: string } | ({ mine: false; who: MascotId } & Reply));
 
-/** Maskotun idle kadr dəstindəki başının yeri (320x360 kadr daxilində) */
-const HEAD: Record<MascotId, [number, number]> = { oglan: [134, 70], qiz: [170, 72], robot: [150, 74] };
+/** Maskotun duruş kadr dəstindəki başının yeri (320x360 kadr daxilində) */
+const HEAD: Record<MascotId, [number, number]> = { oglan: [134, 70], qiz: [170, 72], robot: [161, 62] };
 const HEAD_BOX = 130;
 
 function Avatar({ who, size }: { who: MascotId; size: number }) {
@@ -26,7 +26,7 @@ function Avatar({ who, size }: { who: MascotId; size: number }) {
   const style: CSSProperties = {
     width: size,
     height: size,
-    backgroundImage: `url(${MASCOTS[who].sheets}/idle.webp)`,
+    backgroundImage: `url(${MASCOTS[who].sheets}/${MASCOTS[who].idle?.file ?? 'idle'}.webp)`,
     backgroundSize: `${320 * 8 * s}px auto`,
     backgroundPosition: `${size / 2 - x * s}px ${size / 2 - y * s}px`
   };

@@ -4,30 +4,32 @@ import type { MascotId } from '@/lib/mascot';
  * "Maskotla şəkil" (kamera rejimi): telefonun kamerasında maskotu masanın, otağın üstünə qoyub şəkil çəkmək və paylaşmaq.
  * Şəkil yalnız istifadəçinin cihazında yaranır, heç yerə göndərilmir. Mətnlər buradan dəyişdirilir.
  */
-export type PoseId = 'stand' | 'sit' | 'talk' | 'thumbs';
+export type PoseId = 'stand' | 'idle';
 
 /**
- * Pozalar: stand – tam boy, yerdə dayanan şəkil (/brand/crew); talk və thumbs – maskotun animasiyalı kadr dəsti
- * (/brand/<maskot>/talk.webp və s., 320×360 kadrlar, MartiPlayer.CELL), kamerada da canlı hərəkət edir.
- * sit – masanın, rəfin kənarında oturan şəkil; yalnız CAMERA_SIT-də şəkli olan maskotda görünür.
+ * Hər maskotun pozaları. stand – tam boy, yerdə dayanan şəkil (/brand/crew); idle – maskotun havada dayanma
+ * animasiyası (fayl, kadr sayı və sürət lib/mascot-dakı MASCOTS-dan gəlir), kamerada da canlı hərəkət edir.
  */
-export const CAMERA_POSES: { id: PoseId; label: string; frames?: number }[] = [
-  { id: 'stand', label: 'Duruş' },
-  { id: 'sit', label: 'Oturan' },
-  { id: 'talk', label: 'Salam', frames: 15 },
-  { id: 'thumbs', label: 'Əla', frames: 15 }
-];
+export const CAMERA_POSES: Record<MascotId, { id: PoseId; label: string }[]> = {
+  oglan: [
+    { id: 'stand', label: 'Duruş' },
+    { id: 'idle', label: 'Havada' }
+  ],
+  qiz: [
+    { id: 'stand', label: 'Duruş' },
+    { id: 'idle', label: 'Havada' }
+  ],
+  robot: [
+    { id: 'stand', label: 'Duruş' },
+    { id: 'idle', label: 'Uçuş' }
+  ]
+};
 
 /** tam boy şəkillər (şəffaf fon) */
 export const CAMERA_STAND: Record<MascotId, string> = {
   oglan: '/brand/crew/oglan-1.webp',
   qiz: '/brand/crew/qiz-1.webp',
   robot: '/brand/crew/robot-1.webp'
-};
-
-/** oturan şəkillər (şəffaf fon); hündürlüyü ayaqüstü şəkillə eyni miqyasdadır */
-export const CAMERA_SIT: Partial<Record<MascotId, string>> = {
-  qiz: '/brand/crew/qiz-oturan.webp'
 };
 
 export const CAMERA_TEXT = {

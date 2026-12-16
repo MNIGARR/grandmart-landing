@@ -650,7 +650,7 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
       (map.image as HTMLCanvasElement).getContext('2d')?.drawImage(sheet, 0, 0, 320, 360, 0, 0, 320, 360);
       map.needsUpdate = true;
     };
-    sheet.src = `${m.sheets}/idle.webp`;
+    sheet.src = `${m.sheets}/${m.idle?.file ?? 'idle'}.webp`;
     const x = 3.7 + i * 1.05;
     add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.35), new THREE.MeshBasicMaterial({ map, alphaTest: 0.4, transparent: true, side: THREE.DoubleSide })), x, 0.8, 7.05);
     box(0.7, 0.12, 0.35, red, x, 0.06, 7.05);
