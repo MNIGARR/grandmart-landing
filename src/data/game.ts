@@ -7,7 +7,7 @@ interface GameLevel {
 
 export const GAME_LEVELS: readonly GameLevel[] = [
   { title: 'Səhər yeməyi', story: 'Ailə oyanır – səhər süfrəsi üçün lazım olanları tapın.', need: { 'qaymaq-qatiq': 1, 'akadia-feta': 1, 'zira-fig': 1, 'final-tea': 1 } },
-  { title: 'Makaron axşamı', story: 'Axşama toyuqlu makaron bişəcək. Spagetti, toyuq, pomidor və 2 su götürün.', need: { 'ankara-spaghetti': 1, 'shirvan-quarters': 1, tomato: 1, borjomi: 2 } },
+  { title: 'Axşam yeməyi', story: 'Axşama toyuqlu makaron bişəcək. Spagetti, toyuq, pomidor və 2 su götürün.', need: { 'ankara-spaghetti': 1, 'shirvan-quarters': 1, tomato: 1, borjomi: 2 } },
   { title: 'Təmizlik günü', story: 'Evi bayrama hazırlayırıq.', need: { fairy: 1, chaika: 1, 'sun-dispenser': 2, 'aura-towel': 1, 'pure-sense-soap': 1 } },
   { title: 'Bayram süfrəsi', story: 'Qonaqlar gəlir! Siyahını diqqətlə oxuyun.', need: { apple: 2, orange: 2, banana: 1, merci: 2, 'natura-pomegranate': 1, 'nescafe-classic-jar': 1, 'shirvan-file': 1 } }
 ];

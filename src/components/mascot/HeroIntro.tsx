@@ -81,11 +81,11 @@ function fitBubble(li: HTMLElement) {
 const ROBOT_R: Place = { x: 80, y: 30, to: { x: 62, y: 33 } }; // robotun sağında, quyruq onun başına doğru
 const STORY_WIDE: StoryPart[] = [
   // 0.45 – robot yaxınlaşıb gülümsəyir
-  { from: 0, to: 1.1, lines: [[0.45, 'robot', 'Salam! Mən MegaDost. Yeni səyahətə hazırsınız?', 0, ROBOT_R]] },
+  { from: 0, to: 1.1, lines: [[0.45, 'robot', 'Salam! Mən MegaDostam! Alış-verişə hazırsınız?', 0, ROBOT_R]] },
   // 2.2 – oğlan danışır · 3.0 – qız danışır (hər ikisi kadrdadır: quyruq yuxarı, özlərinə tərəf)
-  { from: 1.3, to: 3.45, lines: [[2.2, 'oglan', 'Bu həftənin ən yaxşı endirimlərini axtarırıq!', 0, { x: 15, y: 77, to: { x: 25, y: 48 } }], [3.0, 'qiz', 'Mən hazıram! Səndən sürətli kim var?', 0, { x: 85, y: 77, to: { x: 75, y: 48 } }]] },
+  { from: 1.3, to: 3.45, lines: [[2.2, 'oglan', 'Bu həftənin ən sərfəli təkliflərini sizin üçün seçmişik!', 0, { x: 15, y: 77, to: { x: 25, y: 48 } }], [3.0, 'qiz', 'Mən hazıram! Endirimləri ilk kəşf etməyə kim hazırdır?', 0, { x: 85, y: 77, to: { x: 75, y: 48 } }]] },
   // 3.625 – robot yaxın planda (yalnız onun balonu qalır) · 3.75 – qulağına toxunur
-  { from: 3.6, to: 4.5, lines: [[3.75, 'robot', 'Siqnal alıram… Tapdım! Megastore! Gedək!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
+  { from: 3.6, to: 4.5, lines: [[3.75, 'robot', 'Siqnal aldım! Megastore buradadır. Gedək!', 0, { x: 85, y: 26, to: { x: 70, y: 30 } }]] },
   // uçuş: dünyaya doğru; yerə endikdən (≈7.5 s) sonra robot çatdıqlarını deyir (sol yuxarı səma boşdur; sağda Megastore lövhəsidir)
   { from: 7.5, to: 9.9, lines: [[7.9, 'robot', 'Çatdıq! Budur, Megastore!', 0, { x: 33, y: 20, to: { x: 47, y: 42 } }]] },
 ];

@@ -28,15 +28,18 @@ export interface Campaign {
 export const CAMPAIGN_FILTERS: readonly { kind: CampaignKind | 'all'; label: string }[] = [
   { kind: 'all', label: 'Hamısı' },
   { kind: 'discount', label: 'Endirimlər' },
-  { kind: 'seasonal', label: 'Mövsümi' },
+  { kind: 'seasonal', label: 'Mövsümi təkliflər' },
   { kind: 'card', label: 'Ozio və biznes' }
 ];
 
+/** Həftəlik kampaniyanın ən böyük faizi: mətndə və kartdakı "−N%-dək" yazısında eyni rəqəm görünsün */
+const WEEKLY_MAX = Math.max(...PRODUCTS.filter((p) => p.old).map(discountPct));
+
 export const CAMPAIGNS: readonly Campaign[] = [
   {
-    id: 'weekly', kind: 'discount', tone: '#d71920', badge: 'Həftəlik', cover: 'nescafe-classic-jar',
+    id: 'weekly', kind: 'discount', tone: '#d71920', badge: 'Həftəlik təklif', cover: 'nescafe-classic-jar',
     title: 'Həftənin endirimləri',
-    text: 'Hər həftə yenilənən qiymətlər: seçilmiş məhsullarda 20%-dək endirim.',
+    text: `Hər həftə yenilənən təkliflər: seçilmiş məhsullara ${WEEKLY_MAX}%-dək endirim!`,
     period: weekRange,
     products: () => PRODUCTS.filter((p) => p.old).sort((a, b) => discountPct(b) - discountPct(a)),
     terms: [
@@ -47,9 +50,9 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Bütün endirimli məhsullar', action: 'sale' }
   },
   {
-    id: 'newyear', kind: 'seasonal', tone: '#8f0f1c', badge: 'Mövsümi', cover: 'orange',
+    id: 'newyear', kind: 'seasonal', tone: '#8f0f1c', badge: 'Mövsümi təkliflər', cover: 'orange',
     title: 'Bayram süfrəsi',
-    text: 'Meyvə, şirniyyat, bal və içkilərdə bayram qiymətləri.',
+    text: 'Bayram süfrəsi üçün meyvə, şirniyyat, bal və içkilər sərfəli qiymətlərlə!',
     period: () => '1 – 31 dekabr',
     products: () => productsOf(['orange', 'merci', 'zira-fig', 'natura-pomegranate', 'atena-light', 'nescafe-classic-jar']),
     terms: [
@@ -60,7 +63,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Bayram məhsullarına bax', action: 'cat:grocery' }
   },
   {
-    id: 'card', kind: 'card', tone: '#ee2562', badge: 'Kart', cover: 'final-tea', logo: '/brand/ozio-wordmark.png', big: '',
+    id: 'card', kind: 'card', tone: '#ee2562', badge: 'Ozio ilə bonuslar', cover: 'final-tea', logo: '/brand/ozio-wordmark.png', big: '',
     title: 'Kartınız – Ozio',
     text: 'Megastore-da kart kimi Ozio tətbiqi işləyir.',
     period: () => 'Daimi',

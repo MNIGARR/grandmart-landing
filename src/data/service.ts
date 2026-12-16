@@ -3,7 +3,7 @@ export const SERVICE = {
   title: 'Müştəri xidmətləri',
   lead: 'Sizin rəyiniz bizim üçün vacibdir',
   contact: { title: 'Əlaqə', addressLabel: 'Baş ofis', address: 'Bəşir Bünyadov küçəsi 134, Bakı (Bakıxanov qəsəbəsi)', callLabel: 'Qaynar xətt', call: '*0000', mapTitle: 'Baş ofis xəritədə', mapQuery: '134 Bəşir Bünyadov, Baku 1000', mapOpen: 'Google Maps-də aç' },
-  rent: { title: 'İcarəyə verməyə yeriniz var?', text: 'Yeni Megastore filialı üçün uyğun sahəniz varsa, bizə yazın.', more: 'Ətraflı' },
+  rent: { title: 'İcarəyə verməyə yeriniz var?', text: 'Yeni Megastore filialı üçün uyğun sahəniz varsa, bizə yazın.', more: 'Ətraflı bax' },
   tabsLabel: 'Müştəri xidmətləri bölmələri',
   tabs: { form: 'Rəy bildirmək', faq: 'Tez-tez verilən suallar', rights: 'İstehlakçı hüquqlarının qorunması' },
   form: {
@@ -28,7 +28,7 @@ export const SERVICE = {
     { q: 'Mağazalar hansı saatlarda açıqdır?', a: 'Hər gün 08:00-dan 23:00-dək. Bayram günlərində saatlar dəyişə bilər, bu barədə Xəbərlər bölməsində yazırıq.' },
     { q: 'Megastore-un mağaza kartı var?', a: 'Ayrıca kart yoxdur: kart kimi Ozio tətbiqi işləyir. Tətbiqi yükləyin və kassada təqdim edin.' },
     { q: 'Endirimlər nə vaxt yenilənir?', a: 'Həftəlik endirimlər hər həftə yenilənir. Cari təklifləri Kampaniyalar səhifəsində görə bilərsiniz.' },
-    { q: 'Korporativ və topdan sifarişi necə verim?', a: 'Partnyorluq səhifəsindən müraciət edin və ya b2b@megastore.az ünvanına yazın.' }
+    { q: 'Korporativ və topdan sifarişi necə verim?', a: 'Tərəfdaşlıq səhifəsindən müraciət edin və ya b2b@megastore.az ünvanına yazın.' }
   ],
   rightsIntro: 'Alış-verişdə hüquqlarınız qorunur. Bunları bilmək problemi tez həll etməyə kömək edir.',
   rights: [

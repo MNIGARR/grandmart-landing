@@ -161,10 +161,10 @@ export const SUPPORT: SupportAnswer[] = [
 ];
 
 export const ASSISTANT_TEXT = {
-  fab: 'Dəstək',
-  open: 'Dəstək çatını aç',
-  close: 'Dəstək çatını bağla',
-  title: (name: string) => `${name} · Dəstək`,
+  fab: 'Müştəri dəstəyi',
+  open: 'Müştəri dəstəyi çatını aç',
+  close: 'Müştəri dəstəyi çatını bağla',
+  title: (name: string) => `${name} · Müştəri dəstəyi`,
   subtitle: 'Maskot-köməkçi',
   switchTo: (name: string) => `Köməkçini dəyiş: ${name}`,
   inputLabel: 'Mesajınız',

@@ -19,6 +19,9 @@ const SPOTS: readonly [number, number][] = [[24, 14], [7, 46], [21, 77]];
 /** Parıltıların yeri (%) */
 const SPARKS: readonly [number, number][] = [[26, 6], [72, 80], [97, 40], [3, 42], [66, 3], [30, 86]];
 
+/** sıra sayı şəkilçisi (2-ci, 3-cü, 4-cü…): siyahıda olmayanlar "ci" */
+const ORDINAL: Readonly<Record<number, string>> = { 3: 'cü', 4: 'cü', 6: 'cı', 9: 'cu', 10: 'cu' };
+
 /** Ana səhifədəki oyun dəvəti: məhsullar növbə ilə arabaya uçur, siyahı işarələnir; altda mərhələ yolu (oyun /oyun səhifəsindədir) */
 export function GameTeaser() {
   // yadda saxlanmış mərhələ (0-dan)
@@ -31,12 +34,12 @@ export function GameTeaser() {
           <div className="quest__floor" aria-hidden="true" />
 
           <div className="quest__intro">
-            <span className="quest__badge">Virtual mağaza oyunu</span>
-            <h2 id="gameTitle">Siyahını yığa<br /><em>bilərsiniz?</em></h2>
-            <p>Rəflər arasında gəzin, düzgün məhsulları tapın və kassaya çatdırın. Bir səhv – və növbəti mərhələ bağlı qalır.</p>
+            <span className="quest__badge">Virtual alış-veriş oyunu</span>
+            <h2 id="gameTitle">Alış-veriş siyahınızı<br /><em>tamamlaya bilərsiniz?</em></h2>
+            <p>Rəflər arasında gəzin, siyahıdakı məhsulları tapın və səbətinizə əlavə edin. Diqqətli olun: səhv seçim etsəniz, növbəti mərhələyə keçə bilməyəcəksiniz.</p>
             <Link className="quest__play" href="/oyun">
               <span className="quest__play-icon" aria-hidden="true">▶</span>
-              {reached > 0 ? `Davam et: Mərhələ ${reached + 1}` : 'Oyuna başla'}
+              {reached > 0 ? `${reached + 1}-${ORDINAL[reached + 1] ?? 'ci'} mərhələyə davam et` : 'Oyuna başla'}
             </Link>
           </div>
 

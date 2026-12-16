@@ -59,7 +59,7 @@ export const NEWS: readonly NewsItem[] = [
       'Hər gün alış-veriş edərkən pərakəndə ticarətdə çalışan insanların yalnız bir qismi ilə qarşılaşırıq. Rəfdən götürdüyümüz hər bir məhsulda isə bəlkə də heç vaxt qarşılaşmayacağımız insanların da əməyi var.',
       '12 dekabr – Beynəlxalq Pərakəndə Ticarət İşçiləri Günü münasibətilə ölkəmizin hər bir guşəsində bu sahədə çalışan, milyonlarla insanın gündəlik ehtiyaclarının qarşılanmasına töhfə verən bütün həmkarlarımıza dərin minnətdarlığımızı bildiririk. Əməyinizə, peşəkarlığınıza və fədakarlığınıza görə təşəkkür edirik.'
     ],
-    link: { label: 'Partnyorluq səhifəsi', href: '/partnyor' }
+    link: { label: 'Tərəfdaşlıq səhifəsi', href: '/partnyor' }
   },
   {
     id: 'journal', tag: 'Yenilik', iso: '2026-11-12', image: '/news/journal.jpg', alt: 'Telefonda endirim jurnalına baxan əl',

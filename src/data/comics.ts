@@ -18,7 +18,7 @@ export const COMICS: Comic[] = [
     series: 'Megastore Heroes',
     issue: '№1',
     title: 'Qiymət dalğası',
-    blurb: 'Dr. PriceChaos mağazanın qiymətlərini qarışdırır. Anbarçı Murad və kassir Leyla isə gecə qəfil Kapitan M və MegaFlash-a çevrilir. MegaDost ilə birlikdə mağazanı xilas edə biləcəklərmi?',
+    blurb: 'Dr. PriceChaos mağazadakı qiymətləri qarışdırır! Anbardar Murad və kassir Leyla isə gözlənilmədən Kapitan M və MegaFlash-a çevrilirlər. MegaDostun köməyi ilə mağazanı xilas edə biləcəklərmi?',
     pages: 20,
     cover: '/comics/heroes-1/cover-sm.webp'
   },
@@ -27,7 +27,7 @@ export const COMICS: Comic[] = [
     series: 'Megastore Heroes',
     issue: '№2',
     title: 'Ağır səbət qalmaqalı',
-    blurb: 'Dr. PriceChaos ikinci raundu başladır: bu dəfə qəhrəmanların gücünü yox, hərəkətini dayandıracaq.',
+    blurb: 'Dr. PriceChaos ikinci raundda yeni planını işə salır: bu dəfə qəhrəmanların gücünü deyil, hərəkətini dayandırmağa çalışacaq.',
     pages: 20,
     cover: '/comics/heroes-1/next-sm.webp',
     soon: true
@@ -38,9 +38,9 @@ export const comicPage = (c: Comic, n: number) => `/comics/${c.id}/${String(n).p
 
 export const COMICS_TEXT = {
   title: 'Komikslər',
-  lead: 'Megastore qəhrəmanlarının macəraları. Kitabı seç, aç və səhifələri çevir.',
+  lead: 'Megastore qəhrəmanlarının macəraları səni gözləyir! Komiksi seç, oxumağa başla və səhifələri çevir.',
   shelfLabel: 'Komiks kitabları',
-  read: 'Oxu',
+  read: 'Oxumağa başla',
   soon: 'Tezliklə',
   pagesCount: (n: number) => `${n} səhifə`,
   dialog: (t: string) => `${t} – komiks kitabı`,

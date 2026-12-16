@@ -1,6 +1,6 @@
 import type { MascotId } from '@/lib/mascot';
 
-/** "Maskotlarımız" bölməsindəki tanıtım mətnləri. Adlar və mətnlər buradan dəyişdirilir. */
+/** "Qəhrəmanlarımız" bölməsindəki tanıtım mətnləri. Adlar və mətnlər buradan dəyişdirilir. */
 interface MascotProfile {
   name: string;
   role: string;
@@ -13,9 +13,9 @@ interface MascotProfile {
 export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
   oglan: {
     name: 'Kapitan M',
-    role: 'Ağır səbətlərin qəhrəmanı',
-    about: 'Megastore-un ən güclü qəhrəmanı. Ağır səbətlər, böyük alış-veriş və iri paketlər onun işidir. Səbətiniz nə qədər dolu olsa da, Kapitan M yanınızdadır.',
-    traits: ['Polad qollar', 'Ağır yük daşıyıcı', 'Dolu səbət dostu'],
+    role: 'Ağır alış-verişin qəhrəmanı',
+    about: 'Megastore-un ən güclü qəhrəmanı Kapitan M-dir! Böyük alış-verişlərdə və ağır paketləri daşımaqda o, həmişə köməyinizə hazırdır.',
+    traits: ['Güclü qollar', 'Ağır yüklərin köməkçisi', 'Alış-veriş dostu'],
     back: {
       alias: 'Murad · gündüz anbarçı, gecə Kapitan M',
       power: 'Qeyri-adi güc: ən ağır yükü qaldırır',
@@ -25,8 +25,8 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
   },
   qiz: {
     name: 'MegaFlash',
-    role: 'Kampaniya bələdçisi',
-    about: 'Şimşək sürətli qəhrəman. Yeni kampaniyaları, mövsümi təklifləri və Ozio bonuslarını ilk o xəbər verir – heç bir fürsət gözdən qaçmır.',
+    role: 'Endirim və kampaniya bələdçisi',
+    about: 'MegaFlash ən yeni kampaniyaları, mövsümi təklifləri və Ozio bonuslarını sizə ilk çatdırır. Sərfəli fürsətləri qaçırmayın!',
     traits: ['Şimşək sürəti', 'Yeni təkliflər', 'Həmişə "əla!"'],
     back: {
       alias: 'Leyla · gündüz kassir, gecə MegaFlash',
@@ -38,8 +38,8 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
   robot: {
     name: 'MegaDost',
     role: 'Ağıllı köməkçi',
-    about: 'Megastore-un ağıllı köməkçisi. Siyahınızı yadda saxlayır, qiymətləri müqayisə edir və virtual mağaza oyununda yol yoldaşınız olur.',
-    traits: ['Siyahı yaddaşı', 'Qiymət hesablayıcı', 'Ozio bonusları'],
+    about: 'Megastore-un ağıllı köməkçisi MegaDost alış-veriş siyahınızı yadda saxlayır, qiymətləri müqayisə etməyə və virtual alış-veriş oyununda irəliləməyə kömək edir.',
+    traits: ['Alış-veriş siyahısı', 'Qiymət müqayisəsi', 'Ozio bonusları'],
     back: {
       alias: 'MegaDost · skanerdən qəhrəmana',
       power: 'Skan edir, hesablayır, siqnalın izini tapır',
@@ -51,9 +51,9 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
 
 export const MASCOT_TEXT = {
   eyebrow: 'Tanış olun',
-  title: 'Maskotlarımız',
-  lead: 'Saytda sizi qarşılayan, endirimləri göstərən və oyunda yol yoldaşı olan qəhrəmanlar. Birini seçin – küncdə o sizə kömək etsin.',
-  pick: 'Köməkçim olsun',
+  title: 'Qəhrəmanlarımız',
+  lead: 'Saytda sizi qarşılayan, endirimlərdən xəbərdar edən və oyunlarda sizə kömək edən qəhrəmanlarımızla tanış olun. Seçiminizi edin, qəhrəmanınız sizə yol göstərsin!',
+  pick: 'Bu qəhrəmanı seç',
   current: 'Sizin köməkçiniz',
   flip: 'Hekayəsini oxu',
   flipBack: 'Kartı geri çevir',

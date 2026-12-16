@@ -152,7 +152,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'flour', name: 'Un məmulatları', children: [
       node('Un', 'Buğda unu', 'Qarğıdalı unu'),
-      node('Xəmir məmulatları', 'Yufka', 'Əriştə', 'Xingal'),
+      node('Xəmir məmulatları', 'Yufka', 'Əriştə', 'Xəngəl'),
       node('Qənnadı əlavələri', 'Maya', 'Qabartma tozu', 'Vanil')
     ]
   },

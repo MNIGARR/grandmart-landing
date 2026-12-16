@@ -45,10 +45,10 @@ export const TEXT = {
     ozio: 'Ozio'
   },
   catalog: {
-    eyebrow: 'Bu həftə',
-    title: 'Endirimli məhsullar',
+    eyebrow: 'Bu həftənin təklifləri',
+    title: 'Bu həftənin endirimləri',
     lead: '',
-    more: 'Ətraflı',
+    more: 'Ətraflı bax',
     close: 'Bağla',
     details: (n: string, p: string) => `${n}, ${p} – məlumat üçün bas və ya arabaya sürüşdür`,
     addTo: (n: string) => `${n} – səbətə at`
@@ -89,24 +89,24 @@ export const TEXT = {
     title: 'Kampaniyalar',
     lead: 'Həftəlik endirimlər, mövsümi təkliflər və Ozio istifadəçiləri üçün şərtlər. Hər kampaniyanın şərtlərini ətraflı oxuyun.',
     boxTitle: 'Həftənin ən sərfəli təklifləri',
-    boxLead: 'Kampaniyanın bitməsinə qalan vaxt:',
+    boxLead: 'Kampaniyanın bitməsinə qalan vaxt',
     days: 'gün', hours: 'saat', minutes: 'dəq', seconds: 'san',
-    cta: 'Endirimli məhsullar',
+    cta: 'Bütün endirimlərə bax',
     timerLabel: (d: number, h: number, m: number) => `Kampaniyanın bitməsinə ${d} gün ${h} saat ${m} dəqiqə qalıb`
   },
   campaigns: {
     title: 'Aktiv kampaniyalar',
     filterLabel: 'Kampaniya növü',
-    more: 'Ətraflı',
+    more: 'Ətraflı bax',
     period: 'Müddət:',
     terms: 'Şərtlər',
     products: 'Kampaniya məhsulları'
   },
   loyalty: {
     eyebrow: 'Kart proqramı',
-    title: 'Megastore-da kartınız – Ozio',
-    lead: 'Ayrıca mağaza kartı daşımağa ehtiyac yoxdur: Megastore-da kart kimi Ozio tətbiqi işləyir.',
-    cardText: 'Keşbek kartınız telefonunuzda. Tətbiqi yükləyin və kassada Ozio-nu təqdim edin.',
+    title: 'Megastore-da Ozio kartınızdan istifadə edin',
+    lead: 'Artıq ayrıca mağaza kartı gəzdirməyə ehtiyac yoxdur! Megastore-da Ozio tətbiqindəki rəqəmsal kartınızı kassada təqdim edin.',
+    cardText: 'Keşbek kartınız artıq telefonunuzdadır! Ozio tətbiqini yükləyin və alış-veriş zamanı kassada rəqəmsal kartınızı göstərin.',
     stepsTitle: 'Necə istifadə etmək olar',
     steps: [
       { t: 'Ozio-nu yükləyin', d: 'Tətbiq Google Play və App Store-da mövcuddur.' },
@@ -116,7 +116,7 @@ export const TEXT = {
   },
   b2b: {
     eyebrow: 'Korporativ müştərilər',
-    title: 'B2B və topdan təchizat',
+    title: 'Korporativ müştərilər üçün topdan satış',
     lead: 'Restoran, kafe, ofis və mağazalar üçün sərfəli topdan qiymətlər, rəsmi sənədləşmə və vaxtında çatdırılma.',
     advantages: [
       { icon: 'box', title: 'Topdan qiymətlər', text: 'Sifariş həcminə görə pilləli endirimlər.' },
@@ -142,7 +142,7 @@ export const TEXT = {
     again: 'Yeni sorğu göndər'
   },
   partner: {
-    button: 'Partnyorluq',
+    button: 'Tərəfdaşlıq',
     crumb: 'Korporativ əməkdaşlıq',
     title: 'Korporativ əməkdaşlıq',
     lead: 'Korporativ əməkdaşlıq üçün müraciət edin',
@@ -191,7 +191,7 @@ export const TEXT = {
     prevPage: 'Əvvəlki səhifə',
     nextPage: 'Növbəti səhifə',
     pageN: (n: number) => `Səhifə ${n}`,
-    promoTitle: 'Endirimli məhsullar',
+    promoTitle: 'Bu həftənin endirimləri',
     prev: 'Əvvəlki məhsullar',
     next: 'Növbəti məhsullar'
   },
