@@ -42,8 +42,8 @@
 .crew__card--robot .crew__fig { --fig-k: .92; }
 .crew__photo, .crew__show { display: block; width: auto; filter: drop-shadow(0 10px 12px rgb(0 0 0 / .22)); transition: scale .4s var(--ease-out); }
 .crew__photo { height: 100%; }
-/* şou kadrında (320x360) fiqurun ətrafında boşluq var: bir az böyük çəkilir ki, şəkillə eyni boyda, ayaqlar podiumda olsun */
-.crew__show { height: 108%; translate: 0 -4%; }
+/* animasiya kadrında (320x360) fiqurun ətrafında az boşluq var: bir az böyük çəkilir ki, şəkillə eyni boyda, podiumun üstündə olsun */
+.crew__show { height: 104%; translate: 0 -2%; }
 .crew__photo[hidden], .crew__show[hidden] { display: none; }
 .crew__fig.is-hop { animation: crew-hop .6s var(--ease-out); }
 @media (hover: hover) { .crew__card:hover :is(.crew__photo, .crew__show) { scale: 1.03; } }

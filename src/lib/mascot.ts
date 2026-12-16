@@ -74,8 +74,8 @@ export const MASCOTS: Record<MascotId, Mascot> = {
       [174.6, 117.7], [174.5, 120.3], [174.6, 121.5], [174.7, 122.8], [174.6, 121.1], [174.7, 117.2]
     ],
     hello: 'Salam! Mən MegaFlasham – yeni təklifləri ilk mən xəbər verirəm.',
-    /** ildırımla Megastore loqosunu çəkir */
-    show: { file: 'show-2', frames: 120, fps: 12 },
+    /** ildırımla Megastore loqosunu çəkir, sonda loqo sönür və duruş klipinə qayıdır (132 kadr); əvvəlki şou: show-2 (120 kadr) */
+    show: { file: 'show-3', frames: 132, fps: 12 },
     beam: { clip: 'talk', eyes: [[134, 73, 155, 71.5], [134, 74.5, 155, 72.5], [134, 75, 155, 73], [134, 75, 155, 73], [134, 71.5, 155, 69.5], [134, 70, 155, 68], [133.5, 65.5, 155, 63.5], [133, 62.5, 155.5, 60.5]] }
   },
   robot: {
@@ -87,8 +87,8 @@ export const MASCOTS: Record<MascotId, Mascot> = {
     /** uçuşda da eyni klip: robot onsuz da havadadır, sürüşdürəndə hərəkət dəyişmir */
     fly: { file: 'hover', frames: 60, fps: 12 },
     hello: 'Salam! Mən MegaDostam – sizin alış-veriş köməkçinizəm.',
-    /** motosiklətə çevrilir, fara yanır, sonra yenə robot olur (92 kadr: 61 irəli + 31 geri) */
-    show: { file: 'show-1', frames: 92, fps: 12 },
+    /** alov sönür, yerə enir, çəhrayı Ozio motosikletinə çevrilir, geri robot olur və alovla qalxıb duruş klipinə qayıdır (109 kadr); əvvəlki şou: show-1 (92 kadr) */
+    show: { file: 'show-4', frames: 109, fps: 12 },
     beam: { clip: 'idle', eyes: [
       [142.5, 55.6, 179.5, 55.6], [142.5, 56.2, 179.5, 56.2], [142.6, 55.7, 179.6, 55.7], [142.6, 54.2, 179.6, 54.2], [142.5, 51.7, 179.7, 51.6], [142.3, 48.6, 179.8, 48.5],
       [142.3, 44.2, 179.7, 44.1], [142.5, 40.8, 179.7, 40.7], [142.3, 37.7, 179.6, 37.5], [142.5, 35.1, 179.5, 35.1], [142.8, 33.9, 179, 34], [143, 33.4, 178.7, 33.5],

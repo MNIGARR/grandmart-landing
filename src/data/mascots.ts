@@ -17,10 +17,10 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
     about: 'Megastore-un ən güclü qəhrəmanı. Ağır səbətlər, böyük alış-veriş və iri paketlər onun işidir. Səbətiniz nə qədər dolu olsa da, Kapitan M yanınızdadır.',
     traits: ['Polad qollar', 'Ağır yük daşıyıcı', 'Dolu səbət dostu'],
     back: {
-      alias: 'Kapitan M · Səbətlərin qoruyucusu',
-      power: 'Qeyri-adi qüvvə və qorumaq iradəsi',
-      motto: '“Hər səbət yüngül, hər müştəri qəhrəman!”',
-      story: 'Kapitan M qalaktikanın ən güclü qoruyucusu idi, amma Dr. PriceChaos qarşısında yorulmuşdu. MegaDost ona Yerdəki Megastore-dan danışanda o, əvvəl şübhələndi. Sonra Yerə enib bir uşağın nənəsinin ağır səbətini daşıdığını gördü və qərarını verdi: burada qalacaq. Murad adı ilə yeni həyatına başladı və artıq hər gün mağazanın qapısında qoruyucu kimi dayanır.'
+      alias: 'Murad · gündüz anbarçı, gecə Kapitan M',
+      power: 'Qeyri-adi güc: ən ağır yükü qaldırır',
+      motto: '“Güc yükü paylaşmaq üçündür!”',
+      story: 'Gündüz Murad Megastore-un anbarında çalışan adi əməkdaşdır. Gecə mağazaya təhlükə yaxınlaşanda isə Kapitan M-ə çevrilir. Ən ağır yükü qaldırır, dostlarını və müştəriləri qoruyur. Onun üçün əsl güc başqalarının yükünü yüngülləşdirməkdir.'
     }
   },
   qiz: {
@@ -29,10 +29,10 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
     about: 'Şimşək sürətli qəhrəman. Yeni kampaniyaları, mövsümi təklifləri və Ozio bonuslarını ilk o xəbər verir – heç bir fürsət gözdən qaçmır.',
     traits: ['Şimşək sürəti', 'Yeni təkliflər', 'Həmişə "əla!"'],
     back: {
-      alias: 'MEgaFlash · İldırım sürətli kömək',
+      alias: 'Leyla · gündüz kassir, gecə MegaFlash',
       power: 'İldırım sürəti',
-      motto: '“Mən çatanda, qiymət də düzəlir!”',
-      story: 'MegaFlash qalaktikanın ən sürətlisi idi və MegaDost-un təklifini ilk qəbul edən o oldu. Atmosferə şimşək kimi daxil olub arxasında sarı iz qoyaraq Megastore-un qarşısına endi. İnsanlar heyranlıqla baxdı, o isə gülümsədi, çünki ilk dəfə kimsə ondan sürətini yox, gülüşünü gözləyirdi. Leyla adını seçdi və indi endirim günlərində etiketləri qarışdıran Etiket Əcinnələrinə qarşı ilk çıxan odur.'
+      motto: '“Hər endirimi vaxtında çatdırarıq!”',
+      story: 'Gündüz Leyla müştəriləri gülərüzlə qarşılayan kassirdir. Gecə isə ildırım sürətli MegaFlash-a çevrilir. Qiymətləri qarışdıranlar ondan qaça bilmir: hər endirim vaxtında və yerində olsun deyə o, hamıdan tez hərəkət edir.'
     }
   },
   robot: {
@@ -41,10 +41,10 @@ export const MASCOT_PROFILES: Record<MascotId, MascotProfile> = {
     about: 'Megastore-un ağıllı köməkçisi. Siyahınızı yadda saxlayır, qiymətləri müqayisə edir və virtual mağaza oyununda yol yoldaşınız olur.',
     traits: ['Siyahı yaddaşı', 'Qiymət hesablayıcı', 'Ozio bonusları'],
     back: {
-      alias: 'MegaDost · Kosmosdan gələn bələdçi',
-      power: 'Hər məhsulu saniyələr içində tapır',
-      motto: '“Soruş, tapım. Gül, sevinim!”',
-      story: 'MegaDost Megastore-un anbarında yığılmış, sınaq üçün kosmosa buraxılmış robot idi. Əlaqə kəsiləndən sonra illərlə qalaktikaları gəzdi. Amma hər gecə mağazanın damındakı sarı “M” siqnalını tuturdu, o siqnal ona evi xatırladırdı. Dr. PriceChaos qiymətləri qarışdıranda MegaDost siqnalın izi ilə qəhrəmanları Yerə gətirdi: “Mənə inanın, ora ev kimidir.” İndi o, hər müştərinin yol göstərən dostudur.'
+      alias: 'MegaDost · skanerdən qəhrəmana',
+      power: 'Skan edir, hesablayır, siqnalın izini tapır',
+      motto: '“Hər qiyməti dürüstcə hesablayarıq!”',
+      story: 'MegaDost mağazada rəfləri yoxlayan adi skaner robot idi. M nişanının gücü onu əsl komanda dostuna çevirdi. İndi qiymətləri yoxlayır, təhlükəni əvvəlcədən hesablayır və qəhrəmanlara yol göstərir.'
     }
   }
 };

@@ -28,6 +28,7 @@ export function ProductCard({ product: p, index = 0 }: { product: Product; index
       style={{ '--n': Math.min(index, 12) } as CSSProperties}
       onClick={() => { if (!consumeDragClick()) openProduct(p.id); }}
     >
+      {p.old && <span className="pcard__tag" role="img" aria-label={`${d}% endirim`}><b>−{d}%</b></span>}
       <div className="pcard__media">
         <button
           className="item"
@@ -39,7 +40,6 @@ export function ProductCard({ product: p, index = 0 }: { product: Product; index
         >
           <span className="item__front" aria-hidden="true"><ProductImage product={p} size={240} /></span>
         </button>
-        {p.old && <span className="pcard__badge" aria-label={`${d}% endirim`}>−{d}%</span>}
       </div>
       <h3 className="pcard__name">{p.name} <span>{p.size}</span></h3>
       <div className="pcard__buy">

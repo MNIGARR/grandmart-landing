@@ -55,7 +55,18 @@
 .pcard .item { width: 100%; height: 100%; align-items: center; border-radius: 12px; }
 .pcard .item__front { position: absolute; inset: 0; font-size: 0; }
 .pcard .item:hover .item__front, .pcard .item:focus-visible .item__front { transform: translateY(-6px) scale(1.05); }
-.pcard__badge { position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 2px 8px; border-radius: 6px; background: var(--c-yellow); color: #1f1a05; font-weight: 700; font-size: 12.5px; }
+/* endirim birkası: kartın yuxarı kənarından ipdən asılır (ip – ::before, düymə – ::after, birka – b) */
+.pcard__tag { position: absolute; top: -1px; right: 14px; z-index: 5; padding-top: 16px; pointer-events: none; transform-origin: 50% 0; rotate: 5deg; filter: drop-shadow(0 2px 5px rgb(0 0 0 / .2)); }
+.pcard__tag::before { content: ""; position: absolute; left: calc(50% - 1px); top: 0; width: 2px; height: 28px; z-index: 1; background: light-dark(#6d5750, #d9c8c2); }
+.pcard__tag::after { content: ""; position: absolute; left: calc(50% - 4px); top: -3px; width: 8px; height: 8px; border-radius: 50%; background: light-dark(#6d5750, #d9c8c2); }
+.pcard__tag b { display: grid; align-items: end; justify-items: center; width: 48px; height: 54px; padding-bottom: 10px; color: #fff; font-size: 13.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1;
+  background: radial-gradient(circle at 50% 13px, #8c0d12 0 7.5px, transparent 8px), linear-gradient(160deg, #ee2b32, var(--c-red-solid) 55%, #b30f16);
+  clip-path: polygon(50% 0, 100% 24%, 100% 94%, 92% 100%, 8% 100%, 0 94%, 0 24%);
+  /* deşik həqiqətən açıqdır: içindən birkanın arxasındakı kart və foto görünür */
+  -webkit-mask-image: radial-gradient(circle at 50% 13px, transparent 0 5.8px, #000 6.3px); mask-image: radial-gradient(circle at 50% 13px, transparent 0 5.8px, #000 6.3px); }
+.pcard:hover .pcard__tag { animation: tag-swing 1.1s ease-in-out; }
+@keyframes tag-swing { 25% { rotate: -7deg; } 50% { rotate: 10deg; } 75% { rotate: 1deg; } }
+@media (prefers-reduced-motion: reduce) { .pcard:hover .pcard__tag { animation: none; } }
 .pcard__name { font-size: 14.5px; font-weight: 600; letter-spacing: 0; line-height: 1.3; min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pcard__name span { color: var(--c-muted); font-weight: 400; }
 .pcard__buy { display: flex; align-items: end; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; }
@@ -117,7 +128,6 @@
 .pcard:hover .item__front .pimg { transform: scale(1.04); }
 .pcard__media { height: auto; aspect-ratio: 4 / 3; margin: 0 0 6px; overflow: hidden; border-radius: 16px; }
 .pcard .item .pimg { border-radius: 16px; }
-.pcard__badge { left: 50%; top: 8px; bottom: auto; translate: -50% 0; padding: 3px 10px; border-radius: 999px; box-shadow: 0 4px 10px -4px rgb(0 0 0 / .35); }
 .pcard__name { margin: 0; padding-inline: 4px; font-size: 14.5px; text-wrap: balance; }
 .pcard__buy { flex-direction: column; align-items: stretch; gap: 10px; padding-top: 8px; }
 .pcard__price { flex-direction: row; justify-content: center; align-items: baseline; gap: 8px; }

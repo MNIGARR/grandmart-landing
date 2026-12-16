@@ -4,15 +4,27 @@
 
 /* ---- Rəf divarı: tam arxa divar, məhsullar taxtaların üstündə dayanır ---- */
 .shelf {
+  /* arxa divar hər iki temada tünddür: LED işığı yalnız tünd fonda yaxşı görünür (açıq temada bir az isti qəhvəyi) */
+  --c-shelf-wall: light-dark(#3a2824, #231b19);
+  --c-shelf-wall-2: light-dark(#261a17, #1b1413);
+  --c-shelf-frame: light-dark(#6b4c42, #4a3a36);
+  /* divar tünd olduğu üçün içindəki yazı və düymələr də tünd temanın rənglərindədir */
+  --c-text: #f4ecea;
+  --c-muted: #b6a5a2;
+  --c-red: #ff5d5d;
+  --c-surface: #1d1615;
+  --c-surface-2: #292020;
+  --c-border: rgb(255 255 255 / .14);
+  color: var(--c-text);
   /* şüşə rəf: üst səth şəffafdır, ön kənar şüşənin qalınlığı kimi yaşılımtıl görünür */
-  --glass-top: light-dark(rgb(228 248 242 / .3), rgb(190 245 225 / .07));
-  --glass-top-front: light-dark(rgb(255 255 255 / .5), rgb(210 255 240 / .16));
-  --glass-back: light-dark(rgb(255 255 255 / .85), rgb(220 255 245 / .3));
-  --glass-face: light-dark(rgb(150 212 192 / .9), rgb(120 205 180 / .62));
-  --glass-face-2: light-dark(rgb(88 160 140 / .85), rgb(55 130 110 / .58));
-  --glass-shine: light-dark(#fff, rgb(225 255 245 / .85));
-  --glass-glow: light-dark(rgb(110 200 170 / .5), rgb(120 230 195 / .26));
-  --spot: light-dark(rgb(255 205 110 / .55), rgb(255 190 90 / .32));
+  --glass-top: rgb(190 245 225 / .07);
+  --glass-top-front: rgb(210 255 240 / .16);
+  --glass-back: rgb(220 255 245 / .3);
+  --glass-face: rgb(120 205 180 / .62);
+  --glass-face-2: rgb(55 130 110 / .58);
+  --glass-shine: rgb(225 255 245 / .85);
+  --glass-glow: rgb(120 230 195 / .26);
+  --spot: rgb(255 190 90 / .32);
   overflow: visible;
   position: relative; padding: 8px 20px 22px; border-radius: 28px; border: 7px solid var(--c-shelf-frame);
   /* vitrinin dərinliyi: yuxarıdan işıqlı, kənarlara və aşağıya doğru tündləşən arxa divar */

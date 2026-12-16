@@ -1,41 +1,54 @@
 /* Ana səhifədəki oyun dəvəti */
 .quest {
   position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px;
-  padding: clamp(22px, 3.4vw, 48px); border-radius: var(--r-lg); color: #fff;
-  background: radial-gradient(70% 90% at 78% 30%, var(--c-brand-dark) 0%, transparent 70%), linear-gradient(135deg, #1c0708, var(--c-brand-deep));
+  padding: clamp(22px, 3.4vw, 48px); border-radius: var(--r-lg);
+  /* açıq temada sarı kart (tünd rəf divarı ilə növbələşir), tünd temada tünd qırmızı */
+  --q-text: light-dark(#2a1204, #fff);
+  --q-muted: light-dark(#5c3410, #f3d3cf);
+  --q-muted-2: light-dark(#6b4314, #e0b9b4);
+  --q-accent: light-dark(#c4121a, var(--c-yellow));
+  --q-accent-shine: light-dark(#ff5a4d, #fff);
+  --q-on-accent: light-dark(#fff, #1d1600);
+  --q-accent-edge: light-dark(#8c0d12, #b8901f);
+  --q-glow: light-dark(rgb(196 18 26 / .55), rgb(255 210 63 / .65));
+  --q-grid: light-dark(rgb(255 255 255 / .75), rgb(255 200 60 / .22));
+  --q-panel: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .07));
+  --q-line: light-dark(rgb(92 52 16 / .2), rgb(255 255 255 / .14));
+  color: var(--q-text);
+  background: radial-gradient(70% 90% at 78% 30%, light-dark(#fff6c4, var(--c-brand-dark)) 0%, transparent 70%), linear-gradient(135deg, light-dark(#ffe566, #1c0708), light-dark(#ffc61a, var(--c-brand-deep)));
 }
 /* perspektivli "mağaza döşəməsi" */
 .quest__floor {
   position: absolute; z-index: -1; left: -30%; right: -30%; bottom: -10%; height: 62%;
-  background: linear-gradient(rgb(255 200 60 / .22) 1px, transparent 1px) 0 0 / 100% 38px, linear-gradient(90deg, rgb(255 200 60 / .22) 1px, transparent 1px) 0 0 / 56px 100%;
+  background: linear-gradient(var(--q-grid) 1px, transparent 1px) 0 0 / 100% 38px, linear-gradient(90deg, var(--q-grid) 1px, transparent 1px) 0 0 / 56px 100%;
   transform: perspective(420px) rotateX(58deg); transform-origin: 50% 100%;
   mask-image: linear-gradient(transparent, #000 75%);
   animation: quest-floor 3s linear infinite;
 }
 @keyframes quest-floor { to { background-position: 0 38px, 0 0; } }
 .quest__intro { align-self: center; }
-.quest__badge { display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .2); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.quest__badge { display: inline-block; padding: 6px 12px; border-radius: 999px; background: light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .12)); border: 1px solid light-dark(rgb(92 52 16 / .2), rgb(255 255 255 / .2)); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .quest h2 { margin-top: 16px; font-size: clamp(32px, 4.4vw, 60px); line-height: 1.05; }
-.quest h2 em { font-style: normal; color: var(--c-yellow); }
-.quest__intro p { margin-top: 14px; max-width: 46ch; font-size: 16.5px; color: #f3d3cf; }
+.quest h2 em { font-style: normal; color: var(--q-accent); }
+.quest__intro p { margin-top: 14px; max-width: 46ch; font-size: 16.5px; color: var(--q-muted); }
 .quest__play {
   display: inline-flex; align-items: center; gap: 12px; margin-top: 24px; padding: 10px 28px 10px 10px; border-radius: 999px;
-  background: var(--c-yellow); color: #1d1600; font-weight: 800; font-size: 17px; text-decoration: none;
-  box-shadow: 0 6px 0 #b8901f, 0 18px 30px -12px rgb(255 210 63 / .6); transition: transform .15s var(--ease-out), box-shadow .15s;
+  background: var(--q-accent); color: var(--q-on-accent); font-weight: 800; font-size: 17px; text-decoration: none;
+  box-shadow: 0 6px 0 var(--q-accent-edge), 0 18px 30px -12px var(--q-glow); transition: transform .15s var(--ease-out), box-shadow .15s;
 }
-.quest__play:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #b8901f, 0 22px 34px -12px rgb(255 210 63 / .7); }
-.quest__play:active { transform: translateY(5px); box-shadow: 0 1px 0 #b8901f; }
-.quest__play-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #1d1600; color: var(--c-yellow); font-size: 14px; padding-left: 3px; }
+.quest__play:hover { transform: translateY(-2px); box-shadow: 0 8px 0 var(--q-accent-edge), 0 22px 34px -12px var(--q-glow); }
+.quest__play:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--q-accent-edge); }
+.quest__play-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--q-on-accent); color: var(--q-accent); font-size: 14px; padding-left: 3px; }
 
 .quest__scene { --cart-x: 38%; position: relative; min-height: 360px; }
 /* siyahının arxasında yavaş fırlanan işıq şüaları */
-.quest__rays { position: absolute; left: 74%; top: 50%; width: 520px; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: repeating-conic-gradient(rgb(255 210 63 / .16) 0 9deg, transparent 9deg 24deg); mask-image: radial-gradient(#000 15%, transparent 68%); animation: quest-spin 40s linear infinite; pointer-events: none; }
+.quest__rays { position: absolute; left: 74%; top: 50%; width: 520px; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: repeating-conic-gradient(light-dark(rgb(255 255 255 / .6), rgb(255 210 63 / .16)) 0 9deg, transparent 9deg 24deg); mask-image: radial-gradient(#000 15%, transparent 68%); animation: quest-spin 40s linear infinite; pointer-events: none; }
 @keyframes quest-spin { to { rotate: 360deg; } }
-.quest__spark { position: absolute; width: 14px; height: 14px; background: var(--c-yellow); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: quest-spark 2.4s calc(var(--i) * .4s) ease-in-out infinite both; }
+.quest__spark { position: absolute; width: 14px; height: 14px; background: var(--q-accent); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: quest-spark 2.4s calc(var(--i) * .4s) ease-in-out infinite both; }
 @keyframes quest-spark { 0%, 100% { scale: .2; opacity: .1; } 50% { scale: 1; opacity: 1; } }
 
 /* məhsullar: yerində yellənir, öz növbəsində arabaya uçur (siyahıdakı işarə ilə eyni anda) və yenidən peyda olur */
-.quest__item { position: absolute; z-index: 2; left: var(--x); top: var(--y); width: 120px; height: 120px; translate: -50% -50%; filter: drop-shadow(0 14px 14px rgb(0 0 0 / .55)); animation: quest-fly 6s calc(var(--i) * .8s) infinite both, quest-float 3.6s calc(var(--i) * -.9s) ease-in-out infinite; }
+.quest__item { position: absolute; z-index: 2; left: var(--x); top: var(--y); width: 120px; height: 120px; translate: -50% -50%; filter: drop-shadow(0 14px 14px light-dark(rgb(110 60 0 / .35), rgb(0 0 0 / .55))); animation: quest-fly 6s calc(var(--i) * .8s) infinite both, quest-float 3.6s calc(var(--i) * -.9s) ease-in-out infinite; }
 .quest__item img { object-fit: contain; }
 @keyframes quest-float { 50% { transform: translateY(-12px) rotate(6deg); } }
 @keyframes quest-fly {
@@ -45,13 +58,13 @@
   31% { left: var(--x); top: var(--y); scale: .1; opacity: 0; animation-timing-function: cubic-bezier(.3, 1.7, .5, 1); }
   40%, 100% { left: var(--x); top: var(--y); scale: 1; opacity: 1; }
 }
-.quest__cart { position: absolute; left: var(--cart-x); top: 54%; width: 104px; translate: -50% -50%; color: var(--c-yellow); filter: drop-shadow(0 8px 14px rgb(0 0 0 / .6)); animation: quest-cart 6s infinite; }
+.quest__cart { position: absolute; left: var(--cart-x); top: 54%; width: 104px; translate: -50% -50%; color: var(--q-accent); filter: drop-shadow(0 8px 14px light-dark(rgb(110 60 0 / .3), rgb(0 0 0 / .6))); animation: quest-cart 6s infinite; }
 /* hər məhsul düşəndə araba "atılır" (15% + hər .8s) */
 @keyframes quest-cart { 0%, 15%, 20%, 28%, 33%, 42%, 47%, 55%, 60%, 100% { scale: 1; rotate: 0deg; } 17%, 44% { scale: 1.16; rotate: -5deg; } 30%, 57% { scale: 1.16; rotate: 5deg; } }
 
 .quest__note {
   position: absolute; left: 75%; top: 50%; width: min(250px, 48%); translate: -50% -50%; rotate: -3deg;
-  padding: 18px 20px 12px; border-radius: 16px; background: #fffdf4; color: #1c1a12; box-shadow: 0 30px 50px -20px rgb(0 0 0 / .8), 0 0 0 5px rgb(255 210 63 / .35); animation: quest-note 5s ease-in-out infinite;
+  padding: 18px 20px 12px; border-radius: 16px; background: #fffdf4; color: #1c1a12; box-shadow: 0 30px 50px -20px light-dark(rgb(110 60 0 / .55), rgb(0 0 0 / .8)), 0 0 0 5px light-dark(rgb(196 18 26 / .2), rgb(255 210 63 / .35)); animation: quest-note 5s ease-in-out infinite;
 }
 @keyframes quest-note { 50% { rotate: 2deg; translate: -50% -53%; } }
 .quest__note b { display: block; font-size: 17px; margin-bottom: 10px; }
@@ -68,21 +81,21 @@
 @keyframes quest-star { 0%, 56% { scale: 0; rotate: -180deg; } 64% { scale: 1.5; rotate: 0deg; } 68%, 92% { scale: 1; rotate: 0deg; } 100% { scale: 0; } }
 
 /* başlıqda işıq zolağı, düymədə dalğa, cari mərhələdə nəbz */
-.quest h2 em { background: linear-gradient(100deg, var(--c-yellow) 40%, #fff 50%, var(--c-yellow) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: quest-shine 4s ease-in-out infinite; }
+.quest h2 em { background: linear-gradient(100deg, var(--q-accent) 40%, var(--q-accent-shine) 50%, var(--q-accent) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: quest-shine 4s ease-in-out infinite; }
 @keyframes quest-shine { 0%, 40% { background-position: 100% 0; } 80%, 100% { background-position: 0 0; } }
 .quest__play-icon { animation: quest-pulse 1.8s ease-out infinite; }
 .quest__path .is-current .quest__node { animation: quest-pulse 1.8s ease-out infinite; }
-@keyframes quest-pulse { 0% { box-shadow: 0 0 0 0 rgb(255 210 63 / .75); } 100% { box-shadow: 0 0 0 14px rgb(255 210 63 / 0); } }
+@keyframes quest-pulse { 0% { box-shadow: 0 0 0 0 var(--q-glow); } 100% { box-shadow: 0 0 0 14px transparent; } }
 
-.quest__path { grid-column: 1 / -1; list-style: none; margin: 0; padding: 16px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; border-top: 1px solid rgb(255 255 255 / .14); }
-.quest__path li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-md); background: rgb(255 255 255 / .07); border: 1px solid transparent; }
+.quest__path { grid-column: 1 / -1; list-style: none; margin: 0; padding: 16px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; border-top: 1px solid var(--q-line); }
+.quest__path li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--q-panel); border: 1px solid transparent; }
 .quest__path b { display: block; font-size: 14.5px; line-height: 1.3; }
-.quest__path small { color: #e0b9b4; font-size: 12.5px; }
-.quest__node { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .12); font-weight: 800; }
-.quest__path .is-current { border-color: var(--c-yellow); background: rgb(255 210 63 / .12); }
-.quest__path .is-current .quest__node { background: var(--c-yellow); color: #1d1600; }
-.quest__path .is-done .quest__node { background: var(--c-brand); }
-.quest__path .is-locked { opacity: .65; }
+.quest__path small { color: var(--q-muted-2); font-size: 12.5px; }
+.quest__node { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: light-dark(rgb(92 52 16 / .12), rgb(255 255 255 / .12)); font-weight: 800; }
+.quest__path .is-current { border-color: var(--q-accent); background: light-dark(#fff, rgb(255 210 63 / .12)); }
+.quest__path .is-current .quest__node { background: var(--q-accent); color: var(--q-on-accent); }
+.quest__path .is-done .quest__node { background: var(--c-brand); color: #fff; }
+.quest__path .is-locked { opacity: .75; }
 @media (max-width: 899px) {
   .quest { grid-template-columns: minmax(0, 1fr); }
   .quest__scene { min-height: 320px; }
