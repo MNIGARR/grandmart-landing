@@ -76,8 +76,8 @@ const SPEC: Record<string, { shape: Shape; w: number; h: number; d: number; colo
   merci: { shape: 'carton', w: 0.26, h: 0.26, d: 0.05, color: '#1f6b3a' },
   'final-tea': { shape: 'carton', w: 0.22, h: 0.3, d: 0.14, color: '#1f5c3a' },
   'nescafe-classic-jar': { shape: 'jar', w: 0.18, h: 0.24, d: 0.18, color: '#4a2c1a' },
-  water: { shape: 'bottle', w: 0.15, h: 0.46, d: 0.15, color: '#bfe3f5' },
-  juice: { shape: 'carton', w: 0.18, h: 0.4, d: 0.14, color: '#ea580c' },
+  borjomi: { shape: 'bottle', w: 0.15, h: 0.46, d: 0.15, color: '#bfe3f5' },
+  'natura-pomegranate': { shape: 'carton', w: 0.18, h: 0.4, d: 0.14, color: '#ea580c' },
   fairy: { shape: 'bottle', w: 0.17, h: 0.4, d: 0.17, color: '#f2d21b' },
   chaika: { shape: 'carton', w: 0.34, h: 0.42, d: 0.2, color: '#1d6fd1' },
   'aura-towel': { shape: 'roll', w: 0.26, h: 0.34, d: 0.26, color: '#f7f7f4' },
@@ -235,7 +235,7 @@ export function createGame(o: GameOptions): GameController {
       const r = s.w / 2;
       const neck = s.shape === 'jar' ? r * 0.78 : r * 0.36;
       const pts = [[0, 0], [r * 0.95, 0], [r, s.h * 0.05], [r, s.h * 0.68], [neck, s.h * 0.84], [neck, s.h * 0.92], [0, s.h * 0.92]].map(([x, y]) => new THREE.Vector2(x, y));
-      const glass = id === 'water' ? { transparent: true, opacity: 0.72 } : {};
+      const glass = id === 'borjomi' ? { transparent: true, opacity: 0.72 } : {};
       cast(new THREE.Mesh(new THREE.LatheGeometry(pts, 24), mat(s.color, { roughness: 0.18, metalness: 0.12, ...glass })));
       const wrap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.015, r * 1.015, s.h * 0.4, 24, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ map: label(256, 220), roughness: 0.5 }));
       wrap.position.y = s.h * 0.36;

@@ -51,7 +51,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     title: 'Bayram süfrəsi',
     text: 'Meyvə, şirniyyat, bal və içkilərdə bayram qiymətləri.',
     period: () => '1 – 31 dekabr',
-    products: () => productsOf(['orange', 'merci', 'zira-fig', 'juice', 'atena-light', 'nescafe-classic-jar']),
+    products: () => productsOf(['orange', 'merci', 'zira-fig', 'natura-pomegranate', 'atena-light', 'nescafe-classic-jar']),
     terms: [
       'Kampaniya 31 dekabr 23:59-dək keçərlidir.',
       'Bir çeşiddən 1 müştəriyə 10 ədədədək məhdudiyyət tətbiq oluna bilər.',
@@ -103,7 +103,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     title: 'Topdan alışda pilləli endirim',
     text: 'Restoran, kafe və ofislər üçün həcmə görə endirim və çatdırılma.',
     period: () => 'Daimi',
-    products: () => productsOf(['petrovskie-flour', 'ankara-spaghetti', 'water', 'juice']),
+    products: () => productsOf(['petrovskie-flour', 'ankara-spaghetti', 'borjomi', 'natura-pomegranate']),
     terms: [
       'Endirim dərəcəsi sifariş həcminə görə menecerlə razılaşdırılır.',
       'Çatdırılma Bakı, Sumqayıt və Gəncədə obyektə qədər həyata keçirilir.',

@@ -19,52 +19,52 @@ export interface Rule {
 
 export const RULES: Rule[] = [
   // süfrə və mövzular
-  { topic: 'breakfast', keys: ['seher yeme', 'seher sufre', 'sehere', 'nahardan evvel'], ids: ['eggs', 'bread', 'akadia-feta', 'qaymaq-qatiq', 'valio-butter', 'zira-fig', 'ivanovka-kesmik'], extra: ['final-tea', 'lifalif-bar-fruit', 'croissant', 'juice'] },
-  { topic: 'tea', keys: ['cay sufre', 'cay ucun', 'qonaq'], ids: ['final-tea', 'raffaello', 'oreo', 'eti-hosbes', 'klyukvennaya'], extra: ['merci', 'raisin', 'walnut', 'mug'] },
+  { topic: 'breakfast', keys: ['seher yeme', 'seher sufre', 'sehere', 'nahardan evvel'], ids: ['eggs', 'n1-wheat-bread', 'akadia-feta', 'qaymaq-qatiq', 'valio-butter', 'zira-fig', 'ivanovka-kesmik'], extra: ['final-tea', 'lifalif-bar-fruit', 'natura-pomegranate'] },
+  { topic: 'tea', keys: ['cay sufre', 'cay ucun', 'qonaq'], ids: ['final-tea', 'raffaello', 'oreo', 'eti-hosbes', 'klyukvennaya'], extra: ['merci', 'raisin', 'walnut'] },
   { topic: 'clean', keys: ['temizlik', 'temizle', 'yigisdir'], ids: ['fairy', 'chaika', 'sun-dispenser', 'aura-towel', 'selpak-toilet'], extra: ['pure-sense-soap'] },
-  { topic: 'sweet', keys: ['sirin', 'desert', 'konfet', 'sirniyyat'], ids: ['merci', 'oreo', 'eti-hosbes', 'klyukvennaya', 'raffaello'], extra: ['cake', 'croissant'] },
+  { topic: 'sweet', keys: ['sirin', 'desert', 'konfet', 'sirniyyat'], ids: ['merci', 'oreo', 'eti-hosbes', 'klyukvennaya', 'raffaello'] },
   { topic: 'baby', keys: ['usaq', 'korpe', 'bebek'], ids: ['huggies-pants-6', 'agusha-puree', 'moya-prelest-shampoo'], extra: ['qaymaq-qatiq', 'chudo-pudding', 'banana'] },
   { topic: 'pet', keys: ['heyvan'], ids: ['purina-one-cat', 'whiskas-chicken', 'gav-dog'] },
-  { topic: 'party', keys: ['ad gunu', 'bayram', 'sennik', 'parti'], ids: ['cake', 'candles', 'balloon', 'cola'], extra: ['juice', 'chips', 'klyukvennaya'] },
-  { topic: 'bbq', keys: ['manqal', 'kabab', 'piknik'], ids: ['shirvan-wings', 'toyuq-drumsticks', 'shirvan-quarters', 'lavash'], extra: ['tomato', 'greens', 'hookah', 'sparklingwater', 'salt'] },
+  { topic: 'party', keys: ['ad gunu', 'bayram', 'sennik', 'parti'], ids: ['balloon', 'coca-cola-1l', 'merci', 'raffaello'], extra: ['natura-pomegranate', 'chipsim', 'klyukvennaya'] },
+  { topic: 'bbq', keys: ['manqal', 'kabab', 'piknik'], ids: ['shirvan-wings', 'toyuq-drumsticks', 'shirvan-quarters', 'yedoy-lavash'], extra: ['tomato', 'greens', 'hookah', 'borjomi', 'salt'] },
   { topic: 'healthy', keys: ['saglam', 'pehriz', 'dieta', 'ariqla', 'fitnes'], ids: ['lifalif-bar-fruit', 'qaymaq-qatiq', 'molodtsy-fitnesline', 'dietfit-buckwheat', 'etimek-unsalted', 'buckwheat'], extra: ['apple', 'oliveoil', 'shirvan-file', 'greens'] },
-  { keys: ['sam yeme', 'axsam yeme', 'axsama'], ids: ['shirvan-quarters', 'ankara-spaghetti', 'tomato', 'greens'], extra: ['barilla-fettuccine', 'potato', 'bread', 'juice'] },
-  { keys: ['nahar', '=acam', 'acmisam', 'hazir yemek', 'tez yemek'], ids: ['doner', 'sandwich', 'salad'], extra: ['cola', 'icedtea'] },
-  { keys: ['mekteb', 'defterxana', 'ders'], ids: ['notebook', 'pen', 'pencil'] },
+  { keys: ['sam yeme', 'axsam yeme', 'axsama'], ids: ['shirvan-quarters', 'ankara-spaghetti', 'tomato', 'greens'], extra: ['barilla-fettuccine', 'potato', 'qala-bread', 'natura-pomegranate'] },
+  { keys: ['nahar', '=acam', 'acmisam', 'hazir yemek', 'tez yemek'], ids: ['doner', 'sandwich', 'salad'], extra: ['coca-cola-500', 'fanta-orange'] },
+  { keys: ['mekteb', 'defterxana', 'ders'], ids: ['notebook', 'pen'] },
   // məhsullar
-  { keys: ['=alma', 'almani', 'almalar', 'meyve', 'banan', 'portagal'], ids: ['apple', 'banana', 'orange'], extra: ['juice', 'apricot'] },
+  { keys: ['=alma', 'almani', 'almalar', 'meyve', 'banan', 'portagal'], ids: ['apple', 'banana', 'orange'], extra: ['moy-orange'] },
   { keys: ['terevez', 'pomidor', 'kartof', 'goyerti', 'suyud'], ids: ['tomato', 'potato', 'greens'], extra: ['oliveoil'] },
   { keys: ['=et', '=eti', '=ete', '=etli', 'qiyme'], ids: ['shirvan-file', 'shirvan-quarters', 'marcan-mince-frozen'], extra: ['potato', 'greens', 'salt'] },
   { keys: ['toyuq', 'toyug'], ids: ['shirvan-quarters', 'toyuq-whole', 'shirvan-file', 'shirvan-wings'], extra: ['ankara-penne', 'greens'] },
   { keys: ['baliq', 'balig', '=kuru'], ids: ['chupra', 'forel-fillet', 'mackerel-smoked', 'salmon-caviar-160'], extra: ['greens', 'oliveoil'] },
   { keys: ['=sud', 'sudu', 'sudlu', 'yoqurt'], ids: ['qaymaq-qatiq', 'ivanovka-kesmik'], extra: ['valio-butter', 'atena-light', 'chudo-pudding'] },
-  { keys: ['pendir', 'kere yagi', 'sosis', 'kolbasa'], ids: ['atena-light', 'valio-butter', 'ovqat-russkaya'], extra: ['bread', 'akadia-feta', 'tomato'] },
-  { keys: ['yumurta'], ids: ['eggs', 'quaileggs'], extra: ['bread', 'valio-butter', 'tomato'] },
-  { keys: ['corek', 'corey', 'lavas', 'kruassan', '=tort', 'piroq'], ids: ['bread', 'lavash', 'croissant', 'cake'], extra: ['valio-butter', 'atena-light'] },
-  { keys: ['=cay', '=cayi', '=caya', '=caylar'], ids: ['final-tea', 'icedtea'], extra: ['oreo', 'raffaello', 'merci'] },
-  { keys: ['qehve', 'kofe'], ids: ['nescafe-classic-jar', 'jacobs-gold', 'nescafe-gold'], extra: ['mug', 'merci', 'eti-hosbes', 'croissant'] },
+  { keys: ['pendir', 'kere yagi', 'sosis', 'kolbasa'], ids: ['atena-light', 'valio-butter', 'ovqat-russkaya'], extra: ['n1-wheat-bread', 'akadia-feta', 'tomato'] },
+  { keys: ['yumurta'], ids: ['eggs'], extra: ['n1-wheat-bread', 'valio-butter', 'tomato'] },
+  { keys: ['corek', 'corey', 'lavas', 'bulka', 'burger'], ids: ['n1-wheat-bread', 'yedoy-lavash', 'ejla-rye-bread', 'quickbury-buns'], extra: ['valio-butter', 'atena-light'] },
+  { keys: ['=cay', '=cayi', '=caya', '=caylar'], ids: ['final-tea'], extra: ['oreo', 'raffaello', 'merci'] },
+  { keys: ['qehve', 'kofe'], ids: ['nescafe-classic-jar', 'jacobs-gold', 'nescafe-gold'], extra: ['merci', 'eti-hosbes'] },
   { keys: ['sokolad', 'pecenye', 'vafli', 'paxlava', 'karamel', 'saqqiz'], ids: ['merci', 'oreo', 'eti-hosbes', 'raffaello', 'klyukvennaya', 'dirol'] },
   { keys: ['donmus'], ids: ['marcan-frozen', 'hicaz-frozen', 'marcan-file-frozen', 'marcan-mince-frozen'] },
-  { keys: ['=su', '=suyu', 'icki', 'icmeli', '=sire', 'siresi', 'kola', 'kompot'], ids: ['water', 'juice', 'cola', 'icedtea', 'compote', 'sparklingwater', 'tomatojuice'] },
-  { keys: ['pive', 'serab', 'spirtli', 'alkoqol'], ids: ['beer', 'redwine', 'whitewine', 'sparkling'], extra: ['chips', 'hazelnut'] },
+  { keys: ['=su', '=suyu', 'icki', 'icmeli', '=sire', 'siresi', 'kola', 'kompot'], ids: ['borjomi', 'natura-pomegranate', 'coca-cola-1l', 'fanta-orange', 'bostan-quince', 'sarikiz-lemon', 'moy-orange'] },
+  { keys: ['pive', 'serab', 'spirtli', 'alkoqol'], ids: ['meysari-innabi', 'heritage-merlot', 'efes-zero', 'walker-red-label'], extra: ['chipsim', 'hazelnut'] },
   { keys: ['makaron', 'spagetti', 'qarabasaq', 'eriste', 'erzaq'], ids: ['ankara-spaghetti', 'ankara-penne', 'buckwheat'], extra: ['oliveoil', 'salt'] },
   { keys: ['=duz', '=duzu', 'zeytun'], ids: ['salt', 'oliveoil'] },
-  { keys: ['cips', '=qoz', '=qozu', 'findiq', 'findi', 'kismis', 'erik', 'quru meyve', 'cerez'], ids: ['chips', 'walnut', 'hazelnut', 'raisin', 'apricot'] },
+  { keys: ['cips', '=qoz', '=qozu', 'findiq', 'findi', 'kismis', 'quru meyve', 'cerez'], ids: ['chipsim', 'walnut', 'hazelnut', 'raisin'] },
   { keys: ['qabyuyan', 'yuyucu', '=toz', 'paltaryuyan', 'sunger', 'desmal', 'tualet'], ids: ['fairy', 'chaika', 'sun-dispenser', 'aura-towel', 'selpak-toilet'] },
   { keys: ['sampun', '=dis', 'dis pastasi', 'sabun', 'ulguc', '=krem', 'dezodorant', 'gigiyena', 'sexsi qulluq'], ids: ['gliss-liquid-silk', 'sensodyne-floss', 'pure-sense-soap', 'rexona-invisible', 'arko-nem-cream', 'duru-shower'] },
   { keys: ['=bez', '=bezi', '=bezler', 'pure'], ids: ['huggies-pants-6', 'agusha-puree'], extra: ['pampers-6'] },
   { keys: ['pisik', 'pisiy'], ids: ['purina-one-cat', 'kitekat-dry', 'felix-salmon'] },
   { keys: ['=it', '=itim', '=itime', '=itin'], ids: ['gav-dog'] },
-  { keys: ['=tava', 'qazan', 'bicaq', 'bosqab', 'fincan', 'stekan', 'qab-qacaq', 'metbex'], ids: ['pan', 'knife', 'plate', 'mug'] },
+  { keys: ['=tava', 'qazan', 'bicaq', 'qab-qacaq', 'metbex'], ids: ['pan', 'knife'] },
   { keys: ['lampa', 'batareya', 'uzadici', 'kibrit', 'birdefelik'], ids: ['gp-aa-4', 'smile-led-15w', 'extension-5m', 'matches', 'biotech-picnic-set'] },
-  { keys: ['oyuncaq', 'gelincik', 'konstruktor', 'lego', 'hediyye'], ids: ['lego', 'doll'], extra: ['balloon', 'merci'] },
+  { keys: ['oyuncaq', 'konstruktor', 'lego', 'hediyye'], ids: ['lego'], extra: ['balloon', 'merci'] },
   { keys: ['qelyan', 'alisqan', 'komur'], ids: ['hookah', 'lighter'] }
 ];
 
 /** Yalnız büdcə yazılanda seçim bu gündəlik məhsullardan yığılır */
 export const EVERYDAY = [
-  'bread', 'eggs', 'qaymaq-qatiq', 'akadia-feta', 'tomato', 'potato', 'apple', 'banana', 'shirvan-quarters', 'ankara-penne', 'ankara-spaghetti', 'final-tea',
-  'merci', 'juice', 'ivanovka-kesmik', 'valio-butter', 'shirvan-file', 'nescafe-classic-jar', 'zira-fig', 'chaika', 'gliss-liquid-silk', 'oliveoil'
+  'n1-wheat-bread', 'eggs', 'qaymaq-qatiq', 'akadia-feta', 'tomato', 'potato', 'apple', 'banana', 'shirvan-quarters', 'ankara-penne', 'ankara-spaghetti', 'final-tea',
+  'merci', 'natura-pomegranate', 'ivanovka-kesmik', 'valio-butter', 'shirvan-file', 'nescafe-classic-jar', 'zira-fig', 'chaika', 'gliss-liquid-silk', 'oliveoil'
 ];
 
 interface Voice {

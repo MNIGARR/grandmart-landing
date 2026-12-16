@@ -64,7 +64,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'alcohol', name: 'Spirtli içkilər', children: [
       node('Şərab', 'Qırmızı şərab', 'Ağ şərab', 'Çəhrayı şərab'),
-      node('Pivə', 'Yerli pivə', 'Xarici pivə'),
+      node('Pivə', 'Yerli pivə', 'Xarici pivə', 'Alkoqolsuz pivə'),
       node('Güclü içkilər', 'Araq', 'Konyak', 'Viski'),
       { name: 'Köpüklü şərablar' }
     ]
