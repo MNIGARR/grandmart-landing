@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CHECKOUT, SHELF_FACES, type ShelfFace } from '@/data/game';
 import { MASCOTS } from '@/lib/mascot';
+import { PRODUCTS } from '@/data/products';
 
 const FONT = '"Manrope", system-ui, "Segoe UI", sans-serif';
 const EYE = 1.6;
@@ -31,6 +32,8 @@ interface GameOptions {
   onCheckoutClick: () => void;
   /** siçan oyuna kilidləndi / buraxıldı (Esc) */
   onLock: (locked: boolean) => void;
+  /** siçan kilidini oyunçu özü açdı (Esc, başqa pəncərəyə keçid): oyun dayandırılmalıdır */
+  onEscape: () => void;
   /** məhsul rəfdən çıxıb gözün qarşısına gəldi (baxış kartı); null – baxış bitdi */
   onInspect: (id: string | null, key: number) => void;
   /** Backspace / sağ klik: arabadakı sonuncu məhsulu rəfə qaytarmaq istəyi */
@@ -52,7 +55,8 @@ export interface GameController {
   /** oxunmuş məhsulları arabaya qaytarır (siyahı düz olmayanda) */
   unscan: () => void;
   reset: () => void;
-  setPaused: (paused: boolean) => void;
+  /** keepHeld – fasilədə gözün qarşısındakı məhsul rəfə qaytarılmır */
+  setPaused: (paused: boolean, keepHeld?: boolean) => void;
   dispose: () => void;
 }
 
@@ -62,15 +66,15 @@ const SPEC: Record<string, { shape: Shape; w: number; h: number; d: number; colo
   orange: { shape: 'fruit', w: 0.18, h: 0.17, d: 0.18, color: '#f58a0a' },
   tomato: { shape: 'fruit', w: 0.16, h: 0.13, d: 0.16, color: '#e0301e' },
   banana: { shape: 'banana', w: 0.34, h: 0.14, d: 0.16, color: '#f2c81f' },
-  milk: { shape: 'bottle', w: 0.17, h: 0.42, d: 0.17, color: '#f4f6f8' },
-  cheese: { shape: 'tray', w: 0.36, h: 0.1, d: 0.3, color: '#f3efe2' },
-  beef: { shape: 'tray', w: 0.4, h: 0.08, d: 0.3, color: '#1c1c1e' },
-  chicken: { shape: 'tray', w: 0.4, h: 0.09, d: 0.3, color: '#e9ecee' },
-  rice: { shape: 'carton', w: 0.28, h: 0.4, d: 0.14, color: '#c9a227' },
-  pasta: { shape: 'carton', w: 0.2, h: 0.42, d: 0.09, color: '#c2410c' },
-  honey: { shape: 'jar', w: 0.2, h: 0.26, d: 0.2, color: '#d98e04' },
+  'qaymaq-qatiq': { shape: 'jar', w: 0.2, h: 0.32, d: 0.2, color: '#f4f6f8' },
+  'akadia-feta': { shape: 'carton', w: 0.3, h: 0.24, d: 0.14, color: '#f3efe2' },
+  'shirvan-file': { shape: 'tray', w: 0.4, h: 0.08, d: 0.3, color: '#1c1c1e' },
+  'shirvan-quarters': { shape: 'tray', w: 0.4, h: 0.09, d: 0.3, color: '#e9ecee' },
+  'barilla-fettuccine': { shape: 'carton', w: 0.28, h: 0.4, d: 0.14, color: '#c9a227' },
+  'ankara-spaghetti': { shape: 'carton', w: 0.2, h: 0.42, d: 0.09, color: '#c2410c' },
+  'zira-fig': { shape: 'jar', w: 0.2, h: 0.26, d: 0.2, color: '#d98e04' },
   merci: { shape: 'carton', w: 0.26, h: 0.26, d: 0.05, color: '#1f6b3a' },
-  tea: { shape: 'carton', w: 0.22, h: 0.3, d: 0.14, color: '#a50f15' },
+  'final-tea': { shape: 'carton', w: 0.22, h: 0.3, d: 0.14, color: '#1f5c3a' },
   'nescafe-classic-jar': { shape: 'jar', w: 0.18, h: 0.24, d: 0.18, color: '#4a2c1a' },
   water: { shape: 'bottle', w: 0.15, h: 0.46, d: 0.15, color: '#bfe3f5' },
   juice: { shape: 'carton', w: 0.18, h: 0.4, d: 0.14, color: '#ea580c' },
@@ -159,7 +163,7 @@ export function createGame(o: GameOptions): GameController {
     draw(g, null);
     const img = new Image();
     img.onload = () => { draw(g, img); t.needsUpdate = true; };
-    img.src = `/products/${id}.jpg`;
+    img.src = PRODUCTS.find((p) => p.id === id)?.img ?? '';
     return t;
   };
   const cover = (g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) => {
@@ -705,6 +709,9 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
   /** siçan kilidi dəstəklənmirsə siçan da barmaq kimi sürüşdürür */
   const noLock = !canvas.requestPointerLock || !window.matchMedia('(pointer: fine)').matches;
   const locked = () => document.pointerLockElement === canvas;
+  /** kilidi oyun özü açır (kassa, fasilə): bu, Esc sayılmır */
+  let ownExit = false;
+  const unlock = () => { if (!locked()) return; ownExit = true; document.exitPointerLock(); };
   const lock = () => {
     if (noLock || locked()) return;
     // xam hərəkət (sistemin sürətləndirməsi olmadan); dəstəklənmirsə adi kilid
@@ -718,6 +725,10 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
     drag = null;
     if (!locked()) { moves.clear(); mark(-1); o.onHover(null, 0, 0); }
     o.onLock(locked());
+    if (!locked()) {
+      if (!ownExit && !paused) o.onEscape();
+      ownExit = false;
+    }
   };
   const lockError = () => { if (!document.hasFocus()) return; o.onLock(false); };
   const look = (e: MouseEvent) => {
@@ -735,7 +746,7 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
     if (!hit) return;
     const index = hit.object.userData.index as number;
     if (hit.distance > (index < 0 ? 5 : REACH)) { o.onTooFar(); return; }
-    if (index < 0) { document.exitPointerLock?.(); o.onCheckoutClick(); return; }
+    if (index < 0) { unlock(); o.onCheckoutClick(); return; }
     beginHold(index);
   };
   const center = () => {
@@ -1062,10 +1073,10 @@ const frameDark = mat(0x2a2a2d, { metalness: 0.4, roughness: 0.45 });
       cartItems.clear();
       inCart.clear();
       items.forEach((_, i) => show(i)); pos.set(-2.5, EYE, 9); yaw = 0; pitch = -0.08; pace.f = pace.s = 0; moves.clear(); },
-    setPaused(p) {
+    setPaused(p, keepHeld) {
       paused = p;
-      if (p && held) { const h = held; held = null; S.remove(h.holder); setVisible(h.index, true); o.onInspect(null, -1); }
-      if (p) { moves.clear(); stick.x = stick.y = 0; drag = null; hover = null; pace.f = pace.s = 0; mark(-1); o.onHover(null, 0, 0); if (locked()) document.exitPointerLock(); } },
+      if (p && held && !keepHeld) { const h = held; held = null; S.remove(h.holder); setVisible(h.index, true); o.onInspect(null, -1); }
+      if (p) { moves.clear(); stick.x = stick.y = 0; drag = null; hover = null; pace.f = pace.s = 0; mark(-1); o.onHover(null, 0, 0); unlock(); } },
     dispose() {
       void audio?.close();
       cancelAnimationFrame(raf);

@@ -1,11 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUI } from '@/components/providers/UIProvider';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { Section } from '@/components/ui/Section';
-import { PRODUCTS } from '@/data/products';
+import { PROMO_PRODUCTS } from '@/data/products';
 import { TEXT } from '@/data/text';
 import { useCartActions } from '@/hooks/useCartActions';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
@@ -13,9 +12,7 @@ import { consumeDragClick } from '@/lib/dragState';
 import { discountPct, money } from '@/lib/format';
 import type { Product } from '@/types';
 
-/** Şəffaf fonlu (kəsilmiş) şəkli olan məhsullar: public/products/cut/<id>.webp; qalanları çərçivəli foto kimi qalır */
-const CUT = new Set(['apple', 'tomato', 'chicken', 'cheese', 'pasta']);
-const DISCOUNTED = PRODUCTS.filter((p) => p.old).sort((a, b) => discountPct(b) - discountPct(a));
+const DISCOUNTED = PROMO_PRODUCTS.slice(0, 12); // rəfə yalnız ən böyük endirimlilər düşür
 
 interface SlotProps { p: Product; index: number; open: boolean; onToggle: () => void; onClose: () => void }
 
@@ -37,8 +34,8 @@ function Slot({ p, index, open, onToggle, onClose }: SlotProps) {
           onContextMenu={(e) => e.preventDefault()}
           onDragStart={(e) => e.preventDefault()}
         >
-          <span className={`item__front${CUT.has(p.id) ? ' is-cut' : ''}`} aria-hidden="true">
-            {CUT.has(p.id) ? <Image className="pimg" src={`/products/cut/${p.id}.webp`} alt="" width={240} height={240} draggable={false} /> : <ProductImage product={p} size={240} />}
+          <span className="item__front" aria-hidden="true">
+            <ProductImage product={p} size={240} />
           </span>
         </button>
         <span className="stamp" aria-label={`${d}% endirim`}>−{d}%</span>

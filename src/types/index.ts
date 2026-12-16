@@ -1,5 +1,5 @@
 export type CategoryId =
-  | 'white' | 'fish' | 'baby' | 'tobacco' | 'hardware' | 'home' | 'alcohol' | 'sweets' | 'dairy' | 'health' | 'produce' | 'catering'
+  | 'fish' | 'baby' | 'tobacco' | 'hardware' | 'home' | 'alcohol' | 'sweets' | 'dairy' | 'health' | 'produce' | 'catering'
   | 'pets' | 'houseware' | 'frozen' | 'bakery' | 'flour' | 'stationery' | 'meat' | 'eggs' | 'toys' | 'dried' | 'drinks' | 'grocery' | 'care';
 
 /** Kateqoriya ağacının düyünü; ad bir kateqoriya daxilində təkrarlanmır */

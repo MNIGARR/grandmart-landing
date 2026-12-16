@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useUI } from '@/components/providers/UIProvider';
 import { ProductImage } from '@/components/ui/ProductImage';
-import { PRODUCTS } from '@/data/products';
+import { PROMO_PRODUCTS } from '@/data/products';
 import { TEXT } from '@/data/text';
 import { useActions } from '@/hooks/useActions';
 import { useCartActions } from '@/hooks/useCartActions';
@@ -11,7 +11,7 @@ import { discountPct, money } from '@/lib/format';
 import { weekEnd } from '@/lib/week';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const TOP = PRODUCTS.filter((p) => p.old).sort((a, b) => discountPct(b) - discountPct(a)).slice(0, 4);
+const TOP = PROMO_PRODUCTS.slice(0, 4);
 
 /** Həftə bitənədək qalan vaxt: gün / saat / dəq / san */
 function useCountdown() {

@@ -139,11 +139,6 @@
 
 /* şəffaf fonlu məhsul: çərçivəsiz, rəfin üstündə dayanır, yumşaq kölgə atır */
 /* alt kənar şüşə rəfin üst tilindən (stage-in altından 14px yuxarı) aşağı düşməməlidir: məhsul şüşənin içində görünməsin */
-.slot .item__front.is-cut { inset: 38px 28% 8px; transform: none; transform-origin: 50% 100%; }
-.slot .item__front.is-cut .pimg { object-fit: contain; object-position: 50% 100%; border-radius: 0; box-shadow: none; filter: drop-shadow(0 5px 4px rgb(0 0 0 / .3)) drop-shadow(0 1px 2px rgb(0 0 0 / .2)); }
-.slot .item:hover .item__front.is-cut { transform: translateY(-4px) scale(1.05); }
-.slot.is-open .item__front.is-cut { transform: scale(1.16); }
-.shelf.has-open .slot:not(.is-open) .item__front.is-cut { transform: scale(.95); }
 
 /* Foto düyməsi (siçanla/barmaqla tutulub arabaya sürüşdürülür) */
 .item {

@@ -36,7 +36,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
   {
     id: 'weekly', kind: 'discount', tone: '#d71920', badge: 'Həftəlik', cover: 'nescafe-classic-jar',
     title: 'Həftənin endirimləri',
-    text: 'Hər həftə yenilənən qiymətlər: seçilmiş məhsullarda 21%-dək endirim.',
+    text: 'Hər həftə yenilənən qiymətlər: seçilmiş məhsullarda 20%-dək endirim.',
     period: weekRange,
     products: () => PRODUCTS.filter((p) => p.old).sort((a, b) => discountPct(b) - discountPct(a)),
     terms: [
@@ -51,7 +51,7 @@ export const CAMPAIGNS: readonly Campaign[] = [
     title: 'Bayram süfrəsi',
     text: 'Meyvə, şirniyyat, bal və içkilərdə bayram qiymətləri.',
     period: () => '1 – 31 dekabr',
-    products: () => productsOf(['orange', 'merci', 'honey', 'juice', 'cheese', 'nescafe-classic-jar']),
+    products: () => productsOf(['orange', 'merci', 'zira-fig', 'juice', 'atena-light', 'nescafe-classic-jar']),
     terms: [
       'Kampaniya 31 dekabr 23:59-dək keçərlidir.',
       'Bir çeşiddən 1 müştəriyə 10 ədədədək məhdudiyyət tətbiq oluna bilər.',
@@ -60,11 +60,11 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Bayram məhsullarına bax', action: 'cat:grocery' }
   },
   {
-    id: 'card', kind: 'card', tone: '#ee2562', badge: 'Kart', cover: 'tea', logo: '/brand/ozio-wordmark.png', big: '',
+    id: 'card', kind: 'card', tone: '#ee2562', badge: 'Kart', cover: 'final-tea', logo: '/brand/ozio-wordmark.png', big: '',
     title: 'Kartınız – Ozio',
     text: 'Megastore-da kart kimi Ozio tətbiqi işləyir.',
     period: () => 'Daimi',
-    products: () => productsOf(['nescafe-classic-jar', 'tea', 'honey', 'merci']),
+    products: () => productsOf(['nescafe-classic-jar', 'final-tea', 'zira-fig', 'merci']),
     terms: [
       'Megastore-un ayrıca mağaza kartı yoxdur.',
       'Kassada Ozio tətbiqini təqdim edin.',
@@ -99,11 +99,11 @@ export const CAMPAIGNS: readonly Campaign[] = [
     cta: { label: 'Ev və Təmizlik rəfinə keç', action: 'cat:home' }
   },
   {
-    id: 'b2b', kind: 'card', tone: '#8f0f1c', badge: 'Biznes üçün', cover: 'rice', big: 'Topdan qiymət',
+    id: 'b2b', kind: 'card', tone: '#8f0f1c', badge: 'Biznes üçün', cover: 'petrovskie-flour', big: 'Topdan qiymət',
     title: 'Topdan alışda pilləli endirim',
     text: 'Restoran, kafe və ofislər üçün həcmə görə endirim və çatdırılma.',
     period: () => 'Daimi',
-    products: () => productsOf(['rice', 'pasta', 'water', 'juice']),
+    products: () => productsOf(['petrovskie-flour', 'ankara-spaghetti', 'water', 'juice']),
     terms: [
       'Endirim dərəcəsi sifariş həcminə görə menecerlə razılaşdırılır.',
       'Çatdırılma Bakı, Sumqayıt və Gəncədə obyektə qədər həyata keçirilir.',

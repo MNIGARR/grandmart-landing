@@ -12,7 +12,7 @@ import { money } from '@/lib/format';
 import { readStorage, writeStorage } from '@/lib/storage';
 import type { GameController, Move } from './scene';
 
-type Phase = 'loading' | 'intro' | 'play' | 'wrong' | 'won' | 'failed';
+type Phase = 'loading' | 'intro' | 'play' | 'paused' | 'wrong' | 'won' | 'failed';
 interface Picked { id: string; key: number }
 
 const name = (id: string) => PRODUCT_BY_ID[id].name;
@@ -56,7 +56,7 @@ export function Game() {
 
 
   // səhnənin callback-ləri həmişə son vəziyyəti görsün
-  const latest = useRef({ check: () => {}, undo: () => {} });
+  const latest = useRef({ check: () => {}, undo: () => {}, pause: () => {} });
 
   const messageTimer = useRef(0);
   const flash = useCallback((text: string) => {
@@ -103,6 +103,7 @@ export function Game() {
           },
           onZone: setAtTill,
           onLock: setLocked,
+          onEscape: () => latest.current.pause(),
           onInspect: (id) => setHeld(id),
           onUndo: () => latest.current.undo(),
           onCheckoutClick: () => latest.current.check()
@@ -116,7 +117,14 @@ export function Game() {
   }, [flash]);
 
   // oyun yalnız "play" vəziyyətində hərəkət edir; sayt arxada sürüşməsin
-  useEffect(() => { ctl.current?.setPaused(phase !== 'play'); }, [phase]);
+  useEffect(() => { ctl.current?.setPaused(phase !== 'play', phase === 'paused'); }, [phase]);
+  // Esc: siçan kilidli olmayanda düymə buradan tutulur (kilidli olanda brauzer onu özü udur – bax onEscape)
+  useEffect(() => {
+    if (phase !== 'play') return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') latest.current.pause(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [phase]);
   useEffect(() => {
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
@@ -160,7 +168,9 @@ export function Game() {
     const last = basket[basket.length - 1];
     if (last) putBack(last);
   };
-  useEffect(() => { latest.current = { check, undo }; });
+  /** barkodlar oxunarkən fasilə yoxdur: yoxlama sona çatmalıdır */
+  const pause = () => { if (phase === 'play' && !scanning) setPhase('paused'); };
+  useEffect(() => { latest.current = { check, undo, pause }; });
   const baseRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLElement>(null);
   const stickId = useRef<number | null>(null);
@@ -200,7 +210,7 @@ export function Game() {
       <canvas ref={canvasRef} aria-label="Virtual supermarket: gəzin və rəflərdən məhsul götürün" />
       <div className="game__tip" ref={tipRef} hidden />
       {locked && <span className="game__cross" aria-hidden="true" />}
-      {phase === 'play' && !locked && <p className="game__resume">Ətrafa baxmaq üçün ekrana klikləyin · Siçanı buraxmaq: Esc</p>}
+      {phase === 'play' && !locked && <p className="game__resume">Ətrafa baxmaq üçün ekrana klikləyin · Fasilə: Esc</p>}
 
       {held && (
         <aside className="game__item" aria-label="Məhsula baxış">
@@ -277,10 +287,18 @@ export function Game() {
                 <h2 id="gameCardTitle">{data.title}</h2>
                 <p>{data.story}</p>
                 <ul className="game__need">{need.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul>
-                <p className="game__how"><b>Gəzmək:</b> W A S D (telefonda sol alt küncdəki cövstika: yumrunu tutub istiqamətə sürüşdürün) · <b>Baxmaq:</b> siçanı tərpədin (telefonda ekranı barmaqla çəkin), Esc – siçanı buraxır · <b>Götürmək:</b> nişangahı məhsula tuşlayıb klikləyin – məhsul gözünüzün qarşısına gəlir; klik / Enter – arabaya atır, sağ klik / Backspace – rəfə qaytarır · Arabadakı sonuncunu da Backspace və ya sağ klik rəfə qaytarır (siçan buraxılıbsa, alt paneldəki şəkilə klikləyin) · Sonda piştaxtanın qarşısındakı sarı zonada dayanın – kassir barkodları oxudur.</p>
+                <p className="game__how"><b>Gəzmək:</b> W A S D (telefonda sol alt küncdəki cövstika: yumrunu tutub istiqamətə sürüşdürün) · <b>Baxmaq:</b> siçanı tərpədin (telefonda ekranı barmaqla çəkin), <b>Fasilə:</b> Esc · <b>Götürmək:</b> nişangahı məhsula tuşlayıb klikləyin – məhsul gözünüzün qarşısına gəlir; klik / Enter – arabaya atır, sağ klik / Backspace – rəfə qaytarır · Arabadakı sonuncunu da Backspace və ya sağ klik rəfə qaytarır · Sonda piştaxtanın qarşısındakı sarı zonada dayanın – kassir barkodları oxudur.</p>
                 <button className="btn btn--primary" type="button" onClick={play}>Başla</button>
                 {level > 0 && <button className="btn btn--ghost" type="button" onClick={() => start(0)}>Birinci mərhələdən</button>}
                 <CameraButton className="btn btn--ghost" />
+              </>
+            )}
+            {phase === 'paused' && (
+              <>
+                <h2 id="gameCardTitle">Oyun dayandırıldı</h2>
+                <p>Vaxt: <b>{clock(seconds)}</b></p>
+                <button className="btn btn--primary" type="button" onClick={play}>Davam et</button>
+                <Link className="btn btn--ghost" href="/" replace>Çıxış</Link>
               </>
             )}
             {phase === 'wrong' && (

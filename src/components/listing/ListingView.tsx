@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CATEGORY_BY_ID } from '@/data/categories';
-import { PRODUCTS } from '@/data/products';
+import { PROMO_PRODUCTS } from '@/data/products';
 import { TEXT } from '@/data/text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { categoryHref, pathTo, productsInCategory, subsOf, type SubCategory } from '@/lib/catalog';
@@ -26,8 +26,6 @@ const SORTERS: Record<SortKey, ((a: Product, b: Product) => number) | null> = {
   disc: (a, b) => discountPct(b) - discountPct(a)
 };
 
-const PROMO = PRODUCTS.filter((p) => p.old).sort((a, b) => discountPct(b) - discountPct(a));
-
 interface Props {
   cat: CategoryId | 'all';
   /** Alt kateqoriyanın adı (slug yox) */
@@ -38,7 +36,7 @@ interface Props {
 
 /**
  * Kateqoriya səhifəsi (Araz üslubunda): breadcrumb, sol panel (ağac, qiymət, süzgəclər),
- * sıralama, məhsul şəbəkəsi və "Endirimli məhsullar" karuseli.
+ * sıralama, məhsul şəbəkəsi və ümumi "Endirimli məhsullar" karuseli.
  * Kateqoriya dəyişəndə süzgəclər sıfırlanır (üst komponentdə key ilə).
  */
 export function ListingView({ cat, sub, initialSale = false }: Props) {
@@ -195,7 +193,7 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
             </div>
           </div>
           <ul className="promo__track" ref={promoRef} tabIndex={0} aria-label={L.promoTitle}>
-            {PROMO.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
+            {PROMO_PRODUCTS.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
           </ul>
         </section>
       </div>

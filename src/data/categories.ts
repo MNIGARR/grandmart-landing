@@ -5,10 +5,21 @@ const node = (name: string, ...children: string[]): CategoryNode => ({ name, chi
 
 export const CATEGORIES: readonly Category[] = [
   {
-    id: 'white', name: 'Ağ ət məhsulları', children: [
-      node('Toyuq əti', 'Bütöv toyuq', 'Toyuq budu', 'Toyuq döşü', 'Toyuq qanadı'),
-      node('Hinduşka əti', 'Hinduşka filesi', 'Hinduşka budu'),
-      node('Digər quş əti', 'Bildirçin əti', 'Ördək əti')
+    id: 'meat', name: 'Ət məhsulları', children: [
+      {
+        name: 'Ağ ət', children: [
+          node('Toyuq əti', 'Bütöv toyuq', 'Toyuq budu', 'Toyuq döşü', 'Toyuq qanadı', 'Toyuq içalatı'),
+          node('Hinduşka əti', 'Hinduşka filesi', 'Hinduşka budu'),
+          node('Digər quş əti', 'Bildirçin əti', 'Ördək əti')
+        ]
+      },
+      {
+        name: 'Qırmızı ət', children: [
+          node('Mal əti', 'Mal əti tikə', 'Mal qiyməsi', 'Mal qabırğası'),
+          node('Quzu əti', 'Quzu budu', 'Quzu qabırğası'),
+          { name: 'Mal və quzu içalatı' }
+        ]
+      }
     ]
   },
   {
@@ -16,14 +27,14 @@ export const CATEGORIES: readonly Category[] = [
       node('Təzə balıq', 'Dəniz balıqları', 'Çay balıqları'),
       node('Dondurulmuş balıq', 'Balıq filesi', 'Bütöv balıq'),
       node('Dəniz məhsulları', 'Krevet', 'Midiya', 'Kalmar'),
-      node('Hazır balıq məhsulları', 'Duzlu balıq', 'Hisə verilmiş balıq', 'Balıq kürüsü')
+      node('Hazır balıq məhsulları', 'Duzlu balıq', 'Hisə verilmiş balıq', 'Balıq kürüsü', 'Balıq pastaları')
     ]
   },
   {
     id: 'baby', name: 'Uşaq qidası və qulluq vasitələri', children: [
       node('Uşaq qidası', 'Süd qarışıqları', 'Uşaq sıyıqları', 'Uşaq püreləri'),
       node('Uşaq bezləri', 'Bezlər', 'Nəm salfetlər'),
-      node('Uşaq qulluğu', 'Uşaq şampunu', 'Uşaq kremi'),
+      node('Uşaq qulluğu', 'Uşaq şampunu', 'Uşaq kremi', 'Uşaq sabunu', 'Uşaq yuyucu vasitələri'),
       node('Qidalandırma ləvazimatları', 'Butulkalar', 'Əmziklər')
     ]
   },
@@ -36,7 +47,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   {
     id: 'hardware', name: 'Xırdavat, elektronika, avto məhsulları', children: [
-      node('Xırdavat', 'Alətlər', 'Yapışqan və lentlər'),
+      node('Xırdavat', 'Alətlər', 'Yapışqan və lentlər', 'Alışqan və kibrit', 'Birdəfəlik qab-qacaq'),
       node('Elektronika', 'Batareyalar', 'Lampalar', 'Kabel və adapterlər'),
       node('Avto məhsulları', 'Avto kosmetika', 'Avto aksesuarlar')
     ]
@@ -69,8 +80,8 @@ export const CATEGORIES: readonly Category[] = [
   },
   {
     id: 'dairy', name: 'Süd və emal olunmuş ət məhsulları', children: [
-      node('Süd məhsulları', 'Süd', 'Qatıq və ayran', 'Xama', 'Kəsmik', 'Yoqurt'),
-      node('Pendirlər', 'Ağ pendir', 'Sarı pendir', 'Ərimiş pendir'),
+      node('Süd məhsulları', 'Süd', 'Qatıq və ayran', 'Xama', 'Kəsmik', 'Yoqurt', 'Pudinq və desertlər'),
+      node('Pendirlər', 'Ağ pendir', 'Sarı pendir', 'Ərimiş pendir', 'Labne və krem pendir'),
       node('Yağlar', 'Kərə yağı', 'Marqarin'),
       node('Emal olunmuş ət məhsulları', 'Kolbasalar', 'Sosislər', 'Vetçina')
     ]
@@ -95,8 +106,8 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'produce', name: 'Meyvə tərəvəz bitkilər', children: [
       node('Meyvələr', 'Alma və armud', 'Sitrus meyvələri', 'Tropik meyvələr', 'Giləmeyvələr'),
-      node('Tərəvəzlər', 'Pomidor və xiyar', 'Kartof və soğan', 'Bibər və badımcan'),
-      node('Göyərti', 'Şüyüd və keşniş', 'Kahı'),
+      node('Tərəvəzlər', 'Pomidor və xiyar', 'Kartof və soğan', 'Bibər və badımcan', 'Kök', 'Kələm və brokoli', 'Qabaq və balqabaq'),
+      node('Göyərti', 'Şüyüd və keşniş', 'Kahı', 'Tərxun'),
       { name: 'Güllər və bitkilər' }
     ]
   },
@@ -127,7 +138,8 @@ export const CATEGORIES: readonly Category[] = [
       node('Dondurma', 'Stəkan dondurma', 'Çubuqlu dondurma', 'Ailəvi dondurma'),
       { name: 'Donmuş tərəvəz və meyvə' },
       node('Donmuş yarımfabrikatlar', 'Düşbərə', 'Kotlet və naqqets', 'Pizza'),
-      { name: 'Donmuş xəmir' }
+      { name: 'Donmuş xəmir' },
+      { name: 'Donmuş ət və quş' }
     ]
   },
   {
@@ -149,13 +161,6 @@ export const CATEGORIES: readonly Category[] = [
       node('Yazı ləvazimatları', 'Qələmlər', 'Karandaşlar', 'Markerlər'),
       node('Kağız ləvazimatları', 'Dəftərlər', 'A4 kağızı', 'Qovluqlar'),
       { name: 'Ofis ləvazimatları' }
-    ]
-  },
-  {
-    id: 'meat', name: 'Ət məhsulları', children: [
-      node('Mal əti', 'Mal əti tikə', 'Mal qiyməsi', 'Mal qabırğası'),
-      node('Quzu əti', 'Quzu budu', 'Quzu qabırğası'),
-      { name: 'İçalat' }
     ]
   },
   {
