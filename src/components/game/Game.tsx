@@ -48,6 +48,8 @@ export function Game() {
   /** rəfdən çıxarılıb gözün qarşısına gətirilmiş məhsul */
   const [held, setHeld] = useState<string | null>(null);
   const [addedToCart, setAddedToCart] = useState(false);
+  /** telefon: hərəkət cövstikasının tərəfi (yadda qalır) */
+  const [stickRight, setStickRight] = useState(false);
 
   const data = GAME_LEVELS[level];
   const need = Object.entries(data.need);
@@ -114,12 +116,14 @@ export function Game() {
         });
         ctl.current = game;
         setLevel(Math.min(Math.max(0, readStorage('game-level', 0)), GAME_LEVELS.length - 1));
+        setStickRight(readStorage<string>('game-stick', 'left') === 'right');
         setPhase('intro');
       })
       .catch(() => { if (!cancelled) setPhase('failed'); });
     return () => { cancelled = true; game?.dispose(); ctl.current = null; };
   }, [flash]);
 
+  const swapStick = () => { const next = !stickRight; setStickRight(next); writeStorage('game-stick', next ? 'right' : 'left'); };
   // oyun yalnız "play" vəziyyətində hərəkət edir; sayt arxada sürüşməsin
   useEffect(() => { ctl.current?.setPaused(phase !== 'play', phase === 'paused'); }, [phase]);
   // Esc: siçan kilidli olmayanda düymə buradan tutulur (kilidli olanda brauzer onu özü udur – bax onEscape)
@@ -210,7 +214,7 @@ export function Game() {
   const last = level === GAME_LEVELS.length - 1;
 
   return (
-    <div className={`game${showPay ? ' is-till' : ''}`}>
+    <div className={`game${showPay ? ' is-till' : ''}${stickRight ? ' is-right' : ''}`}>
       <canvas ref={canvasRef} aria-label="Virtual supermarket: gəzin və rəflərdən məhsul götürün" />
       <div className="game__tip" ref={tipRef} hidden />
       {locked && <span className="game__cross" aria-hidden="true" />}
@@ -285,6 +289,8 @@ export function Game() {
         <i ref={knobRef} />
       </div>
 
+      <button className="game__swap" type="button" onClick={swapStick} aria-label={stickRight ? 'Cövstikanı sola keçir' : 'Cövstikanı sağa keçir'}>⇄</button>
+
       <div className="game__pad" aria-label="Hərəkət düymələri">
         {PAD.map((p) => <button key={p.move} type="button" aria-label={p.label} {...hold(p.move)}>{p.icon}</button>)}
       </div>
@@ -301,7 +307,7 @@ export function Game() {
                 <p>{data.story}</p>
                 <ul className="game__need">{need.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul>
                 <ul className="game__how game__how--touch">
-                  <li><b>Gəzmək:</b> sol alt küncdəki cövstika</li>
+                  <li><b>Gəzmək:</b> cövstika (⇄ düyməsi ilə sağa/sola keçirin)</li>
                   <li><b>Baxmaq:</b> ekranı barmaqla çəkin</li>
                   <li><b>Götürmək:</b> məhsula toxunun, sonra “Arabaya at”</li>
                   <li><b>Geri qaytarmaq:</b> səbətdəki şəklə toxunun</li>
