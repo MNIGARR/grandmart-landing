@@ -1,8 +1,28 @@
+/** Filial: ünvan məlum deyilsə yalnız ad göstərilir, xəritə linki adla axtarır. Yeni filialı bura əlavə edin – siyahı özü əlifba ilə düzülür. */
+type Store = { name: string; address?: string; open24?: boolean };
+
+const STORES: Store[] = [
+  { name: 'Altes Plaza' },
+  { name: 'Əhmədli 2', address: 'Sarayevo küçəsi 8C', open24: true },
+  { name: 'Bakıxanov', address: 'Muxtar Fətəliyev küçəsi', open24: true },
+  { name: 'Bülbülə', address: 'Səttar Bəhlulzadə küçəsi 50, Bülbülə qəsəbəsi', open24: true },
+  { name: 'Buzovna' },
+  { name: 'Günəşli' },
+  { name: 'Hökməli' },
+  { name: 'Masazır' },
+  { name: 'Neftçilər', address: 'Rüstəm Rüstəmov küçəsi 35' },
+  { name: 'Saray' },
+  { name: 'Xalqlar Dostluğu', address: 'Bəhruz Nuriyev küçəsi 79' }
+].sort((a, b) => a.name.localeCompare(b.name, 'az'));
+
 /* "Müştəri xidmətləri" səhifəsinin mətnləri. FAQ və şərtlər nümunəvidir – yayımdan əvvəl dəqiqləşdirilməlidir. */
 export const SERVICE = {
   title: 'Müştəri xidmətləri',
   lead: 'Sizin rəyiniz bizim üçün vacibdir',
-  contact: { title: 'Əlaqə', addressLabel: 'Baş ofis', address: 'Bəşir Bünyadov küçəsi 134, Bakı (Bakıxanov qəsəbəsi)', callLabel: 'Qaynar xətt', call: '*0000', mapTitle: 'Baş ofis xəritədə', mapQuery: '134 Bəşir Bünyadov, Baku 1000', mapOpen: 'Google Maps-də aç' },
+  contact: {
+    title: 'Əlaqə', addressLabel: 'Baş ofis', address: 'Bəşir Bünyadov küçəsi 134, Bakı (Bakıxanov qəsəbəsi)', callLabel: 'Qaynar xətt', call: '*0000',
+    storesTitle: 'Megastore filialları', storesLabel: 'Filial seçin', route: 'Yol tarifi', open24: '24 saat', stores: STORES
+  },
   rent: { title: 'İcarəyə verməyə yeriniz var?', text: 'Yeni Megastore filialı üçün uyğun sahəniz varsa, bizə yazın.', more: 'Ətraflı bax' },
   tabsLabel: 'Müştəri xidmətləri bölmələri',
   tabs: { form: 'Rəy bildirmək', faq: 'Tez-tez verilən suallar', rights: 'İstehlakçı hüquqlarının qorunması' },

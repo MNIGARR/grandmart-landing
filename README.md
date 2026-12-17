@@ -64,7 +64,7 @@ src/
     camera/               CameraButton, CameraStudio
     comics/               ComicsShelf, ComicReader, curl.ts (səhifə əyilməsi)
     support/              SupportChat (köməkçi)
-    service/              ServiceCenter, MapEmbed
+    service/              ServiceCenter, MapEmbed, StoreLocator
     lease/ partner/ career/   icarə forması, partnyor, vakansiyalar
     providers/            ShopProvider (səbət), ToastProvider, UIProvider (açıq dialoqlar)
     ui/                   Dialog, Select, Icon, Logo, ProductImage, Section, Reveal, Req, Snow

@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { MapEmbed } from '@/components/service/MapEmbed';
 import { ServiceCenter } from '@/components/service/ServiceCenter';
+import { StoreLocator } from '@/components/service/StoreLocator';
 import { SERVICE } from '@/data/service';
 import { TEXT } from '@/data/text';
 
 const { contact, rent } = SERVICE;
-/** Google Maps ünvan mətni ilə axtarır (açar tələb etmir) */
-const PLACE = encodeURIComponent(contact.mapQuery);
 
 export const metadata: Metadata = { title: SERVICE.title, description: SERVICE.lead };
 
@@ -31,8 +29,8 @@ export default function ServicePage() {
               <dt>{contact.callLabel}</dt>
               <dd><a href={`tel:${contact.call}`}>{contact.call}</a></dd>
             </dl>
-            <MapEmbed src={`https://www.google.com/maps?q=${PLACE}&hl=az&z=16&output=embed`} title={contact.mapTitle} />
-            <a className="svc__maplink" href={`https://www.google.com/maps/search/?api=1&query=${PLACE}`} target="_blank" rel="noopener noreferrer">{contact.mapOpen} <span aria-hidden="true">↗</span></a>
+            <h3 className="svc__stores-title">{contact.storesTitle} <span>{contact.stores.length}</span></h3>
+            <StoreLocator />
           </section>
           <section className="svc__card svc__card--rent">
             <h2>{rent.title}</h2>
