@@ -4,6 +4,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { Marti } from '@/components/mascot/Marti';
 import { Providers } from '@/components/providers/Providers';
+import { RegisterSW } from '@/components/pwa/RegisterSW';
 import { CartBar } from '@/components/shop/CartBar';
 import { CartSheet } from '@/components/shop/CartSheet';
 import { DragToCart } from '@/components/shop/DragToCart';
@@ -24,7 +25,8 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — onlayn supermarket`, template: `%s — ${BRAND.name}` },
   description: `${BRAND.name}: onlayn kataloq, həftəlik kampaniyalar, Ozio və virtual mağaza.`,
-  icons: { icon: '/brand/megastore-logo.png' },
+  icons: { icon: '/brand/megastore-logo.png', apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'default' },
   openGraph: { title: `${BRAND.name} — onlayn supermarket`, siteName: BRAND.name, locale: 'az_AZ', type: 'website' }
 };
 
@@ -62,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Marti />
           <SupportChat />
           <Snow />
+          <RegisterSW />
         </Providers>
         <noscript><p style={{ padding: 16, textAlign: 'center' }}>Səhifənin tam işləməsi üçün brauzerdə JavaScript-i aktiv edin.</p></noscript>
       </body>

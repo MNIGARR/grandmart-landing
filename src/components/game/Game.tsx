@@ -325,6 +325,7 @@ export function Game() {
                 </button>
                 <p className="game__cam">{CAMERA_TEXT.gameText}</p>
                 <CameraButton className="btn btn--ghost" />
+                <Link className="btn btn--ghost" href="/" replace>Sayta geri dön</Link>
               </>
             )}
           </div>
