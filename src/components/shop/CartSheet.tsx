@@ -1,9 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useShop } from '@/components/providers/ShopProvider';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useUI } from '@/components/providers/UIProvider';
+import { CartIcon } from '@/components/ui/CartIcon';
 import { CloseButton, Dialog } from '@/components/ui/Dialog';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { PRODUCT_BY_ID } from '@/data/products';
@@ -24,6 +26,7 @@ function CartBody() {
   const { decrease } = useCartActions();
   const { run } = useActions();
   const toast = useToast();
+  const router = useRouter();
 
   const [step, setStep] = useState<Step>('cart');
   const [digits, setDigits] = useState('');
@@ -39,13 +42,10 @@ function CartBody() {
     setStep('choose');
   };
 
-  /** 2-ci seçim: əvvəlki axın – sifariş saytda qəbul olunur */
+  /** 2-ci seçim: checkout səhifəsində mağaza, gün/saat seçilir və ödənilir */
   const orderHere = () => {
-    const no = `GM-${String(Date.now()).slice(-6)}`;
-    const sum = money(cartTotal);
-    clearCart();
     closeCart();
-    toast(TEXT.toast.order(no, sum), 'success', '✓', 6000);
+    router.push('/checkout');
   };
 
   const submitPhone = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -87,7 +87,7 @@ function CartBody() {
           <ul className="sheet__list">
             {lines.length === 0 && (
               <li className="sheet__empty">
-                <span className="emoji" aria-hidden="true">🛒</span>
+                <span className="sheet__empty-ico" aria-hidden="true"><CartIcon /></span>
                 {C.sheetEmpty}<br /><br />
                 <button className="btn btn--primary btn--sm" type="button" onClick={() => { closeCart(); run('catalog'); }}>{C.goShop}</button>
               </li>
@@ -121,7 +121,7 @@ function CartBody() {
             <span className="choice__text"><b>{C.optOzio}</b><small>{C.optOzioText}</small></span>
           </button>
           <button className="choice" type="button" onClick={orderHere}>
-            <span className="choice__icon" aria-hidden="true">🛒</span>
+            <span className="choice__icon choice__icon--cart" aria-hidden="true"><CartIcon /></span>
             <span className="choice__text"><b>{C.optSite}</b><small>{C.optSiteText}</small></span>
           </button>
         </div>

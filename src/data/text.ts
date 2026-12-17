@@ -88,7 +88,7 @@ export const TEXT = {
     optOzio: 'Ozio səbətinə əlavə et',
     optOzioText: 'Telefon nömrənizi yazın və təsdiqləyin – səbət Ozio hesabınıza əlavə olunacaq.',
     optSite: 'Burada sifariş ver',
-    optSiteText: 'Sifarişi saytda rəsmiləşdirin, Megastore sizinlə əlaqə saxlayacaq.',
+    optSiteText: 'Mağaza, gün və saat seçin, onlayn ödəyin – sifarişi mağazadan götürün.',
     phoneTitle: 'Ozio üçün telefon nömrəsi',
     phoneLead: 'Ozio hesabınızın bağlı olduğu nömrəni yazın.',
     phoneLabel: 'Mobil nömrə',
@@ -182,7 +182,6 @@ export const TEXT = {
   toast: {
     added: (n: string) => `${n} səbətə əlavə olundu`,
     removed: (n: string) => `${n} səbətdən çıxarıldı`,
-    order: (no: string, s: string) => `Sifarişiniz qəbul olundu! Nömrə: ${no}. Məbləğ: ${s}. Tezliklə sizinlə əlaqə saxlayacağıq.`,
     emptyCart: 'Səbət boşdur – əvvəlcə məhsul əlavə edin.',
     b2b: 'Sorğunuz göndərildi.'
   },

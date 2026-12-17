@@ -153,6 +153,23 @@ export function HeroIntro() {
     const redraw = () => { drawnAt = -1; };
     video.addEventListener('seeked', redraw);
     video.addEventListener('loadeddata', redraw);
+    /*
+     * Telefonların aparat dekoderi (Samsung/Android) ilk dayanmış kadrı səhv rəng formatında (U/V dəyişik: bənövşəyi səma, yaşıl Yer)
+     * çəkə bilir, oynamağa başlayandan bir neçə kadr sonra düzəlir. Ona görə video oynayıb ilk kadrları dekodlayana qədər gizlidir
+     * (intro.css: .intro__video.is-live) – bu vaxt arxada eyni kadr olan poster görünür.
+     */
+    let live = false, liveTimer = 0;
+    video.classList.remove('is-live');
+    const goLive = () => { if (live) return; live = true; window.clearTimeout(liveTimer); video.classList.add('is-live'); };
+    type FrameVideo = HTMLVideoElement & { requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number };
+    const onFrame = (_now: number, meta: { mediaTime: number }) => {
+      if (meta.mediaTime >= 0.25) goLive(); else (video as FrameVideo).requestVideoFrameCallback?.(onFrame);
+    };
+    const onPlaying = () => {
+      if ((video as FrameVideo).requestVideoFrameCallback) (video as FrameVideo).requestVideoFrameCallback!(onFrame);
+      else liveTimer = window.setTimeout(goLive, 500);
+    };
+    video.addEventListener('playing', onPlaying, { once: true });
     /** open – video ekrandadır; leaving – sayta keçid gedir; closed – sayt görünür */
     let mode: 'open' | 'leaving' | 'closed' = 'open';
     const bornAt = performance.now();
@@ -325,7 +342,7 @@ export function HeroIntro() {
         for (const li of storyText?.children ?? []) li.classList.toggle('is-said', ct >= Number((li as HTMLElement).dataset.at));
       }
       // videonun örtmədiyi yer (telefonda yuxarı-aşağı, enli ekranda yanlar) onun öz bulanıq rəngləri ilə dolur
-      if (ambient && drawnAt !== video.currentTime && !video.seeking) {
+      if (ambient && live && drawnAt !== video.currentTime && !video.seeking) {
         drawnAt = video.currentTime;
         ambient.drawImage(video, 0, 0, ambient.canvas.width, ambient.canvas.height);
       }
@@ -365,6 +382,8 @@ export function HeroIntro() {
       if (ctrl.signal.aborted) return;
       video.currentTime = 0;
       ready = true;
+      // oynatma başlamasa belə (məs. brauzer play-i rədd edərsə) video əbədi gizli qalmasın
+      liveTimer = window.setTimeout(goLive, 3000);
       if (pending && mode === 'open') step(pending);
       pending = 0;
       // qarşılama ekranı çəkilir, video görünür; ilk hərəkət özü oynayır: robot yaxınlaşıb dayanana (ilk hərəkətin sonuna) qədər, sonra sürüşdürməni gözləyir
@@ -458,6 +477,8 @@ export function HeroIntro() {
       window.clearTimeout(timeout);
       window.clearTimeout(autoplay);
       window.clearTimeout(capTimer);
+      window.clearTimeout(liveTimer);
+      video.removeEventListener('playing', onPlaying);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
