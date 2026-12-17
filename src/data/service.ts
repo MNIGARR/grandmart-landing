@@ -1,3 +1,5 @@
+import { compareAz } from '@/lib/az-sort';
+
 /** Filial: ünvan məlum deyilsə yalnız ad göstərilir, xəritə linki adla axtarır. Yeni filialı bura əlavə edin – siyahı özü əlifba ilə düzülür. */
 type Store = { name: string; address?: string; open24?: boolean };
 
@@ -13,7 +15,7 @@ const STORES: Store[] = [
   { name: 'Neftçilər', address: 'Rüstəm Rüstəmov küçəsi 35' },
   { name: 'Saray' },
   { name: 'Xalqlar Dostluğu', address: 'Bəhruz Nuriyev küçəsi 79' }
-].sort((a, b) => a.name.localeCompare(b.name, 'az'));
+].sort((a, b) => compareAz(a.name, b.name));
 
 /* "Müştəri xidmətləri" səhifəsinin mətnləri. FAQ və şərtlər nümunəvidir – yayımdan əvvəl dəqiqləşdirilməlidir. */
 export const SERVICE = {
@@ -21,7 +23,9 @@ export const SERVICE = {
   lead: 'Sizin rəyiniz bizim üçün vacibdir',
   contact: {
     title: 'Əlaqə', addressLabel: 'Baş ofis', address: 'Bəşir Bünyadov küçəsi 134, Bakı (Bakıxanov qəsəbəsi)', callLabel: 'Qaynar xətt', call: '*0000',
-    storesTitle: 'Megastore filialları', storesLabel: 'Filial seçin', route: 'Yol tarifi', open24: '24 saat', stores: STORES
+    storesTitle: 'Megastore filialları', storesLabel: 'Filial seçin', route: 'Yol tarifi', open24: '24 saat',
+    allLabel: 'Bütün Megastore marketləri', allText: (n: number) => `Azərbaycan üzrə ${n} filial · xəritədə hamısı göstərilir`,
+    stores: STORES
   },
   rent: { title: 'İcarəyə verməyə yeriniz var?', text: 'Yeni Megastore filialı üçün uyğun sahəniz varsa, bizə yazın.', more: 'Ətraflı bax' },
   tabsLabel: 'Müştəri xidmətləri bölmələri',

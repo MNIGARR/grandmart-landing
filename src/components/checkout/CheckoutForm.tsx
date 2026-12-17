@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useShop } from '@/components/providers/ShopProvider';
+import { Receipt, type ReceiptData } from '@/components/checkout/Receipt';
 import { CartIcon } from '@/components/ui/CartIcon';
 import { Req } from '@/components/ui/Req';
 import { Select } from '@/components/ui/Select';
@@ -11,7 +12,7 @@ import { CHECKOUT as C, PICKUP } from '@/data/checkout';
 import { PRODUCT_BY_ID } from '@/data/products';
 import { SERVICE } from '@/data/service';
 import { useClientValue } from '@/hooks/useClientValue';
-import { cardDigits, dayLabel, formatCard, formatExpiry, fullMoment, luhn, payOrder, pickupDays, pickupMoment, pickupSlots, validExpiry } from '@/lib/checkout';
+import { cardDigits, dayLabel, formatCard, formatExpiry, fullMoment, luhn, payOrder, pickupDays, pickupMoment, pickupSlots, receiptDate, validExpiry } from '@/lib/checkout';
 import { money } from '@/lib/format';
 import { formatLocal, isMobile, localDigits } from '@/lib/ozio';
 
@@ -21,7 +22,6 @@ const STORE_OPTIONS = STORES.map((s, i) => ({ value: String(i), label: `Megastor
 const BUCKET = 5 * 60_000;
 
 type Errors = Partial<Record<'store' | 'day' | 'time' | 'name' | 'phone' | 'card' | 'exp' | 'cvv' | 'pay', string>>;
-interface Done { no: string; store: string; when: string; sum: string }
 
 export function CheckoutForm() {
   const { cart, cartTotal, clearCart } = useShop();
@@ -38,25 +38,24 @@ export function CheckoutForm() {
   const [cvv, setCvv] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [paying, setPaying] = useState(false);
-  const [done, setDone] = useState<Done | null>(null);
+  const [done, setDone] = useState<ReceiptData | null>(null);
 
   const clear = (k: keyof Errors) => setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
   const lines = [...new Set(cart)].map((id) => ({ p: PRODUCT_BY_ID[id], q: cart.filter((x) => x === id).length }));
 
   if (done) {
     return (
-      <div className="co-done" role="status">
-        <span className="co-done__tick" aria-hidden="true">✓</span>
-        <h1>{C.doneTitle}</h1>
-        <p>{C.doneText(done.no)}</p>
-        <dl>
-          <div><dt>{C.doneWhere}</dt><dd>{done.store}</dd></div>
-          <div><dt>{C.doneWhen}</dt><dd>{done.when}</dd></div>
-          <div><dt>{C.doneSum}</dt><dd>{done.sum}</dd></div>
-        </dl>
+      <div className="co-done co-done--receipt">
+        <div className="co-done__top" role="status">
+          <span className="co-done__tick" aria-hidden="true">✓</span>
+          <h1>{C.doneTitle}</h1>
+          <p>{C.doneText(done.no)}</p>
+        </div>
+        <Receipt r={done} />
         <small>{C.doneHint}</small>
         <div className="co-done__actions">
-          <Link className="btn btn--primary" href="/">{C.doneHome}</Link>
+          <button className="btn btn--primary" type="button" onClick={() => window.print()}>{C.print}</button>
+          <Link className="btn btn--ghost" href="/">{C.doneHome}</Link>
           <Link className="btn btn--ghost" href="/k/all">{C.doneShop}</Link>
         </div>
       </div>
@@ -111,9 +110,14 @@ export function CheckoutForm() {
       const s = STORES[Number(store)];
       setDone({
         no: `GM-${String(Date.now()).slice(-6)}`,
+        paidAt: receiptDate(new Date()),
         store: `Megastore | ${s.name}${s.address ? `, ${s.address}` : ''}`,
         when: fullMoment(pickupMoment(day!, time, fresh)),
-        sum: money(cartTotal)
+        name: name.trim(),
+        phone: formatLocal(phone),
+        last4: card.slice(-4),
+        lines: lines.map(({ p, q }) => ({ name: p.name, size: p.size, qty: q, price: p.price })),
+        total: cartTotal
       });
       clearCart();
       window.scrollTo({ top: 0 });

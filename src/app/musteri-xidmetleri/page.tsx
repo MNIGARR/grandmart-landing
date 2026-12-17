@@ -35,9 +35,9 @@ export default function ServicePage() {
           <section className="svc__card svc__card--rent">
             <h2>{rent.title}</h2>
             <p>{rent.text}</p>
-            {/* Megastore filialının fotosu: kartın boş qalan hissəsini doldurur */}
-            <Image className="svc__rent-photo" src="/brand/store-rent.webp" alt="Megastore supermarketinin binası" width={2000} height={1125} sizes="(max-width: 760px) 100vw, 900px" />
             <Link className="btn btn--light" href="/icare">{rent.more}</Link>
+            {/* Megastore filialının fotosu: tam göstərilir, kartın altına oturur */}
+            <Image className="svc__rent-photo" src="/brand/store-rent.webp" alt="Megastore supermarketinin binası" width={2000} height={1125} sizes="(max-width: 760px) 100vw, 900px" />
           </section>
         </div>
         <ServiceCenter />

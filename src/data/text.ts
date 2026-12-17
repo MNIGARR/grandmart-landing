@@ -87,7 +87,7 @@ export const TEXT = {
     back: 'Geri',
     optOzio: 'Ozio səbətinə əlavə et',
     optOzioText: 'Telefon nömrənizi yazın və təsdiqləyin – səbət Ozio hesabınıza əlavə olunacaq.',
-    optSite: 'Burada sifariş ver',
+    optSite: 'Yolüstü sifariş',
     optSiteText: 'Mağaza, gün və saat seçin, onlayn ödəyin – sifarişi mağazadan götürün.',
     methodTitle: 'Ozio-ya necə əlavə edək?',
     methodPhone: 'Telefon nömrəsi ilə',

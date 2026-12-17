@@ -71,6 +71,18 @@ export const CHECKOUT = {
   doneWhen: 'Götürmə vaxtı',
   doneSum: 'Ödənilən məbləğ',
   doneHint: 'Sifarişi götürərkən nömrəni mağaza əməkdaşına göstərin.',
+  receiptTitle: 'Virtual qəbz',
+  receiptNo: 'Sifariş nömrəsi',
+  receiptQrAlt: (no: string) => `Sifariş nömrəsi ${no} üçün QR kod`,
+  receiptPaidAt: 'Ödəniş vaxtı',
+  receiptCustomer: 'Müştəri',
+  receiptMethod: 'Ödəniş üsulu',
+  receiptCard: (last4: string) => `Bank kartı •••• ${last4}`,
+  receiptItems: 'Məhsullar',
+  receiptSum: 'Məbləğ',
+  receiptTotal: 'Cəmi ödənilib',
+  receiptNote: 'Bu qəbz nümunəvidir və rəsmi fiskal çek deyil.',
+  print: 'Qəbzi yüklə / çap et',
   doneHome: 'Ana səhifə',
   doneShop: 'Alış-verişə davam et'
 } as const;

@@ -85,3 +85,6 @@ export async function payOrder(amount: number): Promise<void> {
   void amount;
   await new Promise((resolve) => setTimeout(resolve, 900));
 }
+
+/** "18.12.2026, 13:30" – qəbzdəki ödəniş vaxtı */
+export const receiptDate = (d: Date): string => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${hhmm(d.getHours() * 60 + d.getMinutes())}`;
