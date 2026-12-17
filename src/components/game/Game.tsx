@@ -53,6 +53,10 @@ export function Game() {
   const need = Object.entries(data.need);
   const missing = need.map(([id, n]) => [id, n - countOf(basket, id)] as const).filter(([, n]) => n > 0);
   const extra = [...new Set(basket.map((b) => b.id))].map((id) => [id, countOf(basket, id) - (data.need[id] ?? 0)] as const).filter(([, n]) => n > 0);
+  /** siyahı dəqiq yığılıb: nə çatışan, nə artıq məhsul var (səbət dəyişəndə özü yenidən hesablanır) */
+  const ready = basket.length > 0 && missing.length === 0 && extra.length === 0;
+  /** ödəniş düyməsi yalnız kassada (və ya barkod oxunarkən) görünür; qalan vaxt yerini səbət siyahısı tutur */
+  const showPay = (atTill || scanning) && basket.length > 0;
 
 
   // səhnənin callback-ləri həmişə son vəziyyəti görsün
@@ -206,7 +210,7 @@ export function Game() {
   const last = level === GAME_LEVELS.length - 1;
 
   return (
-    <div className="game">
+    <div className={`game${showPay ? ' is-till' : ''}`}>
       <canvas ref={canvasRef} aria-label="Virtual supermarket: gəzin və rəflərdən məhsul götürün" />
       <div className="game__tip" ref={tipRef} hidden />
       {locked && <span className="game__cross" aria-hidden="true" />}
@@ -224,19 +228,26 @@ export function Game() {
         </aside>
       )}
 
-      <aside className="game__list" aria-label="Alış-veriş siyahısı">
+      <aside className={`game__list${ready ? ' is-ready' : ''}`} aria-label="Alış-veriş siyahısı">
         <p>Mərhələ {level + 1} / {GAME_LEVELS.length}</p>
         <h1>{data.title}</h1>
-        <ul>
-          {need.map(([id, n]) => {
-            const have = countOf(basket, id);
-            return (
-              <li key={id} className={have === n ? 'is-ok' : have > n ? 'is-over' : undefined}>
-                <span>{name(id)}</span><b>{have}/{n}</b>
-              </li>
-            );
-          })}
-        </ul>
+        {ready ? (
+          <div className="game__done" role="status">
+            <span aria-hidden="true">✓</span>
+            <strong>{atTill ? 'Siyahı tamamdır – “Kassada yoxlat” düyməsinə basın' : 'Siyahını tamamladınız, kassaya yaxınlaşın'}</strong>
+          </div>
+        ) : (
+          <ul>
+            {need.map(([id, n]) => {
+              const have = countOf(basket, id);
+              return (
+                <li key={id} className={have === n ? 'is-ok' : have > n ? 'is-over' : undefined}>
+                  <span>{name(id)}</span><b>{have}/{n}</b>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </aside>
 
       <div className="game__top">
@@ -263,9 +274,11 @@ export function Game() {
           {!basket.length && <li className="game__empty">Səbət boşdur – rəfdəki məhsula klikləyin</li>}
           {basket.length > 0 && <li className="game__empty game__undo">Backspace / sağ klik – sonuncunu rəfə qaytar</li>}
         </ul>
-        <button className="game__pay" type="button" disabled={!atTill || !basket.length || phase !== 'play' || scanning || !!held} onClick={check}>
-          {scanning ? 'Barkodlar oxunur…' : atTill ? 'Kassada yoxlat' : 'Kassanın qarşısına keçin'}
-        </button>
+        {showPay && (
+          <button className="game__pay" type="button" disabled={phase !== 'play' || scanning || !!held} onClick={check}>
+            {scanning ? 'Barkodlar oxunur…' : 'Kassada yoxlat'}
+          </button>
+        )}
       </div>
 
       <div className="game__stick" aria-label="Hərəkət cövstikası" ref={baseRef} {...stickEvents}>

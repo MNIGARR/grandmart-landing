@@ -127,6 +127,11 @@
 .game__list li { display: flex; justify-content: space-between; gap: 10px; }
 .game__list li.is-ok { color: #5fe08a; }
 .game__list li.is-over { color: #ff7b7b; }
+/* siyahı tamam: maddələr əvəzinə təbrik və növbəti addım */
+.game__done { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: #5fe08a; font-size: 15px; line-height: 1.35; }
+.game__done span { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #5fe08a; color: #0e2a17; font-weight: 800; }
+.game__done strong { font-weight: 700; }
+.game__list.is-ready { border-color: rgb(95 224 138 / .6); }
 .game__top { position: absolute; top: var(--gt); right: var(--gxr); display: flex; gap: 8px; }
 .game__top > * { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: var(--r-sm); font-weight: 700; color: #fff; text-decoration: none; font-variant-numeric: tabular-nums; }
 .game__msg { position: absolute; left: 50%; top: calc(var(--gt) + 56px); translate: -50% 0; width: max-content; max-width: min(560px, calc(100vw - 28px)); padding: 0; border-radius: var(--r-sm); font-weight: 600; text-align: center; text-wrap: balance; pointer-events: none; }
@@ -199,19 +204,22 @@
 
 /* ---------- telefon, dik ---------- */
 @media (max-width: 640px) and (orientation: portrait) {
-  .game { --dock: 124px; }
+  /* aşağı panel: bir sıra (yekun + səbət siyahısı); kassada ödəniş düyməsi yuxarıdan əlavə olunur */
+  .game { --dock: 64px; }
+  .game.is-till { --dock: 124px; }
   /* sağ yuxarıda vaxt və çıxış alt-alta: siyahıya daha çox yer qalır */
   .game__top { flex-direction: column; align-items: flex-end; gap: 6px; }
   .game__top > * { height: 38px; padding: 0 12px; font-size: 14px; }
   .game__list { width: min(260px, calc(100vw - var(--gx) - var(--gxr) - 92px)); padding: 10px 12px; }
   .game__list h1 { font-size: 17px; }
   .game__list ul { font-size: 13px; gap: 4px; }
-  /* aşağı panel: yuxarıda səbət, altda yekun + ödəniş (3 sıra əvəzinə 2 sıra) */
   .game__bottom { flex-wrap: wrap; align-items: stretch; gap: 8px; }
-  .game__basket { order: -1; flex: 1 0 100%; min-height: 64px; }
-  .game__sum { grid-template-columns: auto; min-width: 92px; padding: 6px 12px; }
+  .game__basket { flex: 1; height: 64px; min-height: 0; padding: 5px 8px; }
+  .game__basket button, .game__basket .pimg { width: 50px; height: 50px; }
+  .game__sum { grid-template-columns: auto; min-width: 92px; height: 64px; padding: 0 12px; }
   .game__sum span { display: none; }
-  .game__pay { flex: 1; min-width: 0; height: 52px; padding: 0 10px; font-size: 15px; }
+  .game__pay { order: -1; flex: 1 0 100%; height: 52px; padding: 0 10px; font-size: 16px; }
+  .game__done { font-size: 14px; }
   .game__stick { width: 112px; height: 112px; left: var(--gx); bottom: calc(var(--gb) + var(--dock) + 12px); }
   .game__stick i { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
   /* məhsul kartı cövstikanın sağında, aşağı panelin üstündə: nə cövstikanı, nə məhsulu örtür */
@@ -231,6 +239,8 @@
   .game__list p { font-size: 11px; }
   .game__list h1 { font-size: 14px; margin: 0 0 4px; }
   .game__list ul { font-size: 12px; gap: 2px; }
+  .game__done { font-size: 13px; margin-top: 4px; }
+  .game__done span { width: 22px; height: 22px; font-size: 13px; }
   .game__top > * { height: 36px; min-height: 0; padding: 0 12px; font-size: 14px; }
   .game__bottom { gap: 8px; }
   .game__basket { min-height: 56px; padding: 6px 8px; }
@@ -265,6 +275,8 @@
   .game__list p { font-size: 14px; }
   .game__list h1 { font-size: 24px; margin-bottom: 12px; }
   .game__list ul { font-size: 16px; gap: 8px; }
+  .game__done { font-size: 18px; gap: 12px; }
+  .game__done span { width: 34px; height: 34px; font-size: 18px; }
   .game__top { gap: 10px; }
   .game__top > * { height: 50px; padding: 0 20px; font-size: 18px; }
   /* bildiriş siyahının üstünə düşməsin: cövstikanın üstündə, orta hissədə */
