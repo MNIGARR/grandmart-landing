@@ -124,3 +124,17 @@
 .sheet__done { justify-items: center; text-align: center; padding-block: 30px 26px; }
 .sheet__tick { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #ee2562; color: #fff; font-size: 32px; font-weight: 800; }
 .sheet__done p { max-width: 38ch; line-height: 1.5; }
+
+/* Ozio: telefon və ya QR kod seçimi */
+.choice--method { --ozio: #ee2562; }
+.choice--method:hover { border-color: var(--ozio); }
+.choice--method .choice__icon { color: var(--ozio); background: color-mix(in srgb, var(--ozio) 12%, var(--c-surface)); transition: background .2s, color .2s; }
+.choice--method .choice__icon .ico { width: auto; height: auto; background: none; color: inherit; }
+.choice--method .choice__icon svg { width: 28px; height: 28px; }
+.choice--method:hover .choice__icon { background: var(--ozio); color: #fff; }
+.sheet__qr { justify-items: center; text-align: center; }
+.sheet__qr .sheet__lead { max-width: 40ch; }
+.qr { display: block; width: min(240px, 100%); aspect-ratio: 1; border-radius: 16px; border: 6px solid #fff; box-shadow: 0 10px 26px -14px rgb(0 0 0 / .5); }
+.sheet__qr .btn { width: 100%; }
+.sheet__apps { color: var(--c-muted); }
+.sheet__apps a { color: #ee2562; font-weight: 700; }

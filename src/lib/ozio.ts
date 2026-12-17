@@ -25,3 +25,15 @@ export async function sendCartToOzio(phone: string, items: readonly string[]): P
   void phone; void items;
   await new Promise((resolve) => setTimeout(resolve, 700));
 }
+
+/**
+ * QR kodun içindəki Ozio səbət linki: "ozio://cart?items=id:say,id:say".
+ * DİQQƏT: Ozio-nun real "səbəti açan link" formatı bu layihəyə məlum deyil – bu, yer tutucudur.
+ * Ozio tərəfi dəqiq formatı (və ya veb link) verəndə yalnız bu funksiya dəyişir.
+ */
+export function ozioCartLink(items: readonly string[]): string {
+  const qty = new Map<string, number>();
+  items.forEach((id) => qty.set(id, (qty.get(id) ?? 0) + 1));
+  const list = [...qty].map(([id, n]) => `${id}:${n}`).join(',');
+  return `ozio://cart?items=${list}`;
+}
