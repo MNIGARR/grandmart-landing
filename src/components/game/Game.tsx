@@ -287,7 +287,14 @@ export function Game() {
                 <h2 id="gameCardTitle">{data.title}</h2>
                 <p>{data.story}</p>
                 <ul className="game__need">{need.map(([id, n]) => <li key={id}>{n} × {name(id)}</li>)}</ul>
-                <p className="game__how"><b>Gəzmək:</b> W A S D (telefonda sol alt küncdəki cövstika: yumrunu tutub istiqamətə sürüşdürün) · <b>Baxmaq:</b> siçanı tərpədin (telefonda ekranı barmaqla çəkin), <b>Fasilə:</b> Esc · <b>Götürmək:</b> nişangahı məhsula tuşlayıb klikləyin – məhsul gözünüzün qarşısına gəlir; klik / Enter – arabaya atır, sağ klik / Backspace – rəfə qaytarır · Arabadakı sonuncunu da Backspace və ya sağ klik rəfə qaytarır · Sonda piştaxtanın qarşısındakı sarı zonada dayanın – kassir barkodları oxudur.</p>
+                <ul className="game__how game__how--touch">
+                  <li><b>Gəzmək:</b> sol alt küncdəki cövstika</li>
+                  <li><b>Baxmaq:</b> ekranı barmaqla çəkin</li>
+                  <li><b>Götürmək:</b> məhsula toxunun, sonra “Arabaya at”</li>
+                  <li><b>Geri qaytarmaq:</b> səbətdəki şəklə toxunun</li>
+                  <li><b>Ödəniş:</b> sarı zonada dayanıb “Kassada yoxlat” düyməsinə basın</li>
+                </ul>
+                <p className="game__how game__how--kbd"><b>Gəzmək:</b> W A S D (telefonda sol alt küncdəki cövstika: yumrunu tutub istiqamətə sürüşdürün) · <b>Baxmaq:</b> siçanı tərpədin (telefonda ekranı barmaqla çəkin), <b>Fasilə:</b> Esc · <b>Götürmək:</b> nişangahı məhsula tuşlayıb klikləyin – məhsul gözünüzün qarşısına gəlir; klik / Enter – arabaya atır, sağ klik / Backspace – rəfə qaytarır · Arabadakı sonuncunu da Backspace və ya sağ klik rəfə qaytarır · Sonda piştaxtanın qarşısındakı sarı zonada dayanın – kassir barkodları oxudur.</p>
                 <button className="btn btn--primary" type="button" onClick={play}>Başla</button>
                 {level > 0 && <button className="btn btn--ghost" type="button" onClick={() => start(0)}>Birinci mərhələdən</button>}
                 <CameraButton className="btn btn--ghost" />

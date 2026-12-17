@@ -113,26 +113,26 @@
 }
 
 /* ---------- Oyun ekranı ---------- */
-.game { overscroll-behavior: none; position: fixed; inset: 0; z-index: 90; background: #d9ddda; color: #fff1ee; user-select: none; -webkit-user-select: none; }
+.game { --gx: max(14px, env(safe-area-inset-left)); --gxr: max(14px, env(safe-area-inset-right)); --gt: max(14px, env(safe-area-inset-top)); --gb: max(14px, env(safe-area-inset-bottom)); --dock: 72px; overscroll-behavior: none; position: fixed; inset: 0; z-index: 90; background: #d9ddda; color: #fff1ee; user-select: none; -webkit-user-select: none; }
 .game canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; }
 @media (pointer: coarse) { .game canvas { cursor: grab; } .game__resume { display: none; } }
 /* nişangah və kilid ipucu */
 .game__cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; translate: -50% -50%; pointer-events: none; background: linear-gradient(#fff, #fff) 50% 0 / 2px 7px, linear-gradient(#fff, #fff) 50% 100% / 2px 7px, linear-gradient(#fff, #fff) 0 50% / 7px 2px, linear-gradient(#fff, #fff) 100% 50% / 7px 2px; background-repeat: no-repeat; filter: drop-shadow(0 0 2px #000); }
 .game__resume { position: absolute; left: 50%; top: 62%; translate: -50% 0; padding: 9px 16px; border-radius: var(--r-sm); background: rgb(28 12 11 / .82); color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap; pointer-events: none; }
 .game__list, .game__top > *, .game__basket, .game__msg:not(:empty), .game__tip, .game__pad button { background: rgb(28 12 11 / .82); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(10px); }
-.game__list { position: absolute; top: 14px; left: 14px; width: min(300px, 62vw); padding: 14px 16px; border-radius: var(--r-md); }
+.game__list { position: absolute; top: var(--gt); left: var(--gx); width: min(300px, 62vw); padding: 14px 16px; border-radius: var(--r-md); }
 .game__list p { font-size: 12.5px; color: #c4ada9; font-weight: 600; }
 .game__list h1 { font-size: 20px; color: #fff; margin: 2px 0 10px; }
 .game__list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 14px; }
 .game__list li { display: flex; justify-content: space-between; gap: 10px; }
 .game__list li.is-ok { color: #5fe08a; }
 .game__list li.is-over { color: #ff7b7b; }
-.game__top { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+.game__top { position: absolute; top: var(--gt); right: var(--gxr); display: flex; gap: 8px; }
 .game__top > * { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: var(--r-sm); font-weight: 700; color: #fff; text-decoration: none; font-variant-numeric: tabular-nums; }
-.game__msg { position: absolute; left: 50%; top: 70px; translate: -50% 0; padding: 0; border-radius: var(--r-sm); font-weight: 600; white-space: nowrap; pointer-events: none; }
+.game__msg { position: absolute; left: 50%; top: calc(var(--gt) + 56px); translate: -50% 0; width: max-content; max-width: min(560px, calc(100vw - 28px)); padding: 0; border-radius: var(--r-sm); font-weight: 600; text-align: center; text-wrap: balance; pointer-events: none; }
 .game__msg:not(:empty) { padding: 8px 16px; }
 .game__tip { position: absolute; z-index: 2; padding: 7px 11px; border-radius: var(--r-sm); font-size: 13.5px; font-weight: 600; pointer-events: none; white-space: nowrap; }
-.game__bottom { position: absolute; left: 14px; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 10px; }
+.game__bottom { position: absolute; left: var(--gx); right: var(--gxr); bottom: var(--gb); display: flex; align-items: flex-end; gap: 10px; }
 .game__basket { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; min-height: 72px; margin: 0; padding: 8px 10px; list-style: none; overflow-x: auto; border-radius: var(--r-md); }
 .game__basket button { position: relative; display: block; width: 54px; height: 54px; padding: 0; border: 0; border-radius: var(--r-sm); overflow: hidden; background: #fff; }
 .game__basket .pimg { width: 54px; height: 54px; object-fit: cover; }
@@ -140,7 +140,7 @@
 .game__empty { color: #c4ada9; font-size: 14px; }
 .game__pay { flex: none; height: 52px; padding: 0 20px; border: 0; border-radius: var(--r-md); background: var(--c-yellow); color: #2a1500; font-weight: 800; }
 .game__pay:disabled { background: rgb(28 12 11 / .82); color: #c4ada9; cursor: default; }
-.game__pad { position: absolute; right: 14px; bottom: 104px; display: grid; grid-template-columns: repeat(3, 48px); gap: 6px; }
+.game__pad { position: absolute; right: var(--gxr); bottom: calc(var(--gb) + var(--dock) + 14px); display: grid; grid-template-columns: repeat(3, 48px); gap: 6px; }
 .game__pad button { height: 48px; border-radius: var(--r-sm); color: #fff; font-size: 18px; touch-action: none; }
 .game__pad button:active { background: var(--c-yellow); color: #2a1500; }
 .game__overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: rgb(20 8 7 / .6); backdrop-filter: blur(4px); }
@@ -157,7 +157,7 @@
 .game__stars { font-size: 38px; color: #ffb800 !important; }
 .game__stars span { color: var(--c-border); }
 /* rəfdən götürülən məhsulun kartı */
-.game__item { position: absolute; z-index: 3; right: max(14px, 4vw); top: 50%; translate: 0 -50%; width: min(250px, 44vw); display: grid; gap: 4px; justify-items: start; padding: 16px; border-radius: var(--r-md); background: #fff; color: #221716; box-shadow: 0 24px 50px -16px rgb(0 0 0 / .6), 0 0 0 4px rgb(255 210 63 / .55); animation: game-item .28s var(--ease-out); }
+.game__item { position: absolute; z-index: 3; right: max(var(--gxr), 4vw); top: 50%; translate: 0 -50%; width: min(250px, 44vw); display: grid; gap: 4px; justify-items: start; padding: 16px; border-radius: var(--r-md); background: #fff; color: #221716; box-shadow: 0 24px 50px -16px rgb(0 0 0 / .6), 0 0 0 4px rgb(255 210 63 / .55); animation: game-item .28s var(--ease-out); }
 @keyframes game-item { from { opacity: 0; translate: 24px -50%; } }
 .game__item .pimg { width: 96px; height: 96px; border-radius: var(--r-sm); object-fit: cover; }
 .game__item small { margin-top: 6px; color: var(--c-primary); font-weight: 800; font-size: 11.5px; letter-spacing: .06em; }
@@ -174,29 +174,13 @@
 @keyframes game-pop { from { scale: 0; rotate: -90deg; } }
 @media (pointer: coarse) { .game__undo { display: none; } }
 .game__undo { flex: none; margin-left: auto; padding-left: 8px; font-size: 12.5px; white-space: nowrap; }
-@media (max-width: 640px) {
-  .game__item { animation: none; top: auto; bottom: 176px; translate: 0 0; right: 170px; left: 14px; width: auto; padding: 10px 12px; grid-template-columns: 56px 1fr; column-gap: 10px; align-items: center; }
-  .game__item .pimg { grid-row: span 3; width: 56px; height: 56px; }
-  .game__item button { grid-column: 1 / -1; height: 36px; }
-  .game__item h2 { font-size: 14px; }
-  .game__item b { font-size: 18px; }
-  .game__list { width: 190px; padding: 10px 12px; }
-  .game__list h1 { font-size: 16px; }
-  .game__list ul { font-size: 12.5px; }
-  .game__bottom { flex-direction: column; align-items: stretch; }
-  .game__pad { bottom: 160px; grid-template-columns: repeat(3, 44px); }
-  .game__pad button { height: 44px; }
-  .game__msg { top: auto; bottom: 280px; }
-}
-
 /* telefon: PUBG kimi cövstika – yumrunu tutub dairənin içində sürüşdürün */
-.game__stick { display: none; position: absolute; left: 22px; bottom: 120px; z-index: 2; width: 132px; height: 132px; border-radius: 50%; touch-action: none; background: rgb(28 12 11 / .5); border: 2px solid rgb(255 255 255 / .28); backdrop-filter: blur(6px); }
+.game__stick { display: none; position: absolute; left: calc(var(--gx) + 8px); bottom: calc(var(--gb) + var(--dock) + 14px); z-index: 2; width: 132px; height: 132px; border-radius: 50%; touch-action: none; background: rgb(28 12 11 / .5); border: 2px solid rgb(255 255 255 / .28); backdrop-filter: blur(6px); }
 .game__stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe27a, var(--c-yellow) 60%, #e0a800); box-shadow: 0 6px 14px rgb(0 0 0 / .45); pointer-events: none; }
 @media (pointer: coarse) {
   .game__stick { display: block; }
   .game__pad { display: none; }
 }
-@media (pointer: coarse) and (max-width: 640px) { .game__stick { bottom: 172px; width: 120px; height: 120px; } }
 .game__check--warn { background: var(--c-yellow); color: #3a1500; box-shadow: 0 0 0 8px color-mix(in srgb, var(--c-yellow) 25%, transparent); }
 
 /* səbətin yekunu: məhsul sayı və ümumi məbləğ */
@@ -204,4 +188,106 @@
 .game__sum span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #c4ada9; }
 .game__sum b { font-size: 13px; font-weight: 600; color: #e9dcd9; }
 .game__sum strong { font-size: 19px; font-weight: 800; color: var(--c-yellow); font-variant-numeric: tabular-nums; }
-@media (max-width: 640px) { .game__sum { grid-auto-flow: column; justify-content: space-between; align-items: baseline; padding: 6px 14px; } }
+
+/* giriş kartı: klaviatura təlimatı yalnız siçanlı cihazda, toxunma təlimatı telefon/planşetdə */
+.game__how--touch { display: none; list-style: none; margin: 12px 0 0; padding: 0; gap: 7px; text-align: left; font-size: 14px; color: var(--c-muted); }
+.game__how--touch li { padding-left: 18px; position: relative; }
+.game__how--touch li::before { content: ""; position: absolute; left: 3px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--c-primary); }
+.game__how--touch b { color: var(--c-text); }
+@media (pointer: coarse) { .game__how--kbd { display: none; } .game__how--touch { display: grid; } }
+.game__top > * { min-height: 40px; }
+
+/* ---------- telefon, dik ---------- */
+@media (max-width: 640px) and (orientation: portrait) {
+  .game { --dock: 124px; }
+  /* sağ yuxarıda vaxt və çıxış alt-alta: siyahıya daha çox yer qalır */
+  .game__top { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .game__top > * { height: 38px; padding: 0 12px; font-size: 14px; }
+  .game__list { width: min(260px, calc(100vw - var(--gx) - var(--gxr) - 92px)); padding: 10px 12px; }
+  .game__list h1 { font-size: 17px; }
+  .game__list ul { font-size: 13px; gap: 4px; }
+  /* aşağı panel: yuxarıda səbət, altda yekun + ödəniş (3 sıra əvəzinə 2 sıra) */
+  .game__bottom { flex-wrap: wrap; align-items: stretch; gap: 8px; }
+  .game__basket { order: -1; flex: 1 0 100%; min-height: 64px; }
+  .game__sum { grid-template-columns: auto; min-width: 92px; padding: 6px 12px; }
+  .game__sum span { display: none; }
+  .game__pay { flex: 1; min-width: 0; height: 52px; padding: 0 10px; font-size: 15px; }
+  .game__stick { width: 112px; height: 112px; left: var(--gx); bottom: calc(var(--gb) + var(--dock) + 12px); }
+  .game__stick i { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+  /* məhsul kartı cövstikanın sağında, aşağı panelin üstündə: nə cövstikanı, nə məhsulu örtür */
+  .game__item { animation: none; top: auto; translate: 0 0; right: var(--gxr); bottom: calc(var(--gb) + var(--dock) + 12px); width: min(280px, calc(100vw - var(--gx) - var(--gxr) - 124px)); padding: 10px 12px; grid-template-columns: 52px 1fr; column-gap: 10px; align-items: center; }
+  .game__item .pimg { grid-row: span 3; width: 52px; height: 52px; }
+  .game__item small { margin-top: 0; }
+  .game__item h2 { font-size: 14px; }
+  .game__item b { font-size: 18px; }
+  .game__item button { grid-column: 1 / -1; height: 40px; }
+  .game__msg { top: auto; bottom: calc(var(--gb) + var(--dock) + 12px + 216px); }
+}
+
+/* ---------- telefon, üfüqi (hündürlük az): hər şey kiçildilir, yan-yana düzülür ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .game { --dock: 56px; --gt: max(10px, env(safe-area-inset-top)); --gb: max(10px, env(safe-area-inset-bottom)); }
+  .game__list { width: 214px; padding: 8px 12px; }
+  .game__list p { font-size: 11px; }
+  .game__list h1 { font-size: 14px; margin: 0 0 4px; }
+  .game__list ul { font-size: 12px; gap: 2px; }
+  .game__top > * { height: 36px; min-height: 0; padding: 0 12px; font-size: 14px; }
+  .game__bottom { gap: 8px; }
+  .game__basket { min-height: 56px; padding: 6px 8px; }
+  .game__basket button, .game__basket .pimg { width: 42px; height: 42px; }
+  .game__sum { min-width: 92px; padding: 5px 12px; }
+  .game__sum span { display: none; }
+  .game__pay { height: 56px; padding: 0 16px; font-size: 14px; }
+  .game__stick { width: 104px; height: 104px; bottom: calc(var(--gb) + var(--dock) + 10px); }
+  .game__stick i { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+  .game__item { animation: none; width: 232px; padding: 10px 12px; grid-template-columns: 52px 1fr; column-gap: 10px; align-items: center; }
+  .game__item .pimg { grid-row: span 3; width: 52px; height: 52px; }
+  .game__item small { margin-top: 0; }
+  .game__item h2 { font-size: 14px; }
+  .game__item b { font-size: 18px; }
+  .game__item button { grid-column: 1 / -1; height: 38px; }
+  .game__msg { top: var(--gt); max-width: calc(100vw - 2 * 240px); }
+  /* kart alçaqdır: bütün məzmun görünsün, düymələr yan-yana */
+  .game__overlay { padding: 8px; }
+  .game__card { width: min(680px, 100%); padding: 14px 20px; }
+  .game__card h2 { font-size: 22px; margin: 2px 0 6px; }
+  .game__card .game__check { width: 44px; height: 44px; font-size: 24px; margin-bottom: 4px; }
+  .game__need { margin: 8px 0; }
+  .game__how--touch { grid-template-columns: 1fr 1fr; gap: 4px 18px; margin-top: 6px; font-size: 13px; }
+  .game__card .btn { width: auto; display: inline-flex; margin: 8px 4px 0; }
+  .game__stars { font-size: 28px; }
+}
+
+/* ---------- planşet (iPad): toxunma hədəfləri və yazılar böyüdülür ---------- */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 600px) {
+  .game { --dock: 88px; --gx: max(20px, env(safe-area-inset-left)); --gxr: max(20px, env(safe-area-inset-right)); --gt: max(20px, env(safe-area-inset-top)); --gb: max(20px, env(safe-area-inset-bottom)); }
+  .game__list { width: 340px; padding: 18px 20px; }
+  .game__list p { font-size: 14px; }
+  .game__list h1 { font-size: 24px; margin-bottom: 12px; }
+  .game__list ul { font-size: 16px; gap: 8px; }
+  .game__top { gap: 10px; }
+  .game__top > * { height: 50px; padding: 0 20px; font-size: 18px; }
+  /* bildiriş siyahının üstünə düşməsin: cövstikanın üstündə, orta hissədə */
+  .game__msg { top: auto; bottom: calc(var(--gb) + var(--dock) + 196px); font-size: 17px; }
+  .game__msg:not(:empty) { padding: 12px 22px; }
+  .game__bottom { gap: 14px; }
+  .game__basket { min-height: 88px; gap: 12px; padding: 10px 14px; }
+  .game__basket button, .game__basket .pimg { width: 66px; height: 66px; }
+  .game__basket i { width: 24px; height: 24px; line-height: 23px; font-size: 18px; right: 3px; top: 3px; }
+  .game__empty { font-size: 16px; }
+  .game__sum { min-width: 140px; padding: 10px 18px; }
+  .game__sum b { font-size: 15px; }
+  .game__sum strong { font-size: 24px; }
+  .game__pay { height: 72px; padding: 0 30px; font-size: 18px; }
+  .game__stick { width: 168px; height: 168px; }
+  .game__stick i { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
+  .game__item { width: 320px; padding: 20px; gap: 6px; }
+  .game__item .pimg { width: 120px; height: 120px; }
+  .game__item small { font-size: 13px; }
+  .game__item h2 { font-size: 20px; }
+  .game__item b { font-size: 32px; }
+  .game__item button { height: 54px; font-size: 18px; }
+  .game__card { width: min(560px, 100%); padding: 36px; }
+  .game__card .btn { min-height: 54px; font-size: 17px; }
+  .game__how--touch { font-size: 16px; gap: 9px; }
+}
