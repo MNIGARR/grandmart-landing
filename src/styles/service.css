@@ -28,6 +28,17 @@ button.svc__route { border: 0; cursor: pointer; font-family: inherit; }
 .svc__routes-list { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; min-width: 100%; width: max-content; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); box-shadow: var(--shadow-2); }
 .svc__routes-list a { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; border-radius: var(--r-sm); color: var(--c-text); font-weight: 600; text-decoration: none; }
 .svc__routes-list a:hover, .svc__routes-list a:focus-visible { background: var(--c-primary); color: var(--c-primary-ink); outline: none; }
+/* dar kartda (telefon və ya 2 sütunlu dar görünüş): ünvan yuxarıda, "Yol tarifi" düyməsi tam enli, menyu düymənin eni qədər açılır */
+.svc__pick { container-type: inline-size; }
+@container (max-width: 440px) {
+  .svc__pick { align-items: flex-start; }
+  .svc__pick::before { margin-top: 5px; }
+  .svc__pick-text { flex: 1 1 0; }
+  .svc__routes { flex: 0 0 100%; }
+  .svc__routes .svc__route { width: 100%; min-height: 48px; justify-content: center; font-size: 15px; }
+  .svc__routes-list { left: 0; right: 0; width: auto; }
+  .svc__routes-list a { min-height: 48px; font-size: 16px; }
+}
 .svc__mapbox { position: relative; flex: 1; align-self: stretch; width: 100%; min-height: 260px; margin-top: 10px; display: flex; overflow: hidden; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); }
 .svc__map { flex: 1; width: 100%; min-height: 220px; border: 0; background: transparent; opacity: 0; transition: opacity .5s; }
 .svc__mapbox.is-loaded .svc__map { opacity: 1; }
@@ -92,5 +103,8 @@ button.svc__route { border: 0; cursor: pointer; font-family: inherit; }
 @media (max-width: 900px) { .svc__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .svc__cards, .svc__files, .rights__grid { grid-template-columns: minmax(0, 1fr); }
+  .svc__card { min-height: 0; }
+  .svc__card--contact dd { font-size: 17px; }
+  .svc__mapbox { min-height: 300px; }
 }
 @media (max-width: 520px) { .svc__row { grid-template-columns: minmax(0, 1fr); } }
