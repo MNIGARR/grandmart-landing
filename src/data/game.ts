@@ -1,3 +1,6 @@
+import { PRODUCTS } from './products';
+import type { Product } from '@/types';
+
 interface GameLevel {
   title: string;
   story: string;
@@ -12,32 +15,98 @@ export const GAME_LEVELS: readonly GameLevel[] = [
   { title: 'Bayram süfrəsi', story: 'Qonaqlar gəlir! Siyahını diqqətlə oxuyun.', need: { apple: 2, orange: 2, banana: 1, merci: 2, 'natura-pomegranate': 1, 'nescafe-classic-jar': 1, 'shirvan-file': 1 } }
 ];
 
-type ShelfKind = 'produce' | 'shelf' | 'fridge';
+type ShelfKind = 'produce' | 'shelf' | 'fridge' | 'freezer' | 'promo';
+type Facing = '+x' | '-x' | '+z' | '-z';
 
-/** Rəf üzü: hansı divarda/gondolada hansı məhsullar durur */
 export interface ShelfFace {
+  section: string;
   kind: ShelfKind;
-  /** üzün mərkəzi */
   x: number;
   z: number;
-  /** alıcıya baxan istiqamət */
-  facing: '+x' | '-x' | '+z';
+  facing: Facing;
   length: number;
+  depth: number;
   sign: string;
   color: string;
   ids: readonly string[];
 }
 
+function department({ cat, sub }: Product) {
+  switch (cat) {
+    case 'grocery':
+      if (/çay|qəhvə|Cem/.test(sub)) return 'tea';
+      if (/makaron|Spagetti/.test(sub)) return 'pasta';
+      return 'dry';
+    case 'dried': case 'flour': return 'dry';
+    case 'health': return /çörək/.test(sub) ? 'bread' : 'tea';
+    case 'bakery': case 'catering': return 'bread';
+    case 'eggs': case 'dairy': return 'dairy';
+    case 'fish': case 'meat': return 'meat';
+    case 'sweets': return 'tea';
+    case 'alcohol': case 'drinks': return 'drinks';
+    case 'baby': case 'care': return 'care';
+    case 'frozen': case 'produce': case 'pets': return cat;
+    default: return 'home';
+  }
+}
+
+type Placement = [x: number, z: number, facing: Facing, length: number, depth: number];
+
+/** Eyni adanın iki üzünün arxası mərkəz xəttində birləşir. */
+function island(x: number, z: number, length: number, width = 1.4): Placement[] {
+  return [[x, z - width / 4, '-z', length, width / 2], [x, z + width / 4, '+z', length, width / 2]];
+}
+
+function section(key: ReturnType<typeof department> | 'promo', sign: string, color: string, kind: ShelfKind, placements: Placement[]): ShelfFace[] {
+  const products = key === 'promo'
+    ? PRODUCTS.filter(p => p.old && ['grocery', 'drinks', 'sweets', 'home', 'dried', 'health'].includes(p.cat)).slice(0, 12)
+    : PRODUCTS.filter(p => department(p) === key);
+  // Eyni kateqoriyadakı malları yanaşı saxlayırıq.
+  const length = placements.reduce((sum, place) => sum + place[3], 0);
+  let offset = 0;
+  return placements.map(([x, z, facing, span, depth]) => {
+    const start = Math.round(offset / length * products.length);
+    offset += span;
+    const end = Math.round(offset / length * products.length);
+    const ids = products.slice(start, Math.max(start + 1, end)).map(p => p.id);
+    return { section: key, kind, x, z, facing, length: span, depth, sign, color, ids };
+  });
+}
+
 export const SHELF_FACES: readonly ShelfFace[] = [
-  { kind: 'produce', x: -10.4, z: -2, facing: '+x', length: 14, sign: 'MEYVƏ-TƏRƏVƏZ', color: '#d71920', ids: ['apple', 'banana', 'tomato', 'orange'] },
-  { kind: 'fridge', x: 0, z: -12.9, facing: '+z', length: 16, sign: 'ƏT VƏ SÜD', color: '#a80f16', ids: ['qaymaq-qatiq', 'akadia-feta', 'shirvan-file', 'shirvan-quarters'] },
-  { kind: 'shelf', x: -5.6, z: -2, facing: '-x', length: 12, sign: 'MAKARON', color: '#d71920', ids: ['ankara-spaghetti', 'barilla-fettuccine'] },
-  { kind: 'shelf', x: -4.4, z: -2, facing: '+x', length: 12, sign: 'ŞİRNİYYAT', color: '#a80f16', ids: ['zira-fig', 'merci'] },
-  { kind: 'shelf', x: -0.6, z: -2, facing: '-x', length: 12, sign: 'ÇAY & QƏHVƏ', color: '#d71920', ids: ['final-tea', 'nescafe-classic-jar'] },
-  { kind: 'shelf', x: 0.6, z: -2, facing: '+x', length: 12, sign: 'İÇKİLƏR', color: '#a80f16', ids: ['borjomi', 'natura-pomegranate'] },
-  { kind: 'shelf', x: 4.4, z: -2, facing: '-x', length: 12, sign: 'TƏMİZLİK', color: '#d71920', ids: ['fairy', 'chaika', 'aura-towel', 'sun-dispenser'] },
-  { kind: 'shelf', x: 5.6, z: -2, facing: '+x', length: 12, sign: 'ŞƏXSİ BAXIM', color: '#a80f16', ids: ['gliss-liquid-silk', 'rexona-invisible', 'pure-sense-soap', 'garnier-color'] }
+  ...section('dairy', 'SÜD MƏHSULLARI', '#196ba2', 'fridge', [
+    [-19.55, -12.1, '+x', 9, 0.9], [-14.55, -17.05, '+z', 9.1, 0.9],
+    ...island(-14.9, -13.4, 3.4), ...island(-14.9, -9.5, 3.4)
+  ]),
+  ...section('meat', 'ƏT, QUŞ VƏ BALIQ', '#a8202a', 'fridge', [
+    [-5.5, -14.25, '+z', 8.8, 0.9], [2.5, -14.25, '+z', 7, 0.9]
+  ]),
+  ...section('frozen', 'DONDURULMUŞ', '#18728e', 'freezer', [
+    ...island(-4.875, -10, 3.85, 2.6), ...island(1.475, -10, 3.85, 2.6)
+  ]),
+  ...section('bread', 'ÇÖRƏK VƏ QƏNNADI', '#99562a', 'shelf', [
+    [-19.7, -2.75, '+x', 9.5, 0.6], ...island(-14, -3, 5.8)
+  ]),
+  ...section('produce', 'MEYVƏ-TƏRƏVƏZ', '#29703e', 'produce', [
+    [-19.6, 9.35, '+x', 14.7, 0.8], ...island(-13.9, 3.9, 5.6),
+    ...island(-13.9, 8, 5.6), ...island(-13.9, 12.1, 5.6),
+    [-15.15, 17.1, '-z', 8.1, 0.8], [-6.55, 17.1, '-z', 9.1, 0.8],
+    [-6.55, 12.9, '-z', 9.1, 0.8]
+  ]),
+  ...section('dry', 'BAKALEYA VƏ ƏDVİYYAT', '#af5c1e', 'shelf', island(-2.6, -5.5, 12)),
+  ...section('pasta', 'KONSERV VƏ MAKARON', '#c12626', 'shelf', island(-2.6, -1.6, 12)),
+  ...section('tea', 'ÇAY, QƏHVƏ VƏ ŞİRNİYYAT', '#882943', 'shelf', island(-2.6, 2.3, 12)),
+  ...section('drinks', 'İÇKİLƏR', '#126396', 'shelf', island(-2.6, 6.2, 12)),
+  ...section('promo', 'AKSİYA', '#d71920', 'promo', [
+    ...island(8.5, -2, 3.6), ...island(8.5, 2.5, 3.6), ...island(8.5, 7, 3.6)
+  ]),
+  ...section('home', 'TƏMİZLİK VƏ MƏİŞƏT', '#59508b', 'shelf', [
+    [19.7, -6.15, '-x', 11.3, 0.6], [16.55, -6.15, '+x', 6.3, 0.7], [15.85, -6.15, '-x', 6.3, 0.7]
+  ]),
+  ...section('care', 'ŞƏXSİ GİGİYENA', '#a3386d', 'shelf', [
+    [19.7, 3.15, '-x', 7.3, 0.6], [16.55, 5.6, '+x', 7.2, 0.7], [15.85, 5.6, '-x', 7.2, 0.7]
+  ]),
+  ...section('pets', 'HEYVAN YEMİ', '#387755', 'shelf', [[19.7, 9.25, '-x', 4.9, 0.6]])
 ];
 
-/** Kassa piştaxtasının yeri */
-export const CHECKOUT = { x: 7.4, z: 7.4 } as const;
+export const CHECKOUT = { x: 2.75, z: 14.7, length: 3.8 } as const;
