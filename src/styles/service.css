@@ -20,6 +20,14 @@
 .svc__tag { padding: 3px 9px; border-radius: 999px; background: var(--c-primary-soft); color: var(--c-primary); font-size: 12px; font-style: normal; font-weight: 700; white-space: nowrap; }
 .svc__route { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--c-brand); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; text-decoration: none; transition: background-color .2s, translate .2s; }
 .svc__route:hover, .svc__route:focus-visible { background: var(--c-brand-dark); translate: 0 -1px; }
+/* Yol tarifi: düymə + Waze / Google Maps seçimi */
+.svc__routes { position: relative; }
+button.svc__route { border: 0; cursor: pointer; font-family: inherit; }
+.svc__route svg { flex: none; width: 16px; height: 16px; transition: rotate .2s var(--ease-out); }
+.svc__routes.is-open .svc__route svg { rotate: 180deg; }
+.svc__routes-list { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; min-width: 100%; width: max-content; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); box-shadow: var(--shadow-2); }
+.svc__routes-list a { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; border-radius: var(--r-sm); color: var(--c-text); font-weight: 600; text-decoration: none; }
+.svc__routes-list a:hover, .svc__routes-list a:focus-visible { background: var(--c-primary); color: var(--c-primary-ink); outline: none; }
 .svc__mapbox { position: relative; flex: 1; align-self: stretch; width: 100%; min-height: 260px; margin-top: 10px; display: flex; overflow: hidden; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); }
 .svc__map { flex: 1; width: 100%; min-height: 220px; border: 0; background: transparent; opacity: 0; transition: opacity .5s; }
 .svc__mapbox.is-loaded .svc__map { opacity: 1; }

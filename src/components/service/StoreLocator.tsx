@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { MapEmbed } from '@/components/service/MapEmbed';
+import { RouteMenu } from '@/components/service/RouteMenu';
 import { Select } from '@/components/ui/Select';
 import { SERVICE } from '@/data/service';
 
@@ -18,8 +19,8 @@ const ALL_MAP = `https://www.google.com/maps?q=${encodeURIComponent('Megastore m
 export function StoreLocator() {
   const [index, setIndex] = useState(ALL);
   const store = index === ALL ? null : C.stores[Number(index)];
-  /** Google Maps ad və ünvan mətni ilə axtarır (açar tələb etmir) */
-  const place = store ? encodeURIComponent(`Megastore ${store.name}${store.address ? `, ${store.address}` : ''}, Bakı`) : '';
+  /** Xəritə xidmətləri ad və ünvan mətni ilə axtarır (açar tələb etmir) */
+  const place = store ? `Megastore ${store.name}${store.address ? `, ${store.address}` : ''}, Bakı` : '';
 
   return (
     <div className="svc__locator">
@@ -31,7 +32,7 @@ export function StoreLocator() {
             {store.address ? <small>{store.address}</small> : null}
           </div>
           {'open24' in store && store.open24 ? <em className="svc__tag">{C.open24}</em> : null}
-          <a className="svc__route" href={`https://www.google.com/maps/dir/?api=1&destination=${place}`} target="_blank" rel="noopener noreferrer">{C.route} <span aria-hidden="true">↗</span></a>
+          <RouteMenu place={place} label={C.route} />
         </div>
       ) : (
         <div className="svc__pick">
@@ -43,7 +44,7 @@ export function StoreLocator() {
       )}
       <MapEmbed
         key={index}
-        src={store ? `https://www.google.com/maps?q=${place}&hl=az&z=16&output=embed` : ALL_MAP}
+        src={store ? `https://www.google.com/maps?q=${encodeURIComponent(place)}&hl=az&z=16&output=embed` : ALL_MAP}
         title={store ? `Megastore ${store.name} xəritədə` : `${C.allLabel} xəritədə`}
       />
     </div>
