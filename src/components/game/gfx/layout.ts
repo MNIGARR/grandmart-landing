@@ -7,8 +7,8 @@ export const INNER = { x0: -20, x1: 20, z0: -17.5, z1: 17.5, h: 4.2 } as const;
 export const BOUNDS = { x: INNER.x1 - 0.4, zMin: INNER.z0 + 0.4, zMax: INNER.z1 - 0.4 };
 export const STORAGE = { x0: 12, x1: INNER.x1, z0: INNER.z0, z1: -11.8 } as const;
 export const TILL_X = CHECKOUT.x;
-/** ödəniş zonası (sarı pad): oynanan kassanın müştəri tərəfində (qərb), lentin başlanğıcında */
-export const PAD = { x0: TILL_X - 1.6, x1: TILL_X - 0.65, z0: 13.1, z1: 14.7 };
+/** ödəniş zonası (sarı pad): oynanan kassanın müştəri tərəfində (şərq), lentin başlanğıcında (cənub ucu) */
+export const PAD = { x0: TILL_X + 0.65, x1: TILL_X + 1.6, z0: CHECKOUT.z, z1: CHECKOUT.z + 1.6 };
 /** giriş qapısının eni (x oxunda) */
 export const DOOR = { x0: 9, x1: 12.7, h: 2.75 };
 /** qapı iki zolaqdır: şərq yarısı giriş (GİRİŞ), qərb yarısı çıxış (ÇIXIŞ, kassalara yaxın) */
@@ -37,10 +37,10 @@ export const SOLIDS: Rect[] = [
   STORAGE, SERVICE, CART_BAY, BASKETS,
   ...SHELF_FACES.map(shelfRect),
   DIVIDER,
-  // hər kassa: piştaxta + şərq tərəfində dayanan kassir (müştəri qərb tərəfdə, piştaxtanın qarşısındadır)
+  // hər kassa: piştaxta + qərb tərəfində dayanan kassir (müştəri şərq tərəfdə, piştaxtanın qarşısındadır)
   ...LANES.flatMap((x) => [
     { x0: x - 0.55, x1: x + 0.55, z0: CHECKOUT.z - CHECKOUT.length / 2, z1: CHECKOUT.z + CHECKOUT.length / 2 },
-    { x0: x + 0.57, x1: x + 1.07, z0: CHECKOUT.z + 0.05, z1: CHECKOUT.z + 0.65 }
+    { x0: x - 1.07, x1: x - 0.57, z0: CHECKOUT.z - 0.65, z1: CHECKOUT.z - 0.05 }
   ])
 ];
 

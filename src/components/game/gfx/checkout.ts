@@ -10,7 +10,7 @@ import { CHECKOUT } from '@/data/game';
 import { softGlow } from './textures';
 import { laneFlag } from './signs';
 
-// Piştaxtanın yerli +x oxu dünyada cənuba (+z) gedir.
+// Piştaxtanın yerli +x oxu dünyada şimala (−z) gedir: növbə və lentin başlanğıcı cənub ucundadır, kassir qərbdə, müştəri şərqdə.
 const NORTH = -Math.PI / 2;
 const SOUTH = Math.PI / 2;
 export const BELT = { start: -1.08, scanner: -0.2, lane: 0.12, y: 1.025, seconds: 0.6 } as const;
@@ -46,7 +46,7 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
   const { S } = k;
   const till = new THREE.Group();
   till.position.set(tillX, 0, CHECKOUT.z);
-  till.rotation.y = NORTH;
+  till.rotation.y = SOUTH;
   S.add(till);
   till.updateMatrixWorld(true);
   const sb = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, o?: Parameters<Kit['sbox']>[8]) => k.sbox(w, h, d, m, x, y, z, till, o);
@@ -97,7 +97,7 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
   sb(0.012, 0.028, 0.14, steel, 0.15, 1.08, workZ);
   sb(0.08, 0.004, 0.1, k.mat('#ffffff', { roughness: 0.9 }), 0.19, 1.095, workZ, { rz: 0.35 });
 
-  /* ödəniş terminalı: müştəri tərəfində (+z, qərb), lentin başlanğıcında */
+  /* ödəniş terminalı: müştəri tərəfində (+z, şərq), lentin başlanğıcında */
   sb(0.035, 0.26, 0.035, steel, -0.8, 1.11, 0.43, { shadow: false });
   const t = new THREE.Group();
   t.position.set(-0.8, 1.26, 0.43);
@@ -183,7 +183,7 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
     sb(extension, 0.07, 1.04, top, x, 0.955, 0);
   }
 
-  /* nömrə lövhəsi: növbə tərəfində (şimal ucu), hər iki üzü oxunur */
+  /* nömrə lövhəsi: növbə tərəfində (cənub ucu), hər iki üzü oxunur */
   laneFlag(k, till, laneNo, -CHECKOUT.length / 2 + 0.15, 2.95);
 
   /* tıklama sahəsi */
