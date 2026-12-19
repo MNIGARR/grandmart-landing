@@ -11,12 +11,6 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = argv[0] if argv else os.path.join(os.path.dirname(__file__), 'staff.glb')
 PREV = argv[1] if len(argv) > 1 else os.path.dirname(__file__)
 
-from bl_ext.blender_org.mpfb.services.humanservice import HumanService
-from bl_ext.blender_org.mpfb.services.objectservice import ObjectService
-
-# boş səhnə
-for o in list(bpy.data.objects):
-    bpy.data.objects.remove(o, do_unlink=True)
 
 BRAND_RED = (0.68, 0.012, 0.016, 1)  # #d71920 xətti
 BRAND_YEL = (1.0, 0.64, 0.05, 1)     # #ffd23f xətti
@@ -79,41 +73,4 @@ CHARS = [
 ]
 
 
-def human_info(c):
-    return {
-        'name': c['name'],
-        'phenotype': c['phenotype'],
-        'rig': 'game_engine',
-        'eyes': 'low-poly/low-poly.mhclo',
-        'eyebrows': c['eyebrows'],
-        'eyelashes': 'eyelashes01/eyelashes01.mhclo',
-        'tongue': '',
-        'teeth': '',
-        'hair': c['hair'],
-        'proxy': c['proxy'],
-        'targets': [],
-        'clothes': c['clothes'],
-        'clothes_material_type': 'GAMEENGINE',
-        'skin_mhmat': c['skin'],
-        'skin_material_type': 'GAMEENGINE',
-        'eyes_material_type': 'GAMEENGINE',
-        'eyes_material_settings': {},
-        'skin_material_settings': {},
-        'expressions': [],
-    }
-
-
-settings = HumanService.get_default_deserialization_settings()
-settings['subdiv_levels'] = 0
-settings['override_clothes_model'] = 'GAMEENGINE'
-settings['override_eyes_model'] = 'GAMEENGINE'
-
-built = []
-for c in CHARS:
-    bm = HumanService.deserialize_from_dict(human_info(c), settings)
-    rig = ObjectService.find_object_of_type_amongst_nearest_relatives(bm, 'Skeleton')
-    print('BUILT', c['name'], bm.name, rig.name if rig else None)
-    built.append((c, bm, rig))
-
-
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "staff-models-pose-export.py"), encoding="utf-8").read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mpfb-characters.py"), encoding="utf-8").read())

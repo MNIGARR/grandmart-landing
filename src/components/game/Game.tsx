@@ -95,14 +95,15 @@ export function Game() {
     Promise.all([
       import('./scene'),
       import('./gfx/produceModels').then((m) => m.loadProduce()),
-      import('./gfx/staffModels').then((m) => m.loadStaff())
+      import('./gfx/staffModels').then((m) => Promise.all([m.loadStaff(), m.loadShoppers()]))
     ])
-      .then(([{ createGame }, produce, staff]) => {
+      .then(([{ createGame }, produce, [staff, shoppers]]) => {
         if (cancelled || !canvasRef.current) return;
         game = createGame({
           canvas: canvasRef.current,
           produce,
           staff,
+          shoppers,
           info: (id) => ({ name: name(id), price: money(PRODUCT_BY_ID[id].price) }),
           onPick: (id, key) => { setBasket((b) => [...b, { id, key }]); flash(`${name(id)} arabaya atıldı`); },
           onTooFar: () => flash('Bir az yaxınlaşın'),

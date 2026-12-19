@@ -3,9 +3,9 @@
  * kassanın yanında növbədə duran maskotlar (kadr-kadr animasiya, oyunçuya dönür, yaxınlaşanda salamlayır).
  */
 import * as THREE from 'three';
-import { SkeletonUtils } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { FONT, type Kit } from './kit';
 import { softGlow } from './textures';
+import { pose, rigModel } from './rig';
 import type { StaffLook } from './staffModels';
 import { MASCOTS } from '@/lib/mascot';
 
@@ -95,42 +95,11 @@ function badgeMaterial(k: Kit, role: string) {
  */
 function buildRealCashier(k: Kit, src: THREE.Object3D, role: string, talk: boolean, greeting: string): Cashier {
   const g = new THREE.Group();
-  const model = SkeletonUtils.clone(src) as THREE.Object3D;
-  model.position.set(0, 0, 0);
-  model.rotation.set(0, 0, 0);
-  g.add(model);
-  model.traverse((node) => {
-    const mat = (node as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-    if (!mat || mat.envMap) return;
-    // materiallar klonlar arasında paylaşılır: bir dəfə kifayətdir
-    mat.envMap = k.env;
-    mat.envMapIntensity = 0.3;
-    mat.needsUpdate = true;
-  });
-  g.updateMatrixWorld(true);
-
-  /* sümüklər: hər hərəkət valideynin rest-fəzasındakı ox ətrafında rest-pozaya əlavə olunur */
-  interface Joint { bone: THREE.Object3D; rest: THREE.Quaternion; ax: [THREE.Vector3, THREE.Vector3, THREE.Vector3] }
+  const { model, joint } = rigModel(k, g, src);
   const pq = new THREE.Quaternion();
-  const joint = (name: string): Joint | null => {
-    const bone = model.getObjectByName(name);
-    if (!bone || !bone.parent) return null;
-    bone.parent.getWorldQuaternion(pq).invert();
-    const axis = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyQuaternion(pq).normalize();
-    return { bone, rest: bone.quaternion.clone(), ax: [axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1)] };
-  };
   const J = {
     spine1: joint('spine_01'), spine3: joint('spine_03'), neck: joint('neck_01'), head: joint('head'),
     upL: joint('upperarm_l'), loL: joint('lowerarm_l'), upR: joint('upperarm_r'), loR: joint('lowerarm_r')
-  };
-  const qa = new THREE.Quaternion();
-  /** sümüyü rest-pozaya qaytarır və model fəzasının oxları ətrafında fırladır: əvvəl z, sonra x (əyilmə), sonra y (dönmə) */
-  const pose = (j: Joint | null, x: number, y = 0, z = 0) => {
-    if (!j) return;
-    j.bone.quaternion.copy(j.rest);
-    if (z) j.bone.quaternion.premultiply(qa.setFromAxisAngle(j.ax[2], z));
-    if (x) j.bone.quaternion.premultiply(qa.setFromAxisAngle(j.ax[0], x));
-    if (y) j.bone.quaternion.premultiply(qa.setFromAxisAngle(j.ax[1], y));
   };
 
   /* ad nişanı: köynəyin sinə hissəsinə yapışır və gövdə ilə hərəkət edir */

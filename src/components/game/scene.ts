@@ -19,6 +19,7 @@ import type { ProduceModels } from './gfx/produceModels';
 import type { StaffModels } from './gfx/staffModels';
 import { BOUNDS, SOLIDS, SPAWN, PAD, PLAYER_RADIUS, LANES, TILL_X } from './gfx/layout';
 import { buildWayfinding } from './gfx/wayfinding';
+import { buildShoppers } from './gfx/shoppers';
 import { buildCart, CartPack, type CartItem } from './gfx/cart';
 import { createSfx } from './gfx/sfx';
 import { softGlow } from './gfx/textures';
@@ -40,6 +41,8 @@ interface GameOptions {
   produce?: ProduceModels | null;
   /** işçilərin (kassirlər, xidmət) real modelləri; yoxdursa prosedur personajlar */
   staff?: StaffModels | null;
+  /** marketdə gəzən alıcıların modelləri; yoxdursa alıcı olmur */
+  shoppers?: StaffModels | null;
   info: (id: string) => { name: string; price: string };
   /** Məhsul götürüldü. `key` – rəfdəki konkret ədəd (geri qaytarmaq üçün) */
   onPick: (id: string, key: number) => void;
@@ -145,6 +148,7 @@ export function createGame(o: GameOptions): GameController {
   const cart = buildCart(kit);
   cartG.add(cart);
   const lobby = buildLobby(kit, cart);
+  const shoppers = buildShoppers(kit, o.shoppers ?? null, cart, prototype);
   const cartBase = { s: 0.9, y: -0.64, z: -1.0, tilt: 0.42 };
   let cartBump = 0; // məhsul düşəndə araba azca yırğalanır
   const pack = new CartPack();
@@ -523,8 +527,8 @@ export function createGame(o: GameOptions): GameController {
         const nz = pos.z + (-Math.cos(yaw) * pace.f - Math.sin(yaw) * pace.s) * dt;
         const cx = Math.max(-BOUNDS.x, Math.min(BOUNDS.x, nx));
         const cz = Math.max(BOUNDS.zMin, Math.min(BOUNDS.zMax, nz));
-        if (!blocked(cx, pos.z)) pos.x = cx;
-        if (!blocked(pos.x, cz)) pos.z = cz;
+        if (!blocked(cx, pos.z) && !shoppers.blocks(cx, pos.z, pos.x, pos.z)) pos.x = cx;
+        if (!blocked(pos.x, cz) && !shoppers.blocks(pos.x, cz, pos.x, pos.z)) pos.z = cz;
       }
     }
     // addım yellənməsi: yalnız yeriyəndə, yumşaq və kiçik (başgicəllənməyə yol vermir)
@@ -622,6 +626,7 @@ export function createGame(o: GameOptions): GameController {
     till.update(dt, t, cam.position);
     sideTills.forEach((s) => s.update(dt, t, cam.position));
     lobby.update(dt, t, cam.position);
+    shoppers.update(dt, t, cam.position);
 
     frames++;
     R.clear();

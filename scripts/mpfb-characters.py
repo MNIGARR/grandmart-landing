@@ -1,6 +1,53 @@
-# staff-models.py-nin davamı (poza, forma rəngləri, önizləmə, GLB ixracı): `built`, `CHARS`, `OUT`, `PREV` artıq mövcuddur.
+"""
+MPFB (MakeHuman, CC0 asset-lər) ilə personaj qurur, qolları təbii pozaya salıb rest-pose kimi bişirir,
+teksturaları kiçildir, önizləmə çəkir və Draco ilə GLB-yə ixrac edir.
+Birbaşa işlədilmir: staff-models.py və shopper-models.py bu faylı CHARS, OUT, PREV (və istəyə görə TINTS, HAIR_TINTS) ilə çağırır.
+"""
 import numpy as np
 from mathutils import Matrix, Vector, Quaternion
+from bl_ext.blender_org.mpfb.services.humanservice import HumanService
+from bl_ext.blender_org.mpfb.services.objectservice import ObjectService
+
+# boş səhnə
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o, do_unlink=True)
+
+def human_info(c):
+    return {
+        'name': c['name'],
+        'phenotype': c['phenotype'],
+        'rig': 'game_engine',
+        'eyes': 'low-poly/low-poly.mhclo',
+        'eyebrows': c['eyebrows'],
+        'eyelashes': 'eyelashes01/eyelashes01.mhclo',
+        'tongue': '',
+        'teeth': '',
+        'hair': c['hair'],
+        'proxy': c['proxy'],
+        'targets': [],
+        'clothes': c['clothes'],
+        'clothes_material_type': 'GAMEENGINE',
+        'skin_mhmat': c['skin'],
+        'skin_material_type': 'GAMEENGINE',
+        'eyes_material_type': 'GAMEENGINE',
+        'eyes_material_settings': {},
+        'skin_material_settings': {},
+        'expressions': [],
+    }
+
+
+settings = HumanService.get_default_deserialization_settings()
+settings['subdiv_levels'] = 0
+settings['override_clothes_model'] = 'GAMEENGINE'
+settings['override_eyes_model'] = 'GAMEENGINE'
+
+built = []
+for c in CHARS:
+    bm = HumanService.deserialize_from_dict(human_info(c), settings)
+    rig = ObjectService.find_object_of_type_amongst_nearest_relatives(bm, 'Skeleton')
+    print('BUILT', c['name'], bm.name, rig.name if rig else None)
+    built.append((c, bm, rig))
+
 
 view = bpy.context.view_layer
 
@@ -108,8 +155,10 @@ def recolor(img, rgb):
     img.update()
 
 
-# forma: qırmızı polo, tünd göy-qara şalvar, qara ayaqqabı (eyni tekstura hər iki personajda paylaşılır)
-TINTS = {'polo_shirt': (BRAND_RED, 1024), 'trousers': ((0.022, 0.026, 0.04), 1024), 'shoes': ((0.02, 0.02, 0.022), 512)}
+# geyim rəngləri: material adındakı açar → (rəng, tekstura ölçüsü). Çağıran skript TINTS verə bilər.
+# standart – işçi forması: qırmızı polo, tünd göy-qara şalvar, qara ayaqqabı (eyni tekstura bütün personajlarda paylaşılır)
+if 'TINTS' not in globals():
+    TINTS = {'polo_shirt': (BRAND_RED, 1024), 'trousers': ((0.022, 0.026, 0.04), 1024), 'shoes': ((0.02, 0.02, 0.022), 512)}
 recolored = {}
 for mat in bpy.data.materials:
     if not mat.node_tree:
@@ -119,7 +168,7 @@ for mat in bpy.data.materials:
         continue
     tint, size = TINTS[key]
     for n in mat.node_tree.nodes:
-        if n.type != 'TEX_IMAGE' or not n.image or 'NRM' in n.image.name or 'normal' in n.image.name:
+        if n.type != 'TEX_IMAGE' or not n.image or 'nrm' in n.image.name.lower() or 'norm' in n.image.name.lower():
             continue
         src = n.image.name
         if src not in recolored:
@@ -130,13 +179,22 @@ for mat in bpy.data.materials:
             recolored[src] = img
         n.image = recolored[src]
 
-# saçlar tünd şabalıdı (alfa toxunulmaz qalır)
+# saç tonu: tekstura adındakı açar → rəng vurğusu (alfa toxunulmaz qalır). Standart – tünd şabalıdı.
+if 'HAIR_TINTS' not in globals():
+    HAIR_TINTS = {k: (0.30, 0.24, 0.21) for k in ('ponytail01_diffuse', 'short02_diffuse', 'short04_diffuse', 'Hair_bun_brown')}
 for img in bpy.data.images:
-    if any(k in img.name for k in ('ponytail01_diffuse', 'short02_diffuse', 'short04_diffuse', 'Hair_bun_brown')):
+    key = next((k for k in HAIR_TINTS if k in img.name), None)
+    if key:
         if img.size[0] > 1024:
             img.scale(1024, 1024)
         px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
-        px[:, 0] *= 0.30; px[:, 1] *= 0.24; px[:, 2] *= 0.21
+        m = HAIR_TINTS[key]
+        if len(m) == 4:  # (r, g, b, 'grey'): ağarmış saç – əvvəl boz tona salınır
+            g = px[:, 0] * 0.3 + px[:, 1] * 0.59 + px[:, 2] * 0.11
+            g = np.clip(g / max(np.percentile(g[px[:, 3] > 0.5], 85), 1e-3), 0.25, 1.3)
+            px[:, 0] = g; px[:, 1] = g; px[:, 2] = g
+        px[:, 0] *= m[0]; px[:, 1] *= m[1]; px[:, 2] *= m[2]
+        px = np.clip(px, 0, 1)
         img.pixels[:] = px.ravel()
         img.update()
 
@@ -152,7 +210,8 @@ for img in bpy.data.images:
 
 # materiallar: hashed → glTF-də alpha clip/blend; dəri və paltarlar opaq olsun
 for mat in bpy.data.materials:
-    opaque = not any(k in mat.name for k in ('eyebrow', 'eyelashes', 'ponytail', 'short0', 'hair'))
+    hair_names = [os.path.basename(c['hair']).split('.')[0] for c in CHARS]
+    opaque = not any(k in mat.name for k in ('eyebrow', 'eyelashes', 'hair', *hair_names))
     if hasattr(mat, 'surface_render_method'):
         mat.surface_render_method = 'DITHERED'
     if opaque and mat.node_tree:
