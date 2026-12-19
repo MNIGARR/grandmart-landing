@@ -92,11 +92,17 @@ export function Game() {
   useEffect(() => {
     let cancelled = false;
     let game: GameController | null = null;
-    import('./scene')
-      .then(({ createGame }) => {
+    Promise.all([
+      import('./scene'),
+      import('./gfx/produceModels').then((m) => m.loadProduce()),
+      import('./gfx/staffModels').then((m) => m.loadStaff())
+    ])
+      .then(([{ createGame }, produce, staff]) => {
         if (cancelled || !canvasRef.current) return;
         game = createGame({
           canvas: canvasRef.current,
+          produce,
+          staff,
           info: (id) => ({ name: name(id), price: money(PRODUCT_BY_ID[id].price) }),
           onPick: (id, key) => { setBasket((b) => [...b, { id, key }]); flash(`${name(id)} arabaya atıldı`); },
           onTooFar: () => flash('Bir az yaxınlaşın'),

@@ -3,8 +3,10 @@
  * kassanın yanında növbədə duran maskotlar (kadr-kadr animasiya, oyunçuya dönür, yaxınlaşanda salamlayır).
  */
 import * as THREE from 'three';
+import { SkeletonUtils } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { FONT, type Kit } from './kit';
 import { softGlow } from './textures';
+import type { StaffLook } from './staffModels';
 import { MASCOTS } from '@/lib/mascot';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -65,9 +67,151 @@ export interface CashierOpts {
   talk?: boolean;
   /** ilk balon mətni */
   greeting?: string;
+  /** real modeldəki sima (staff.glb); model yüklənməyibsə nəzərə alınmır */
+  look?: StaffLook;
 }
 
-export function buildCashier(k: Kit, { role = 'Kassir', talk = true, greeting = 'Salam! Xoş gəlmisiniz.' }: CashierOpts = {}): Cashier {
+function findMesh(root: THREE.Object3D, name: RegExp): THREE.Mesh | null {
+  const list: THREE.Mesh[] = [];
+  root.traverse((n) => { if ((n as THREE.Mesh).isMesh && name.test(n.name)) list.push(n as THREE.Mesh); });
+  return list[0] ?? null;
+}
+
+/** Ad nişanı: ağ kart, qırmızı zolaq */
+function badgeMaterial(k: Kit, role: string) {
+  return new THREE.MeshStandardMaterial({
+    roughness: 0.45,
+    map: k.canvasTex(128, 64, (c) => {
+      c.fillStyle = '#fff'; c.fillRect(0, 0, 128, 64);
+      c.fillStyle = '#d71920'; c.fillRect(0, 0, 128, 16);
+      c.fillStyle = '#221716'; c.font = `800 26px ${FONT}`; c.textAlign = 'center'; c.fillText(role, 64, 52, 120);
+    })
+  });
+}
+
+/**
+ * Real insan modeli (staff.glb): skeletin sümükləri prosedur hərəkət etdirilir.
+ * Model +z-yə baxır, +x – personajın sol tərəfidir (Blender-dəki `_l` sümükləri).
+ */
+function buildRealCashier(k: Kit, src: THREE.Object3D, role: string, talk: boolean, greeting: string): Cashier {
+  const g = new THREE.Group();
+  const model = SkeletonUtils.clone(src) as THREE.Object3D;
+  model.position.set(0, 0, 0);
+  model.rotation.set(0, 0, 0);
+  g.add(model);
+  model.traverse((node) => {
+    const mat = (node as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (!mat || mat.envMap) return;
+    // materiallar klonlar arasında paylaşılır: bir dəfə kifayətdir
+    mat.envMap = k.env;
+    mat.envMapIntensity = 0.3;
+    mat.needsUpdate = true;
+  });
+  g.updateMatrixWorld(true);
+
+  /* sümüklər: hər hərəkət valideynin rest-fəzasındakı ox ətrafında rest-pozaya əlavə olunur */
+  interface Joint { bone: THREE.Object3D; rest: THREE.Quaternion; ax: [THREE.Vector3, THREE.Vector3, THREE.Vector3] }
+  const pq = new THREE.Quaternion();
+  const joint = (name: string): Joint | null => {
+    const bone = model.getObjectByName(name);
+    if (!bone || !bone.parent) return null;
+    bone.parent.getWorldQuaternion(pq).invert();
+    const axis = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyQuaternion(pq).normalize();
+    return { bone, rest: bone.quaternion.clone(), ax: [axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1)] };
+  };
+  const J = {
+    spine1: joint('spine_01'), spine3: joint('spine_03'), neck: joint('neck_01'), head: joint('head'),
+    upL: joint('upperarm_l'), loL: joint('lowerarm_l'), upR: joint('upperarm_r'), loR: joint('lowerarm_r')
+  };
+  const qa = new THREE.Quaternion();
+  /** sümüyü rest-pozaya qaytarır və model fəzasının oxları ətrafında fırladır: əvvəl z, sonra x (əyilmə), sonra y (dönmə) */
+  const pose = (j: Joint | null, x: number, y = 0, z = 0) => {
+    if (!j) return;
+    j.bone.quaternion.copy(j.rest);
+    if (z) j.bone.quaternion.premultiply(qa.setFromAxisAngle(j.ax[2], z));
+    if (x) j.bone.quaternion.premultiply(qa.setFromAxisAngle(j.ax[0], x));
+    if (y) j.bone.quaternion.premultiply(qa.setFromAxisAngle(j.ax[1], y));
+  };
+
+  /* ad nişanı: köynəyin sinə hissəsinə yapışır və gövdə ilə hərəkət edir */
+  const wp = new THREE.Vector3();
+  const neckY = J.neck ? J.neck.bone.getWorldPosition(wp).y : 1.4;
+  const headY = J.head ? J.head.bone.getWorldPosition(wp).y : 1.5;
+  const shirt = findMesh(model, /polo|shirt/i);
+  if (shirt && J.spine3) {
+    const bx = -0.085, by = neckY - 0.17;
+    const pos = shirt.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    let front = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(shirt.matrixWorld);
+      if (Math.abs(v.x - bx) < 0.03 && Math.abs(v.y - by) < 0.03 && v.z > front) front = v.z;
+    }
+    if (front > 0) {
+      const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.035), badgeMaterial(k, role));
+      const spine = J.spine3.bone;
+      badge.position.copy(spine.worldToLocal(v.set(bx, by, front + 0.006)));
+      badge.quaternion.copy(spine.getWorldQuaternion(pq).invert());
+      spine.add(badge);
+    }
+  }
+
+  const bubble = makeBubble(k, 1.1, 0.42);
+  bubble.mesh.position.set(0, headY + 0.62, 0.15);
+  if (talk) g.add(bubble.mesh);
+  bubble.set(greeting);
+  let say = greeting;
+  let waveT = 0;
+  let lookYaw = 0, lookPitch = 0;
+  const v = new THREE.Vector3();
+  const phase = Math.random() * 10;
+
+  return {
+    group: g,
+    wave() { waveT = 1.8; },
+    say(text) { say = text; },
+    update(dt, t, player, scan) {
+      // oyunçuya baxış: baş və boyun (±55°), gövdə bir az dönür
+      g.updateWorldMatrix(true, false);
+      g.worldToLocal(v.copy(player));
+      const dist = Math.hypot(v.x, v.z) * g.scale.x;
+      const near = dist < 6.5;
+      const ty = near ? clamp(Math.atan2(v.x, v.z), -0.95, 0.95) : Math.sin((t + phase) * 0.23) * 0.25;
+      const tp = near ? clamp(-Math.atan2(player.y - headY, dist) * 0.7, -0.35, 0.3) : 0.08;
+      const k1 = 1 - Math.exp(-dt * 3.5);
+      lookYaw += (ty - lookYaw) * k1;
+      lookPitch += (tp - lookPitch) * k1;
+      // nəfəs və yüngül çəki dəyişməsi
+      const br = Math.sin((t + phase) * 1.6);
+      const sway = Math.sin((t + phase) * 0.37);
+      pose(J.spine1, 0, lookYaw * 0.08, sway * 0.012);
+      pose(J.spine3, br * 0.018, lookYaw * 0.18, 0);
+      pose(J.neck, lookPitch * 0.4, lookYaw * 0.3);
+      pose(J.head, lookPitch * 0.6, lookYaw * 0.45, -sway * 0.02);
+      // sol qol (+x): skan zamanı lentə uzanıb qayıdır; sağ qol salam verəndə yellənir
+      const s = Math.sin(Math.PI * clamp(scan, 0, 1));
+      const idle = Math.sin((t + phase) * 1.3) * 0.015;
+      pose(J.upL, -0.22 - s * 0.55 + idle, -s * 0.25, 0.04);
+      pose(J.loL, -1.05 + s * 0.4, -0.3 - s * 0.1);
+      waveT = Math.max(0, waveT - dt);
+      const w = waveT > 0 ? Math.sin(Math.min(1, waveT) * Math.PI) : 0;
+      const lerp = (a: number, b: number) => a + (b - a) * w;
+      pose(J.upR, lerp(-0.22 - idle, -0.35), lerp(0, 0), lerp(-0.04, -2.35));
+      pose(J.loR, lerp(-1.05, -0.2), lerp(0.3, 0), lerp(0, -0.55 + Math.sin(t * 11) * 0.38));
+      // balon: yaxınlaşanda görünür
+      if (!talk) return;
+      bubble.set(say);
+      const want = dist < 5.2 ? 1 : 0;
+      bubble.mat.opacity += (want - bubble.mat.opacity) * (1 - Math.exp(-dt * 6));
+      bubble.mesh.visible = bubble.mat.opacity > 0.02;
+      bubble.mesh.lookAt(player.x, bubble.mesh.getWorldPosition(v).y, player.z);
+    }
+  };
+}
+
+export function buildCashier(k: Kit, { role = 'Kassir', talk = true, greeting = 'Salam! Xoş gəlmisiniz.', look = 'CashierF' }: CashierOpts = {}): Cashier {
+  const real = k.staff?.get(look) ?? k.staff?.values().next().value;
+  if (real) return buildRealCashier(k, real, role, talk, greeting);
   const g = new THREE.Group();
   const skin = k.mat('#efc7a0', { roughness: 0.62, env: 0.15 });
   const shirt = k.mat('#ffd23f', { roughness: 0.7, env: 0.2 });

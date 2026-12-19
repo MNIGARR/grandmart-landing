@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { StaffModels } from './staffModels';
 
 type ColorLike = THREE.Color | string | number;
 
@@ -27,6 +28,8 @@ export interface Kit {
   S: THREE.Scene;
   env: THREE.Texture;
   lite: boolean;
+  /** işçilərin real modelləri; yoxdursa prosedur personaj qurulur */
+  staff?: StaffModels | null;
   aniso: number;
   /** sRGB rəngi xətti fəzaya çevirir (çıxış sRGB olduğu üçün) */
   srgb: (c: ColorLike) => THREE.Color;

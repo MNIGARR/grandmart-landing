@@ -250,7 +250,7 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
   });
 
   /* kassir (bəzək kassalarında danışmır, vaxtaşırı özü skan edir) */
-  const cashier = buildCashier(k, { talk: playable });
+  const cashier = buildCashier(k, { talk: playable, look: laneNo === 1 ? 'CashierF2' : laneNo === 3 ? 'CashierM' : 'CashierF' });
   cashier.group.position.set(0.35, 0, -0.82);
   cashier.group.rotation.y = NORTH;
   till.add(cashier.group);

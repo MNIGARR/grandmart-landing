@@ -386,7 +386,7 @@ export function buildLobby(k: Kit, cart: THREE.Group) {
   });
   k.flush();
 
-  const worker = buildCashier(k, { role: 'Xidmət', greeting: 'Sizə necə kömək edə bilərəm?' });
+  const worker = buildCashier(k, { role: 'Xidmət', greeting: 'Sizə necə kömək edə bilərəm?', look: 'WorkerM' });
   worker.group.position.set(0.2, 0, -(depth / 2 + 0.55));
   desk.add(worker.group);
 

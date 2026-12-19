@@ -15,6 +15,8 @@ import { buildShelves } from './gfx/shelves';
 import { displayStock } from './gfx/stock';
 import { buildTill, BELT } from './gfx/checkout';
 import { createProducts, specOf } from './gfx/products';
+import type { ProduceModels } from './gfx/produceModels';
+import type { StaffModels } from './gfx/staffModels';
 import { BOUNDS, SOLIDS, SPAWN, PAD, PLAYER_RADIUS, LANES, TILL_X } from './gfx/layout';
 import { buildWayfinding } from './gfx/wayfinding';
 import { buildCart, CartPack, type CartItem } from './gfx/cart';
@@ -34,6 +36,10 @@ export type Move = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRig
 
 interface GameOptions {
   canvas: HTMLCanvasElement;
+  /** meyvə-tərəvəzin real modelləri; yoxdursa prosedur modellər qurulur */
+  produce?: ProduceModels | null;
+  /** işçilərin (kassirlər, xidmət) real modelləri; yoxdursa prosedur personajlar */
+  staff?: StaffModels | null;
   info: (id: string) => { name: string; price: string };
   /** Məhsul götürüldü. `key` – rəfdəki konkret ədəd (geri qaytarmaq üçün) */
   onPick: (id: string, key: number) => void;
@@ -101,12 +107,13 @@ export function createGame(o: GameOptions): GameController {
   const environment = pmrem.fromScene(new RoomEnvironment(), 0.04);
   pmrem.dispose();
   const kit = createKit(R, S, environment.texture, lite);
+  kit.staff = o.staff ?? null;
   const sfx = createSfx();
   const world = buildEnvironment(kit);
   world.onDoor((open) => sfx.door(open));
 
   /* ---------- məhsul modelləri və rəflər ---------- */
-  const P = createProducts(kit, (id) => o.info(id).name);
+  const P = createProducts(kit, (id) => o.info(id).name, o.produce ?? null);
   const prototype = (id: string) => P.prototype(id).group;
   const { items, chunks } = buildShelves(kit, SHELF_FACES, {
     info: o.info, jitter: P.jitter, onProducePhoto: P.onProducePhoto

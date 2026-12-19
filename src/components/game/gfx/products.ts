@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FONT, rng, shade, type Kit } from './kit';
 import type { Product } from '@/types';
 import { PRODUCTS, PRODUCT_BY_ID } from '@/data/products';
+import type { ProduceModels } from './produceModels';
 
 export type Shape = 'box' | 'bag' | 'bottle' | 'jar' | 'can' | 'tray' | 'roll' | 'tub' | 'tube' | 'fruit' | 'banana' | 'long';
 type Pattern = 'stripe' | 'dots' | 'wave' | 'band' | 'plain';
@@ -279,8 +280,19 @@ export interface Proto {
   spec: Spec;
 }
 
-export function createProducts(k: Kit, nameOf: (id: string) => string) {
+const LOOSE: Shape[] = ['fruit', 'long', 'banana'];
+
+export function createProducts(k: Kit, nameOf: (id: string) => string, models: ProduceModels | null = null) {
   const cache = new Map<string, Proto>();
+  // Real model varsa rəf, araba və baxış onun ölçüsü ilə işləyir
+  models?.forEach(({ size, material }, id) => {
+    const s = SPEC[id];
+    if (!s || !LOOSE.includes(s.shape)) return;
+    s.w = +size.x.toFixed(3); s.h = +size.y.toFixed(3); s.d = +size.z.toFixed(3);
+    material.envMap = k.env;
+    material.envMapIntensity = 0.35;
+    if (material.map) material.map.anisotropy = k.aniso;
+  });
   const geoCache = new Map<string, THREE.BufferGeometry>();
   const q = k.lite ? 0.25 : 0.5;
   const pending = new Map<string, (img: HTMLImageElement) => void>();
@@ -386,8 +398,11 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
     };
     const lw = 256;
     const aspect = (w: number, h: number) => Math.min(512, Math.max(128, Math.round((lw * h) / w)));
+    const real = LOOSE.includes(s.shape) ? models?.get(key) : undefined;
 
-    if (s.shape === 'box') {
+    if (real) {
+      part(real.geometry, real.material, 0, 0);
+    } else if (s.shape === 'box') {
       const front = new THREE.MeshStandardMaterial({ map: labelTex(lw, aspect(s.w, s.h), key, s, (g, a) => drawFront(g, 0, 0, lw, aspect(s.w, s.h), a)), roughness: 0.38, metalness: 0.02, envMap: k.env, envMapIntensity: 0.5 });
       const side = sideMat(shade(s.color, -0.08));
       const back = new THREE.MeshStandardMaterial({ map: backTex(s.color), roughness: 0.5, envMap: k.env, envMapIntensity: 0.3 });
@@ -622,8 +637,10 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
   /** təsadüfi ox ətrafında kiçik meyl: meyvələr və yığılmış məhsullar eyni görünməsin */
   const jitter = (spec: Spec) => {
     const fruit = spec.shape === 'fruit' || spec.shape === 'long';
+    // uzun tərəvəz rəfdə uzanır (z boyunca): çox fırlansa qonşusuna girər
+    const lying = spec.shape === 'long' && spec.d > spec.w * 1.5;
     return {
-      yaw: (rand() - 0.5) * (fruit ? 6.28 : spec.shape === 'bottle' || spec.shape === 'jar' || spec.shape === 'can' || spec.shape === 'tub' ? 0.9 : 0.16),
+      yaw: (rand() - 0.5) * (lying ? 0.5 : fruit ? 6.28 : spec.shape === 'bottle' || spec.shape === 'jar' || spec.shape === 'can' || spec.shape === 'tub' ? 0.9 : 0.16),
       dx: (rand() - 0.5) * (fruit ? 0.025 : 0.012),
       tilt: (rand() - 0.5) * (fruit ? 0.35 : 0.03),
       shade: 0.9 + rand() * 0.16
