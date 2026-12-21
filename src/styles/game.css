@@ -150,7 +150,18 @@
 .game__cross.is-hot::after { background: var(--g-gold); scale: 1.3; }
 .game__resume { position: absolute; left: 50%; top: 62%; translate: -50% 0; display: flex; align-items: center; gap: 9px; padding: 10px 18px; border-radius: 999px; color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap; pointer-events: none; animation: game-fade .3s both; }
 
-/* alış-veriş siyahısı */
+/* meyvə-tərəvəz kisələri (sol yuxarı panel; .game__list görünüşündədir) */
+.game__bags { animation: game-pop-in .35s var(--ease-out); }
+.game__bags h1 { font-size: 17px; }
+.game__bags li { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.game__li-name small, .game__bags li b small { display: block; font-size: 11.5px; font-weight: 600; color: var(--g-muted); }
+.game__bags li b { text-align: right; color: var(--g-gold); }
+.game__bags li b small { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
+.game__bags li b small svg { width: 13px; height: 13px; }
+.game__bags li.is-ok b { color: var(--g-ok); }
+.game__bags li.is-wait { background: rgb(255 190 60 / .13); }
+.game__bags li .game__bag-wait { font-size: 12px; color: #ffcf6b; white-space: nowrap; }
+.game__list .game__bags-hint { display: block; margin: 10px 2px 0; text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 12.5px; line-height: 1.35; color: #ffcf6b; }
 .game__list { position: absolute; top: var(--gt); left: var(--gx); width: min(320px, 62vw); padding: 14px; border-radius: 20px; transition: opacity .35s ease, filter .35s ease, border-color .3s, box-shadow .3s; }
 .game__head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .game__head > div:first-child { flex: 1; min-width: 0; }
@@ -228,6 +239,9 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
 .game__sum b { font-size: 13px; font-weight: 600; color: #e9dcd9; animation: game-bump .4s var(--ease-out); transform-origin: left; }
 .game__sum strong { font-size: 19px; font-weight: 800; color: var(--g-gold); font-variant-numeric: tabular-nums; line-height: 1.15; }
 @keyframes game-bump { 40% { scale: 1.18; color: #fff; } }
+.game__sum-warn { grid-column: 2; font-style: normal; font-size: 11.5px; font-weight: 700; color: #ffcf6b; white-space: nowrap; }
+/* kisədəki meyvə-tərəvəz: kiçik yaşıl haşiyə */
+.game__basket li.is-loose button { box-shadow: inset 0 0 0 2px rgb(56 217 119 / .75); }
 .game__pay { flex: none; display: inline-flex; align-items: center; gap: 9px; height: 56px; padding: 0 24px; border: 0; border-radius: 18px; background: linear-gradient(#ffe27a, var(--g-gold)); color: #2a1500; font-weight: 800; cursor: pointer; box-shadow: 0 10px 24px -10px rgb(255 210 63 / .7); transition: transform .15s var(--ease-out), box-shadow .2s; }
 .game__pay:hover:not(:disabled) { transform: translateY(-2px); }
 .game__pay.is-ready { animation: game-glow 1.6s ease-out infinite; }
@@ -270,6 +284,8 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
 .game__back:hover { background: rgb(255 255 255 / .16); }
 .game__item kbd { background: rgb(0 0 0 / .28); font-size: 11px; }
 .game__item p { margin: 4px 0 0; font-size: 11.5px; color: var(--g-muted); }
+.game__item-note { display: flex; align-items: center; gap: 6px; font-style: normal; font-size: 12px; font-weight: 600; line-height: 1.3; color: #8ef0b1; }
+.game__item-note svg { width: 15px; height: 15px; flex: none; }
 @media (pointer: coarse) { .game__item kbd, .game__item p { display: none; } }
 
 /* ---------- kartlar: giriş, fasilə, nəticə ---------- */
@@ -306,6 +322,16 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
 .game__keys li.is-wide { grid-column: 1 / -1; }
 .game__k { flex: none; display: flex; gap: 3px; min-width: 62px; }
 .game__k--zone { min-width: 62px; height: 22px; border-radius: 6px; border: 2px solid var(--g-gold); background: rgb(255 210 63 / .22); }
+.game__k--scale { border-color: #38d977; background: rgb(56 217 119 / .2); }
+/* giriş kartı: alış-verişin 4 addımı */
+.game__steps { list-style: none; margin: 16px 0 6px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.game__steps li { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; border-radius: 14px; background: rgb(255 255 255 / .05); }
+.game__steps span { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgb(255 210 63 / .14); color: var(--g-gold); }
+.game__steps span svg { width: 22px; height: 22px; }
+.game__steps i { position: absolute; right: -6px; top: -6px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--c-brand); color: #fff; font-style: normal; font-size: 11px; font-weight: 800; }
+.game__steps b { color: #fff; font-size: 13.5px; }
+.game__steps em { font-style: normal; font-size: 11.5px; line-height: 1.35; color: var(--g-muted); }
+@media (max-width: 560px) { .game__steps { grid-template-columns: 1fr 1fr; } }
 .game__keys b { display: block; color: #fff; font-size: 13.5px; }
 .game__keys em { display: block; font-style: normal; font-size: 12px; line-height: 1.3; }
 @media (pointer: coarse) { .game__keys { display: none; } }
@@ -467,3 +493,47 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
   .game *, .game *::before, .game *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .game__hints, .game__pay.is-ready { animation: none !important; }
 }
+
+/* ---------- kağız çek: kassa aparatının termal kağızı ---------- */
+.game__card h2.game__paid { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; }
+.game__paid svg { flex: none; width: 30px; height: 30px; padding: 5px; border-radius: 50%; background: var(--g-ok); color: #0e2a17; stroke-width: 3; }
+/* çek printerin ağzından aşağı "çıxır" */
+.paper-slot { position: relative; margin: 6px auto 6px; width: min(340px, 100%); padding-top: 10px; overflow: hidden; filter: drop-shadow(0 18px 22px rgb(0 0 0 / .55)); }
+.paper-slot::before { content: ""; position: absolute; z-index: 1; left: -4px; right: -4px; top: 0; height: 12px; border-radius: 6px; background: linear-gradient(#111214, #2c2e33); box-shadow: inset 0 -2px 0 rgb(255 255 255 / .08); }
+.paper {
+  --zz: 12px;
+  position: relative; padding: 22px 20px 26px; background: #fbfaf4; color: #1f1f1f; text-align: left;
+  font: 500 12.5px/1.45 ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  /* yırtılmış dişli kənarlar (yuxarı və aşağı) */
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--zz) 51% repeat-x,
+                conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--zz) 51% repeat-x;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--zz) 51% repeat-x,
+                conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--zz) 51% repeat-x;
+  background-image: linear-gradient(90deg, rgb(0 0 0 / .035), transparent 12%, transparent 88%, rgb(0 0 0 / .035));
+  animation: paper-print 1.4s steps(28, end) both;
+}
+@keyframes paper-print { from { transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .paper { animation: none; } }
+.paper hr { margin: 9px 0; border: 0; border-top: 1.5px dashed #6d6d6d; }
+.paper__head { display: grid; justify-items: center; gap: 1px; text-align: center; }
+.paper__head b { font-size: 21px; font-weight: 800; letter-spacing: .16em; }
+.paper__head span { font-size: 11.5px; color: #3c3c3c; }
+.paper__head span:first-of-type { letter-spacing: .3em; text-transform: uppercase; margin-top: -2px; }
+.game__card .paper p { margin: 0; color: #1f1f1f; }
+.paper__title { text-align: center; font-weight: 800; letter-spacing: .14em; }
+.paper__meta { display: grid; gap: 1px; margin: 0; }
+.paper__meta div { display: flex; justify-content: space-between; gap: 12px; }
+.paper__meta dd { margin: 0; text-align: right; }
+.paper__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.paper__lines li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+.paper__name { grid-column: 1 / -1; font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
+.paper__calc { padding-left: 14px; color: #444; }
+.paper__sum { font-weight: 700; text-align: right; }
+.game__card .paper .paper__total { display: flex; justify-content: space-between; margin: 6px 0 4px; font-size: 18px; font-weight: 800; letter-spacing: .04em; }
+.paper__barcode { margin: 4px auto 0; width: 82%; text-align: center; }
+.paper__barcode svg { display: block; width: 100%; height: 46px; fill: #111; }
+.paper__barcode figcaption { margin-top: 2px; font-size: 11.5px; letter-spacing: .28em; }
+.game__card .paper .paper__thanks { margin-top: 10px; text-align: center; font-weight: 700; }
+.game__card .paper .paper__demo { margin-top: 8px; text-align: center; font-size: 10.5px; color: #777; }
+@media (max-height: 520px) and (orientation: landscape) { .paper-slot { width: min(320px, 100%); } .paper { font-size: 11.5px; padding: 16px 16px 20px; } }

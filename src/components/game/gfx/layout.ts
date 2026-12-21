@@ -1,5 +1,5 @@
 /** Mağazanın ümumi ölçüləri və toqquşma sahələri: səhnənin hər hissəsi eyni rəqəmlərdən istifadə edir. */
-import { CHECKOUT, SHELF_FACES, type ShelfFace } from '@/data/game';
+import { CHECKOUT, SCALE_DESK, SHELF_FACES, type ShelfFace } from '@/data/game';
 import type { Rect } from './textures';
 
 /** divarların daxili üzü */
@@ -29,12 +29,20 @@ export function shelfRect({ x, z, length, depth, facing }: ShelfFace): Rect {
   return { x0: x - dx, x1: x + dx, z0: z - dz, z1: z + dz };
 }
 
+/** tərəzi masası, arxasında (şimalda) dayanan işçi və alıcının dayandığı yaşıl zona (cənubda) */
+export const SCALE = {
+  x0: SCALE_DESK.x - SCALE_DESK.width / 2, x1: SCALE_DESK.x + SCALE_DESK.width / 2,
+  z0: SCALE_DESK.z - SCALE_DESK.depth / 2, z1: SCALE_DESK.z + SCALE_DESK.depth / 2
+};
+export const SCALE_WORKER = { x0: SCALE_DESK.x - 0.4, x1: SCALE_DESK.x + 0.4, z0: SCALE.z0 - 0.85, z1: SCALE.z0 };
+export const SCALE_PAD = { x0: SCALE.x0 - 0.15, x1: SCALE.x1 + 0.15, z0: SCALE.z1 + 0.1, z1: SCALE.z1 + 1.3 };
+
 export const SERVICE = { x0: 13.5, x1: 14.4, z0: 11.7, z1: 14.5 };
 export const CART_BAY = { x0: 13.5, x1: 19.5, z0: 15.6, z1: 17.35 };
 export const BASKETS = { x0: 12.9, x1: 13.45, z0: 16, z1: 17.35 };
 export const PLAYER_RADIUS = 0.28;
 export const SOLIDS: Rect[] = [
-  STORAGE, SERVICE, CART_BAY, BASKETS,
+  STORAGE, SERVICE, CART_BAY, BASKETS, SCALE, SCALE_WORKER,
   ...SHELF_FACES.map(shelfRect),
   DIVIDER,
   // hər kassa: piştaxta + qərb tərəfində dayanan kassir (müştəri şərq tərəfdə, piştaxtanın qarşısındadır)

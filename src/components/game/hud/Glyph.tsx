@@ -11,6 +11,8 @@ const PATHS: Record<string, string> = {
   retry: '<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4"/>',
   mouse: '<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v4"/>',
   list: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2 2.1-2.2"/>',
+  scale: '<rect x="3.5" y="12.5" width="17" height="7.5" rx="1.8"/><path d="M6 9.5h12M12 9.5v3M9.5 16.3h5"/>',
+  barcode: '<path d="M4 6v12M7 6v12M9.5 6v12M13 6v12M15.5 6v12M17.5 6v12M20 6v12"/>',
   bag: '<path d="M5 8h14l-1 12H6zM9 8V6.5a3 3 0 0 1 6 0V8"/>',
   home: '<path d="M4 11 12 4l8 7M6 9.5V20h12V9.5"/>',
   swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
@@ -29,11 +31,3 @@ export function Glyph({ name, className = 'gl' }: { name: string; className?: st
   );
 }
 
-/** Dolu ulduz (mərhələ qiyməti) */
-export function Star({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z" />
-    </svg>
-  );
-}

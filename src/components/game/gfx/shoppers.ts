@@ -3,7 +3,7 @@
  * İkisi araba sürür, ikisi əl səbəti daşıyır. Yeriş skeletin sümükləri üzərindən prosedur verilir.
  */
 import * as THREE from 'three';
-import { GAME_LEVELS, SHELF_FACES } from '@/data/game';
+import { SHELF_FACES } from '@/data/game';
 import { CartPack } from './cart';
 import type { Kit } from './kit';
 import { createNav, type Disc, type Nav, type Point } from './navigation';
@@ -25,13 +25,19 @@ const HANDLE = { y: (0.26 + 0.53) * CART_SCALE, z: 0.63 * CART_SCALE };
 const GAP = { cart: 0.85, basket: 0.65 } as const;
 
 interface Spec { look: string; gear: keyof typeof GAP; speed: number; goods: readonly string[]; start: number }
-const needs = GAME_LEVELS.map((l) => Object.keys(l.need));
+/** alıcıların səbətinə düşən mallar (məşhur məhsullar) */
+const GOODS = {
+  breakfast: ['qaymaq-qatiq', 'akadia-feta', 'zira-fig', 'final-tea'],
+  dinner: ['ankara-spaghetti', 'shirvan-quarters', 'tomato', 'borjomi'],
+  cleaning: ['fairy', 'chaika', 'sun-dispenser', 'aura-towel', 'pure-sense-soap'],
+  guests: ['apple', 'orange', 'banana', 'merci', 'natura-pomegranate', 'nescafe-classic-jar', 'shirvan-file']
+} as const;
 /** `start` – ilk rəfin SHELF_FACES siyahısındakı yeri (0..1): alıcılar mağazaya səpələnir */
 const SPECS: readonly Spec[] = [
-  { look: 'ShopperF1', gear: 'basket', speed: 0.95, goods: needs[0].slice(0, 2), start: 0.55 },
-  { look: 'ShopperM1', gear: 'cart', speed: 1, goods: [...needs[1], ...needs[2]], start: 0.8 },
-  { look: 'ShopperF2', gear: 'cart', speed: 0.8, goods: [...needs[0], ...needs[3]], start: 0.3 },
-  { look: 'ShopperM2', gear: 'basket', speed: 0.62, goods: needs[1].slice(0, 2), start: 0.1 }
+  { look: 'ShopperF1', gear: 'basket', speed: 0.95, goods: GOODS.breakfast.slice(0, 2), start: 0.55 },
+  { look: 'ShopperM1', gear: 'cart', speed: 1, goods: [...GOODS.dinner, ...GOODS.cleaning], start: 0.8 },
+  { look: 'ShopperF2', gear: 'cart', speed: 0.8, goods: [...GOODS.breakfast, ...GOODS.guests], start: 0.3 },
+  { look: 'ShopperM2', gear: 'basket', speed: 0.62, goods: GOODS.dinner.slice(0, 2), start: 0.1 }
 ];
 
 /** rəfin qarşısında dayanma nöqtəsi; `look` – rəfə baxan istiqamət */

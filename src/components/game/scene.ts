@@ -4,7 +4,7 @@
  *
  * Bu fayl oyun məntiqidir (hərəkət, götürmək, araba, kassa). Görünüşün hissələri `gfx/` qovluğundadır:
  * kit (alətlər), environment (otaq və işıq), shelves + products (rəflər və qablaşdırma), cart (araba),
- * checkout + characters (kassa və personajlar), decor (bəzək), sfx (səslər).
+ * checkout + characters (kassa və personajlar), scale (meyvə-tərəvəz tərəzisi), sfx (səslər).
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -17,7 +17,8 @@ import { buildTill, BELT } from './gfx/checkout';
 import { createProducts, specOf } from './gfx/products';
 import type { ProduceModels } from './gfx/produceModels';
 import type { StaffModels } from './gfx/staffModels';
-import { BOUNDS, SOLIDS, SPAWN, PAD, PLAYER_RADIUS, LANES, TILL_X } from './gfx/layout';
+import { BOUNDS, SOLIDS, SPAWN, PAD, PLAYER_RADIUS, LANES, TILL_X, SCALE_PAD } from './gfx/layout';
+import { buildBag, buildScale, labelTexture, type BagModel, type LabelInfo } from './gfx/scale';
 import { buildWayfinding } from './gfx/wayfinding';
 import { buildShoppers } from './gfx/shoppers';
 import { buildCart, CartPack, type CartItem } from './gfx/cart';
@@ -35,6 +36,11 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export type Move = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight';
 
+/** tərəzidə çəkiləcək kisə: arabadakı ədədlər (`keys`) və çap olunacaq etiket */
+export interface WeighBag extends LabelInfo { id: string; keys: number[] }
+/** kassada oxunan bir sətir: tək məhsul və ya etiketli kisə (bir barkod) */
+export interface ScanLine { id: string; keys: number[]; name: string; price: string; label?: LabelInfo }
+
 interface GameOptions {
   canvas: HTMLCanvasElement;
   /** meyvə-tərəvəzin real modelləri; yoxdursa prosedur modellər qurulur */
@@ -50,6 +56,10 @@ interface GameOptions {
   onHover: (id: string | null, x: number, y: number) => void;
   onZone: (atCheckout: boolean) => void;
   onCheckoutClick: () => void;
+  /** oyunçu tərəzinin qarşısındakı yaşıl zonaya girdi / çıxdı */
+  onScaleZone: (atScale: boolean) => void;
+  /** tərəzi masasına klik */
+  onScaleClick: () => void;
   /** siçan oyuna kilidləndi / buraxıldı (Esc) */
   onLock: (locked: boolean) => void;
   /** siçan kilidini oyunçu özü açdı (Esc, başqa pəncərəyə keçid): oyun dayandırılmalıdır */
@@ -70,9 +80,11 @@ export interface GameController {
   /** baxılan məhsulu arabaya atır / rəfə qaytarır */
   confirm: () => void;
   release: () => void;
-  /** arabadakı məhsulları lentə qoyur, kassir barkodlarını oxudur; bitəndə onDone */
-  checkout: (onScan: (id: string) => void, onDone: () => void) => void;
-  /** oxunmuş məhsulları arabaya qaytarır (siyahı düz olmayanda) */
+  /** arabadakı məhsulları lentə qoyur, kassir barkodlarını sətir-sətir oxudur; bitəndə onDone */
+  checkout: (lines: ScanLine[], onScan: (line: number) => void, onDone: () => void) => void;
+  /** işçi kisələri bir-bir tərəziyə qoyur, etiket çap edib yapışdırır və arabaya qaytarır */
+  weigh: (bags: WeighBag[], onLabel: (bag: number) => void, onDone: () => void) => void;
+  /** oxunmuş məhsulları arabaya qaytarır (ödəniş baş tutmayanda) */
   unscan: () => void;
   /** ödəniş nəticəsi: kassir cavab verir, səs çalınır */
   celebrate: (ok: boolean) => void;
@@ -129,6 +141,7 @@ export function createGame(o: GameOptions): GameController {
   // 3 kassa: ortadakı (2) oynanır, qalan ikisi kassirli bəzəkdir
   const till = buildTill(kit, { x: TILL_X, n: LANES.indexOf(TILL_X) + 1 });
   const sideTills = LANES.filter((x) => x !== TILL_X).map((x) => buildTill(kit, { x, n: LANES.indexOf(x) + 1, playable: false }));
+  const scale = buildScale(kit);
   buildWayfinding(kit);
   kit.flush();
   kit.shadowDirty();
@@ -214,8 +227,10 @@ export function createGame(o: GameOptions): GameController {
   const stick = { x: 0, y: 0 };
   const KEYS: Record<string, Move> = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight', KeyQ: 'turnLeft', KeyE: 'turnRight' };
   let paused = true;
+  /** kassa və ya tərəzi işləyir: oyunçu gözləyir */
+  const busy = () => !!scan || !!weighing;
   const onKey = (down: boolean) => (e: KeyboardEvent) => {
-    if (scan) return;
+    if (busy()) return;
     // baxılan məhsul: Enter / Boşluq – arabaya, Backspace – rəfə qaytar
     if (down && !held && !paused && e.code === 'Backspace') { e.preventDefault(); o.onUndo(); return; }
     if (down && held && !paused && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Backspace')) {
@@ -262,7 +277,7 @@ export function createGame(o: GameOptions): GameController {
   };
   const lockError = () => { if (!document.hasFocus()) return; o.onLock(false); };
   const look = (e: MouseEvent) => {
-    if (paused || scan || !locked()) return;
+    if (paused || busy() || !locked()) return;
     // bəzi brauzerlərdə nadir hallarda çox böyük sıçrayış gəlir – kəsilir
     const dx = Math.max(-300, Math.min(300, e.movementX)), dy = Math.max(-300, Math.min(300, e.movementY));
     yaw -= dx * MOUSE;
@@ -276,6 +291,7 @@ export function createGame(o: GameOptions): GameController {
     if (!hit) return;
     const index = hit.object.userData.index as number;
     if (hit.distance > (index < 0 ? 5 : REACH)) { o.onTooFar(); return; }
+    if (index === -2) { unlock(); o.onScaleClick(); return; }
     if (index < 0) { unlock(); o.onCheckoutClick(); return; }
     beginHold(index);
   };
@@ -313,23 +329,42 @@ export function createGame(o: GameOptions): GameController {
   const inCart = new Set<number>();
   const tmpQ2 = new THREE.Quaternion();
   /** məhsul modelinin sahibi: mərkəzdə dayanan qrup (fırlanma/miqyas oradan) */
-  const makeHolder = (id: string, parent: THREE.Object3D) => {
-    const spec = specOf(id);
+  const pieceOf = (id: string) => {
     const holder = new THREE.Group();
     const model = overlayProto(id).clone();
-    model.position.y = -spec.h / 2;
+    model.position.y = -specOf(id).h / 2;
     holder.add(model);
+    return holder;
+  };
+  const makeHolder = (id: string, parent: THREE.Object3D) => {
+    const holder = pieceOf(id);
     parent.add(holder);
     return holder;
   };
+  /** etiket teksturaları barkoda görə saxlanılır: tərəzidə çap olunan etiket kassada da eynidir */
+  const labelCache = new Map<string, THREE.CanvasTexture>();
+  const labelTex = (l: LabelInfo) => {
+    let t = labelCache.get(l.code);
+    if (!t) { t = labelTexture(kit, l); labelCache.set(l.code, t); }
+    return t;
+  };
+  const makeBag = (id: string, n: number, label?: LabelInfo) => {
+    const bag = buildBag(() => pieceOf(id), specOf(id), n);
+    if (label) bag.setLabel(labelTex(label));
+    return bag;
+  };
+  /** arabadakı ədədləri gizlədir / göstərir (kisə tərəziyə və ya lentə gedəndə) */
+  const showKeys = (keys: readonly number[], on: boolean) => pack.items.forEach((it) => { if (keys.includes(it.key)) it.obj.visible = on; });
 
   // Bir dəfə yalnız bir məhsul lentdədir. Rəfdəki nüsxənin açarı skan boyu saxlanılır.
   interface Scan {
-    keys: number[];
+    lines: ScanLine[];
     next: number;
     elapsed: number;
     object?: THREE.Group;
-    onScan: (id: string) => void;
+    /** etiketli kisə: mənşəyi dibindədir */
+    bag?: BagModel;
+    onScan: (line: number) => void;
     done: () => void;
   }
   let scan: Scan | null = null;
@@ -340,9 +375,16 @@ export function createGame(o: GameOptions): GameController {
   const scanTarget = till.group.localToWorld(scanner.clone());
 
   function advanceScan(state: Scan, dt: number) {
-    const id = items[state.keys[state.next]].id;
+    const line = state.lines[state.next];
+    const id = line.id;
     if (!state.object) {
-      state.object = makeHolder(id, till.group);
+      if (line.label) {
+        state.bag = makeBag(id, line.keys.length, line.label);
+        state.object = state.bag.group;
+        till.group.add(state.object);
+        // etiket skanerə (kassirə) baxsın
+        state.object.rotation.y = Math.PI / 2;
+      } else state.object = makeHolder(id, till.group);
       state.object.scale.setScalar(pack.scale);
     }
     const h = state.object;
@@ -360,26 +402,133 @@ export function createGame(o: GameOptions): GameController {
       h.scale.setScalar(1);
     } else {
       if (prev < 0.4 + BELT.seconds) {
-        const info = o.info(id);
-        till.scanned(info.name, info.price);
+        till.scanned(line.name, line.price);
         sfx.beep();
-        state.onScan(id);
+        state.onScan(state.next);
       }
       const u = clamp((elapsed - (0.52 + BELT.seconds)) / 0.48, 0, 1);
       h.position.lerpVectors(scanner, bag, ease(u));
       h.position.y += Math.sin(Math.PI * u) * 0.24;
       h.scale.setScalar(1 - u * 0.8);
     }
-    h.position.y += specOf(id).h * h.scale.y / 2;
+    if (!state.bag) h.position.y += specOf(id).h * h.scale.y / 2;
     if (elapsed < 1 + BELT.seconds) return;
     detach(h);
+    state.bag?.dispose();
+    state.bag = undefined;
     state.object = undefined;
     state.elapsed = 0;
     state.next++;
-    if (state.next === state.keys.length) {
+    if (state.next === state.lines.length) {
       scan = null;
       till.belt(false);
       state.done();
+    }
+  }
+
+  /* ---------- tərəzi: işçi kisəni çəkir, etiket çap edib yapışdırır ---------- */
+  interface Weigh {
+    bags: WeighBag[];
+    next: number;
+    t: number;
+    bag?: BagModel;
+    tag?: THREE.Mesh;
+    from: THREE.Vector3;
+    shown: string;
+    onLabel: (bag: number) => void;
+    done: () => void;
+  }
+  let weighing: Weigh | null = null;
+  let atScale = false;
+  const tagGeo = new THREE.PlaneGeometry(0.1, 0.0625);
+  const W_FLY = 0.6, W_READ = 1.45, W_PRINT = 2.0, W_STICK = 2.45, W_BACK = 2.75, W_END = 3.3;
+  const cartSpot = () => cartG.localToWorld(new THREE.Vector3(0, 0.3, 0.05));
+
+  function advanceWeigh(w: Weigh, dt: number) {
+    const b = w.bags[w.next];
+    if (!w.bag) {
+      w.bag = makeBag(b.id, b.keys.length);
+      S.add(w.bag.group);
+      w.from = cartSpot();
+      w.t = 0;
+      w.shown = '';
+      showKeys(b.keys, false);
+      sfx.pick();
+    }
+    const bag = w.bag.group;
+    const prev = w.t;
+    w.t += dt;
+    const t = w.t;
+    if (t < W_FLY) {
+      // arabadan tərəzinin lövhəsinə
+      const u = ease(t / W_FLY);
+      bag.position.lerpVectors(w.from, scale.platter, u);
+      bag.position.y += Math.sin(Math.PI * u) * 0.35;
+      bag.scale.setScalar(pack.scale + (1 - pack.scale) * u);
+    } else if (t < W_STICK) {
+      bag.position.copy(scale.platter);
+      bag.scale.setScalar(1);
+      if (prev < W_FLY) sfx.put();
+    }
+    // ekranda çəki "sayılır", sonra sabitlənir
+    if (t >= W_FLY && t < W_PRINT) {
+      const u = clamp((t - W_FLY - 0.1) / (W_READ - W_FLY - 0.3), 0, 1);
+      const kg = u < 1 ? b.kg * ease(u) + Math.sin(t * 40) * 0.004 * (1 - u) : b.kg;
+      const key = kg.toFixed(3);
+      if (key !== w.shown) { w.shown = key; scale.display({ name: b.name, kg: Math.max(0, kg), unit: b.unit, total: u < 1 ? '…' : b.total }); }
+    }
+    // etiket printerdən çıxır və kisəyə yapışdırılır
+    if (t >= W_READ && !w.tag && t < W_STICK) {
+      w.tag = new THREE.Mesh(tagGeo, new THREE.MeshBasicMaterial({ map: labelTex(b), toneMapped: false, side: THREE.DoubleSide }));
+      w.tag.rotation.x = -Math.PI / 2;
+      S.add(w.tag);
+      scale.printing(true);
+      sfx.beep();
+    }
+    if (w.tag) {
+      const out = scale.slot.clone();
+      if (t < W_PRINT) {
+        out.z += 0.075 * ease(clamp((t - W_READ) / (W_PRINT - W_READ - 0.1), 0, 1));
+        w.tag.position.copy(out);
+      } else {
+        out.z += 0.075;
+        const u = ease(clamp((t - W_PRINT) / (W_STICK - W_PRINT), 0, 1));
+        const to = bag.localToWorld(w.bag.labelPos.clone());
+        w.tag.position.lerpVectors(out, to, u);
+        w.tag.position.y += Math.sin(Math.PI * u) * 0.12;
+        w.tag.rotation.x = -Math.PI / 2 * (1 - u);
+      }
+    }
+    if (t >= W_STICK && prev < W_STICK) {
+      detach(w.tag);
+      (w.tag?.material as THREE.Material | undefined)?.dispose();
+      w.tag = undefined;
+      w.bag.setLabel(labelTex(b));
+      scale.printing(false);
+      sfx.drop();
+      w.onLabel(w.next);
+    }
+    if (t >= W_BACK) {
+      // etiketli kisə arabaya qayıdır
+      const u = ease(clamp((t - W_BACK) / (W_END - W_BACK), 0, 1));
+      bag.position.lerpVectors(scale.platter, cartSpot(), u);
+      bag.position.y += Math.sin(Math.PI * u) * 0.35;
+      bag.scale.setScalar(1 + (pack.scale - 1) * u);
+    }
+    if (t < W_END) return;
+    const to = cartSpot();
+    w.bag.dispose();
+    w.bag = undefined;
+    showKeys(b.keys, true);
+    cartBump = 1;
+    sfx.drop();
+    burst(to, 10);
+    w.next++;
+    if (w.next === w.bags.length) {
+      weighing = null;
+      scale.display(null);
+      scale.worker.say('Etiket kisənin üstündədir. Kassada ödəyə bilərsiniz!');
+      w.done();
     }
   }
 
@@ -435,7 +584,7 @@ export function createGame(o: GameOptions): GameController {
   }
 
   const down = (e: PointerEvent) => {
-    if (paused || scan) return;
+    if (paused || busy()) return;
     if (e.button === 2) { if (held) release(); else o.onUndo(); return; }
     if (e.button !== 0) return;
     if (e.pointerType === 'mouse' && !noLock) {
@@ -459,7 +608,7 @@ export function createGame(o: GameOptions): GameController {
   const up = (e: PointerEvent) => {
     const d = drag;
     drag = null;
-    if (d && !d.moved && !paused && !scan) take(e.clientX, e.clientY);
+    if (d && !d.moved && !paused && !busy()) take(e.clientX, e.clientY);
   };
   const leave = () => { hover = null; mark(-1); o.onHover(null, 0, 0); };
   canvas.addEventListener('pointerdown', down);
@@ -513,6 +662,13 @@ export function createGame(o: GameOptions): GameController {
       yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k;
       pitch += (-0.23 - pitch) * k;
       advanceScan(scan, dt);
+    } else if (weighing) {
+      const target = Math.atan2(pos.x - scale.platter.x, pos.z - scale.platter.z);
+      const d = target - yaw;
+      const k = 1 - Math.exp(-dt * 7);
+      yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k;
+      pitch += (-0.42 - pitch) * k;
+      advanceWeigh(weighing, dt);
     } else if (!paused) {
       yaw += ((moves.has('turnLeft') ? 1 : 0) - (moves.has('turnRight') ? 1 : 0)) * 1.9 * dt;
       let f = (moves.has('forward') ? 1 : 0) - (moves.has('back') ? 1 : 0);
@@ -560,14 +716,20 @@ export function createGame(o: GameOptions): GameController {
 
     // nişangahın (kilid yoxdursa kursorun) altındakı məhsul işıqlanır
     stock.update(cam, REACH);
-    hits.push(till.hit);
+    hits.push(till.hit, scale.hit);
     const near = pos.x >= PAD.x0 && pos.x <= PAD.x1 && pos.z >= PAD.z0 && pos.z <= PAD.z1;
     if (near !== atTill) {
       atTill = near;
       o.onZone(near);
       if (near) till.cashier.wave();
     }
-    const aim = scan ? null : locked() ? center() : hover;
+    const nearScale = pos.x >= SCALE_PAD.x0 && pos.x <= SCALE_PAD.x1 && pos.z >= SCALE_PAD.z0 && pos.z <= SCALE_PAD.z1;
+    if (nearScale !== atScale) {
+      atScale = nearScale;
+      o.onScaleZone(nearScale);
+      if (nearScale) scale.worker.wave();
+    }
+    const aim = busy() ? null : locked() ? center() : hover;
     if (held) {
       // məhsul gözün qarşısına gəlir, böyüyür və yavaş fırlanır
       held.t = Math.min(1, held.t + dt / 0.5);
@@ -624,6 +786,9 @@ export function createGame(o: GameOptions): GameController {
 
     world.update(dt, t, pos);
     till.update(dt, t, cam.position);
+    // işçinin qolu: ekranda çəki oxunarkən düymələri basır
+    const arm = weighing && weighing.t > W_FLY && weighing.t < W_PRINT ? Math.sin(Math.PI * clamp((weighing.t - W_FLY) / (W_PRINT - W_FLY), 0, 1)) : 0;
+    scale.update(dt, t, cam.position, arm);
     sideTills.forEach((s) => s.update(dt, t, cam.position));
     lobby.update(dt, t, cam.position);
     shoppers.update(dt, t, cam.position);
@@ -644,7 +809,7 @@ export function createGame(o: GameOptions): GameController {
     confirm,
     release,
     putBack(key) {
-      if (scan) return;
+      if (busy()) return;
       inCart.delete(key);
       const it = pack.remove(key);
       if (!it || it.obj.parent !== cartG) { show(key); return; } // hələ uçuşdadır
@@ -663,8 +828,8 @@ export function createGame(o: GameOptions): GameController {
       to.y += specOf(shelf.id).h / 2;
       flying.push({ obj: h, from, to: () => to, s0: sc.x, s1: 1, q0, q1, t: 0, dur: 0.5, done: () => { detach(h); show(key); } });
     },
-    checkout(onScan, done) {
-      if (scan || !atTill || !pack.items.length || held) return;
+    checkout(lines, onScan, done) {
+      if (busy() || !atTill || !lines.length || held) return;
       moves.clear();
       stick.x = stick.y = pace.f = pace.s = 0;
       drag = null;
@@ -674,24 +839,41 @@ export function createGame(o: GameOptions): GameController {
       till.resetPos();
       till.belt(true);
       till.cashier.say('Barkodlar oxunur…');
-      scan = { keys: pack.items.map(item => item.key), next: 0, elapsed: 0, onScan, done };
+      scan = { lines, next: 0, elapsed: 0, onScan, done };
       pack.items.forEach(item => { item.obj.visible = false; });
+    },
+    weigh(bags, onLabel, done) {
+      if (busy() || !atScale || !bags.length || held) return;
+      moves.clear();
+      stick.x = stick.y = pace.f = pace.s = 0;
+      drag = null;
+      unlock();
+      mark(-1);
+      o.onHover(null, 0, 0);
+      scale.worker.say('Çəkirəm…');
+      weighing = { bags, next: 0, t: 0, from: new THREE.Vector3(), shown: '', onLabel, done };
     },
     unscan() {
       pack.items.forEach(item => { item.obj.visible = true; });
       till.resetPos();
     },
     celebrate(ok) {
-      till.cashier.say(ok ? 'Təşəkkür edirik!' : 'Siyahını bir də yoxlayın.');
+      till.cashier.say(ok ? 'Təşəkkür edirik!' : 'Meyvə-tərəvəzi əvvəlcə tərəzidə çəkdirin.');
       if (ok) { sfx.win(); till.cashier.wave(); } else sfx.put();
     },
     reset() {
       detach(scan?.object);
+      scan?.bag?.dispose();
       scan = null;
       till.belt(false);
       till.resetPos();
       if (atTill) o.onZone(false);
       atTill = false;
+      if (weighing) { weighing.bag?.dispose(); detach(weighing.tag); weighing = null; }
+      scale.display(null);
+      scale.printing(false);
+      if (atScale) o.onScaleZone(false);
+      atScale = false;
       detach(held?.holder);
       held = null;
       flying.splice(0).forEach((fl) => detach(fl.obj));
@@ -713,6 +895,8 @@ export function createGame(o: GameOptions): GameController {
     dispose() {
       P.dispose();
       sfx.dispose();
+      labelCache.forEach((t) => t.dispose());
+      tagGeo.dispose();
       cancelAnimationFrame(raf);
       ro.disconnect();
       document.removeEventListener('pointerlockchange', lockChange);

@@ -2,21 +2,24 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GAME_LEVELS } from '@/data/game';
+import { byWeight, kgPrice, sizeKg } from '@/data/game';
 import { PRODUCT_BY_ID } from '@/data/products';
 import { useCartActions } from '@/hooks/useCartActions';
 import { money } from '@/lib/format';
 import { readStorage, writeStorage } from '@/lib/storage';
-import type { GameController, Move } from './scene';
-import { CartDock } from './hud/CartDock';
-import { FailedCard, IntroCard, LoadingCard, PauseCard, WonCard, WrongCard } from './hud/Cards';
+import type { GameController, Move, ScanLine } from './scene';
+import { CartDock, type DockAction } from './hud/CartDock';
+import { FailedCard, IntroCard, LoadingCard, PauseCard, UnweighedCard, WonCard } from './hud/Cards';
 import { ControlHints } from './hud/ControlHints';
 import { Glyph } from './hud/Glyph';
 import { HeldCard } from './hud/HeldCard';
-import { ShoppingList } from './hud/ShoppingList';
-import { clock, countOf, name, type Picked } from './hud/util';
+import type { ReceiptData, ReceiptLine } from './hud/PaperReceipt';
+import { LANES, TILL_X } from './gfx/layout';
+import { ProduceBags } from './hud/ProduceBags';
+import { clock, name, unitPrice, type Picked } from './hud/util';
+import { bagsOf, kgText, labelled, weigh as weighBag, type Label } from './weigh';
 
-type Phase = 'loading' | 'intro' | 'play' | 'paused' | 'wrong' | 'won' | 'failed';
+type Phase = 'loading' | 'intro' | 'play' | 'paused' | 'unweighed' | 'won' | 'failed';
 const PAD: readonly { move: Move; label: string; glyph: string }[] = [
   { move: 'turnLeft', label: 'Sola dön', glyph: 'turnLeft' },
   { move: 'forward', label: 'İrəli', glyph: 'up' },
@@ -26,7 +29,13 @@ const PAD: readonly { move: Move; label: string; glyph: string }[] = [
   { move: 'right', label: 'Sağa addım', glyph: 'right' }
 ];
 
-/** "Alış-veriş ustası": siyahını dəqiq yığmayınca növbəti mərhələ açılmır */
+/** etiketin məlumatı (tərəzinin ekranı, etiket teksturası, kassa sətri) */
+const labelInfo = (id: string, l: Label) => ({ name: name(id), kg: l.kg, unit: money(kgPrice(id)), total: money(l.total), code: l.code });
+
+/**
+ * Virtual market: siyahı və mərhələ yoxdur, oyunçu istədiyini alır.
+ * Meyvə-tərəvəz real marketdəki kimi kisəyə yığılır, tərəzidə çəkilib barkodlu etiketlə kassada ödənilir.
+ */
 export function Game() {
   const { commit } = useCartActions();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -36,11 +45,16 @@ export function Game() {
   const tipPriceRef = useRef<HTMLElement>(null);
   const crossRef = useRef<HTMLSpanElement>(null);
   const [phase, setPhase] = useState<Phase>('loading');
-  const [level, setLevel] = useState(0);
   const [basket, setBasket] = useState<Picked[]>([]);
+  /** məhsul id → tərəzinin çap etdiyi etiket (kisə dəyişəndə keçərsiz olur) */
+  const [labels, setLabels] = useState<Record<string, Label>>({});
   const [seconds, setSeconds] = useState(0);
   const [atTill, setAtTill] = useState(false);
+  const [atScale, setAtScale] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [weighing, setWeighing] = useState(false);
+  /** kassa aparatının çap etdiyi çek */
+  const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [locked, setLocked] = useState(false);
   const [message, setMessage] = useState('');
   /** rəfdən çıxarılıb gözün qarşısına gətirilmiş məhsul */
@@ -49,18 +63,21 @@ export function Game() {
   /** telefon: hərəkət cövstikasının tərəfi (yadda qalır) */
   const [stickRight, setStickRight] = useState(false);
 
-  const data = GAME_LEVELS[level];
-  const need = Object.entries(data.need);
-  const missing = need.map(([id, n]) => [id, n - countOf(basket, id)] as const).filter(([, n]) => n > 0);
-  const extra = [...new Set(basket.map((b) => b.id))].map((id) => [id, countOf(basket, id) - (data.need[id] ?? 0)] as const).filter(([, n]) => n > 0);
-  /** siyahı dəqiq yığılıb: nə çatışan, nə artıq məhsul var (səbət dəyişəndə özü yenidən hesablanır) */
-  const ready = basket.length > 0 && missing.length === 0 && extra.length === 0;
-  /** ödəniş düyməsi yalnız kassada (və ya barkod oxunarkən) görünür; qalan vaxt yerini səbət siyahısı tutur */
+  const bags = bagsOf(basket);
+  const unweighed = bags.filter((b) => !labelled(b, labels));
+  /** ödəniləcək məbləğ: adi məhsullar + etiketli kisələr (çəkilməmiş kisənin qiyməti hələ bilinmir) */
+  const total = basket.reduce((s, b) => s + (byWeight(b.id) ? 0 : PRODUCT_BY_ID[b.id].price), 0)
+    + bags.reduce((s, b) => s + (labelled(b, labels) ? labels[b.id].total : 0), 0);
+  const ready = basket.length > 0 && unweighed.length === 0;
+  const busy = scanning || weighing;
+  /** əsas düymə yalnız kassada (sarı zona) və ya tərəzidə (yaşıl zona) görünür */
   const showPay = (atTill || scanning) && basket.length > 0;
-
+  const showWeigh = !showPay && (atScale || weighing) && (unweighed.length > 0 || weighing);
+  const basketRef = useRef(basket);
+  useEffect(() => { basketRef.current = basket; });
 
   // səhnənin callback-ləri həmişə son vəziyyəti görsün
-  const latest = useRef({ check: () => {}, undo: () => {}, pause: () => {} });
+  const latest = useRef({ check: () => {}, weigh: () => {}, undo: () => {}, pause: () => {} });
 
   const messageTimer = useRef(0);
   const flash = useCallback((text: string) => {
@@ -69,25 +86,77 @@ export function Game() {
     messageTimer.current = window.setTimeout(() => setMessage(''), 2200);
   }, []);
 
+  /** Kassa: çəkilməmiş kisə varsa kassir qəbul etmir; yoxsa sətirlər (tək məhsul və ya etiketli kisə) oxunur */
   const check = useCallback(() => {
-    if (scanning || phase !== 'play') return;
+    if (busy || phase !== 'play') return;
     if (held) { flash('Əvvəlcə məhsulu arabaya atın və ya rəfə qaytarın'); return; }
     if (!atTill) { flash('Ödəniş üçün piştaxtanın qarşısında, sarı zonada dayanın'); return; }
     if (!basket.length) { flash('Səbət boşdur'); return; }
-    const ok = Object.entries(GAME_LEVELS[level].need).every(([id, n]) => countOf(basket, id) === n)
-      && basket.every((b) => GAME_LEVELS[level].need[b.id]);
+    if (unweighed.length) { ctl.current?.celebrate(false); setPhase('unweighed'); return; }
+    const lines: ScanLine[] = [];
+    const seen = new Set<string>();
+    for (const b of basket) {
+      if (!byWeight(b.id)) { lines.push({ id: b.id, keys: [b.key], name: name(b.id), price: money(PRODUCT_BY_ID[b.id].price) }); continue; }
+      if (seen.has(b.id)) continue;
+      seen.add(b.id);
+      const bag = bags.find((x) => x.id === b.id)!, l = labels[b.id];
+      lines.push({ id: b.id, keys: bag.keys, name: `${name(b.id)} · ${kgText(l.kg)}`, price: money(l.total), label: labelInfo(b.id, l) });
+    }
+    // çek: eyni məhsulun ədədləri bir sətirdə ("2 x 5,49"), kisə çəkisi ilə ("0,736 kq x 1,30/kq")
+    const rows = new Map<string, ReceiptLine>();
+    for (const line of lines) {
+      if (line.label) {
+        const l = labels[line.id];
+        rows.set(line.id, { id: line.id, name: name(line.id), qty: 1, unit: kgPrice(line.id), kg: l.kg, sum: l.total });
+        continue;
+      }
+      const price = PRODUCT_BY_ID[line.id].price;
+      const row = rows.get(line.id) ?? { id: line.id, name: name(line.id), qty: 0, unit: price, sum: 0 };
+      row.qty++;
+      row.sum = Math.round(row.qty * price * 100) / 100;
+      rows.set(line.id, row);
+    }
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const items = [...rows.values()];
+    setReceipt({
+      no: 100000 + (now.getTime() % 900000),
+      date: `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`,
+      time: `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+      lane: LANES.indexOf(TILL_X) + 1,
+      lines: items,
+      total: Math.round(items.reduce((s, l) => s + l.sum, 0) * 100) / 100
+    });
     setScanning(true);
     ctl.current?.checkout(
-      (id) => flash(`Barkod oxundu: ${name(id)} · ${money(PRODUCT_BY_ID[id].price)}`),
+      lines,
+      (i) => flash(`Barkod oxundu: ${lines[i].name} · ${lines[i].price}`),
       () => {
         setScanning(false);
-        if (ok) writeStorage('game-level', Math.min(level + 1, GAME_LEVELS.length - 1));
-        else ctl.current?.unscan();
-        ctl.current?.celebrate(ok);
-        setPhase(ok ? 'won' : 'wrong');
+        ctl.current?.celebrate(true);
+        setPhase('won');
       }
     );
-  }, [basket, level, atTill, scanning, phase, flash, held]);
+  }, [basket, bags, labels, unweighed.length, atTill, busy, phase, flash, held]);
+
+  /** Tərəzi: işçi çəkilməmiş kisələri bir-bir çəkir, etiket çap edib yapışdırır */
+  const weigh = useCallback(() => {
+    if (busy || phase !== 'play') return;
+    if (held) { flash('Əvvəlcə məhsulu kisəyə qoyun və ya rəfə qaytarın'); return; }
+    if (!atScale) { flash('Tərəzinin qarşısında, yaşıl zonada dayanın'); return; }
+    if (!unweighed.length) { flash(bags.length ? 'Bütün kisələr artıq çəkilib' : 'Arabada çəkiləcək meyvə-tərəvəz yoxdur'); return; }
+    const list = unweighed.map((b) => ({ b, l: weighBag(b) }));
+    setWeighing(true);
+    ctl.current?.weigh(
+      list.map(({ b, l }) => ({ id: b.id, keys: b.keys, ...labelInfo(b.id, l) })),
+      (i) => {
+        const { b, l } = list[i];
+        setLabels((x) => ({ ...x, [b.id]: l }));
+        flash(`Etiket yapışdırıldı: ${name(b.id)} · ${kgText(l.kg)} · ${money(l.total)}`);
+      },
+      () => setWeighing(false)
+    );
+  }, [busy, phase, held, atScale, unweighed, bags.length, flash]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,8 +173,13 @@ export function Game() {
           produce,
           staff,
           shoppers,
-          info: (id) => ({ name: name(id), price: money(PRODUCT_BY_ID[id].price) }),
-          onPick: (id, key) => { setBasket((b) => [...b, { id, key }]); flash(`${name(id)} arabaya atıldı`); },
+          info: (id) => ({ name: name(id), price: unitPrice(id) }),
+          onPick: (id, key) => {
+            setBasket((b) => [...b, { id, key }]);
+            if (!byWeight(id)) { flash(`${name(id)} arabaya atıldı`); return; }
+            const n = basketRef.current.filter((b) => b.id === id).length + 1;
+            flash(n === 1 ? `${name(id)} kisəyə qoyuldu – tərəzidə çəkdirməyi unutmayın` : `${name(id)} kisəyə əlavə olundu · ${n} ədəd`);
+          },
           onTooFar: () => flash('Bir az yaxınlaşın'),
           onHover: (id, x, y) => {
             const tip = tipRef.current;
@@ -117,13 +191,15 @@ export function Game() {
               if (tip.dataset.id !== id) {
                 tip.dataset.id = id;
                 if (tipNameRef.current) tipNameRef.current.textContent = name(id);
-                if (tipPriceRef.current) tipPriceRef.current.textContent = money(PRODUCT_BY_ID[id].price);
+                if (tipPriceRef.current) tipPriceRef.current.textContent = unitPrice(id);
               }
               tip.style.left = `${x + 22}px`;
               tip.style.top = `${y + 16}px`;
             }
           },
           onZone: setAtTill,
+          onScaleZone: setAtScale,
+          onScaleClick: () => latest.current.weigh(),
           onLock: setLocked,
           onEscape: () => latest.current.pause(),
           onInspect: (id) => setHeld(id),
@@ -132,7 +208,6 @@ export function Game() {
         });
         ctl.current = game;
         if (process.env.NODE_ENV !== 'production') (window as unknown as { __game?: GameController }).__game = game;
-        setLevel(Math.min(Math.max(0, readStorage('game-level', 0)), GAME_LEVELS.length - 1));
         setStickRight(readStorage<string>('game-stick', 'left') === 'right');
         setPhase('intro');
       })
@@ -177,10 +252,11 @@ export function Game() {
     ctl.current?.lock();
   };
 
-  const start = (next: number) => {
+  const start = () => {
     ctl.current?.reset();
-    setLevel(next);
     setBasket([]);
+    setLabels({});
+    setReceipt(null);
     setSeconds(0);
     setAddedToCart(false);
     setPhase('intro');
@@ -193,9 +269,9 @@ export function Game() {
     const last = basket[basket.length - 1];
     if (last) putBack(last);
   };
-  /** barkodlar oxunarkən fasilə yoxdur: yoxlama sona çatmalıdır */
-  const pause = () => { if (phase === 'play' && !scanning) setPhase('paused'); };
-  useEffect(() => { latest.current = { check, undo, pause }; });
+  /** barkodlar oxunarkən və tərəzi işləyərkən fasilə yoxdur: iş sona çatmalıdır */
+  const pause = () => { if (phase === 'play' && !busy) setPhase('paused'); };
+  useEffect(() => { latest.current = { check, weigh, undo, pause }; });
   const baseRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLElement>(null);
   const stickId = useRef<number | null>(null);
@@ -228,10 +304,14 @@ export function Game() {
     onContextMenu: (e: React.MouseEvent) => e.preventDefault()
   });
 
-  const last = level === GAME_LEVELS.length - 1;
+  const action: DockAction | null = showPay
+    ? { label: scanning ? 'Barkodlar oxunur…' : 'Ödəniş et', glyph: scanning ? 'clock' : 'barcode', ready: ready && !scanning, disabled: phase !== 'play' || busy || !!held, onClick: check }
+    : showWeigh
+      ? { label: weighing ? 'Çəkilir…' : `Tərəzidə çəkdir · ${unweighed.length} kisə`, glyph: weighing ? 'clock' : 'scale', ready: !weighing, disabled: phase !== 'play' || busy || !!held, onClick: weigh }
+      : null;
 
   return (
-    <div className={`game${showPay ? ' is-till' : ''}${stickRight ? ' is-right' : ''}${phase === 'play' ? ' is-play' : ''}${held ? ' has-held' : ''}`}>
+    <div className={`game${showPay || showWeigh ? ' is-till' : ''}${stickRight ? ' is-right' : ''}${phase === 'play' ? ' is-play' : ''}${held ? ' has-held' : ''}`}>
       <canvas ref={canvasRef} aria-label="Virtual supermarket: gəzin və rəflərdən məhsul götürün" />
       <div className="game__vignette" aria-hidden="true" />
       <div className="game__tip" ref={tipRef} hidden>
@@ -244,7 +324,7 @@ export function Game() {
 
       {held && <HeldCard id={held} onAdd={() => ctl.current?.confirm()} onBack={() => ctl.current?.release()} />}
 
-      <ShoppingList level={level} levels={GAME_LEVELS.length} title={data.title} need={need} basket={basket} ready={ready} atTill={atTill} />
+      {bags.length > 0 && <ProduceBags bags={bags} labels={labels} atScale={atScale} />}
 
       <div className="game__top">
         <span className="game__time" aria-label="Vaxt"><Glyph name="clock" /> {clock(seconds)}</span>
@@ -253,7 +333,7 @@ export function Game() {
 
       <p className="game__msg" role="status">{message && <span className="game__toast" key={message}><Glyph name="info" /><span>{message}</span></span>}</p>
 
-      <CartDock basket={basket} showPay={showPay} ready={ready} scanning={scanning} payDisabled={phase !== 'play' || scanning || !!held} onPutBack={putBack} onPay={check} />
+      <CartDock basket={basket} total={total} pending={unweighed.length} busy={busy} action={action} onPutBack={putBack} />
 
       <div className="game__stick" aria-label="Hərəkət cövstikası" ref={baseRef} {...stickEvents}>
         <i ref={knobRef} />
@@ -270,23 +350,24 @@ export function Game() {
           <div className="game__card" key={phase} role="dialog" aria-modal="true" aria-labelledby="gameCardTitle">
             {phase === 'loading' && <LoadingCard />}
             {phase === 'failed' && <FailedCard />}
-            {phase === 'intro' && <IntroCard level={level} data={data} need={need} onPlay={play} onRestart={() => start(0)} />}
+            {phase === 'intro' && <IntroCard onPlay={play} />}
             {phase === 'paused' && <PauseCard seconds={seconds} onResume={play} />}
-            {phase === 'wrong' && (
-              <WrongCard
-                missing={missing}
-                extra={extra}
-                onRetry={() => { play(); flash(missing.length > 0 ? 'Çatışan məhsulları götürüb kassaya qayıdın' : 'Artıq məhsulları rəfə qaytarıb kassaya qayıdın'); }}
-              />
+            {phase === 'unweighed' && (
+              <UnweighedCard bags={unweighed} onBack={() => { play(); flash('Tərəzi meyvə-tərəvəz bölməsindədir – yaşıl “TƏRƏZİ” zonasında dayanın'); }} />
             )}
-            {phase === 'won' && (
+            {phase === 'won' && receipt && (
               <WonCard
-                last={last}
-                seconds={seconds}
-                basket={basket}
+                receipt={receipt}
                 addedToCart={addedToCart}
-                onNext={() => start(last ? 0 : level + 1)}
-                onAddReal={() => { basket.forEach((b) => commit(b.id, true)); setAddedToCart(true); }}
+                onNext={start}
+                onAddReal={() => {
+                  // kisə saytın səbətinə kataloq vahidi ilə düşür ("1 kq", "1,5 kq"): çəki vahidə bölünür
+                  receipt.lines.forEach((l) => {
+                    const n = l.kg ? Math.max(1, Math.round(l.kg / (sizeKg(PRODUCT_BY_ID[l.id].size) || 1))) : l.qty;
+                    for (let i = 0; i < n; i++) commit(l.id, true);
+                  });
+                  setAddedToCart(true);
+                }}
               />
             )}
           </div>

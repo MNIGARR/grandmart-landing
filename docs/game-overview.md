@@ -4,8 +4,13 @@ Bu sənəd oyunu genişləndirəcək şəxs və ya AI üçündür. Kodu dəyişm
 
 ## Nədir
 Next.js 16 / React 19 / TypeScript saytının içindəki birinci şəxsli 3D supermarket oyunu (`/oyun`).
-Oyunçu alış-veriş siyahısına uyğun məhsulları rəflərdən götürür, arabaya qoyur, kassaya gedib "Kassada yoxlat" edir.
-Siyahı düz olarsa səviyyə keçilir, səhv olarsa məhsullar arabaya qaytarılır. 4 səviyyə var. Taymer geri sayan limit deyil: keçən saniyələri sayır (`seconds` 0-dan artır) və qələbə kartında ulduz sayına təsir edir (`starsFor(seconds)`). Səhv olduqda çatışan və artıq məhsullar göstərilir, oyunçu düzəldib yenidən yoxlaya bilir. Qələbədən sonra məhsulları saytın real səbətinə əlavə etmək mümkündür (`commit` / `useCartActions`).
+Market simulyasiyasıdır: alış-veriş siyahısı və mərhələ yoxdur, oyunçu istədiyi məhsulu rəfdən götürüb arabaya atır, kassada ödəyir.
+**Meyvə-tərəvəz real marketdəki kimidir:** çəki ilə satılanlar (`byWeight(id)`: ölçüsü kq ilə yazılan hər meyvə-tərəvəz, kq qiyməti `kgPrice(id)`) rəfdən tək-tək kisəyə yığılır, meyvə-tərəvəz
+bölməsindəki tərəzi masasında (yaşıl "TƏRƏZİ" zonası, `SCALE_DESK`) işçi kisəni çəkir, printer barkodlu etiket çap edir, etiket kisəyə yapışdırılır.
+Kassada kisə bir barkod kimi oxunur ("Alma · 0,845 kq – 2,10 ₼"). Çəkilməmiş kisə ilə kassir ödənişi qəbul etmir (`UnweighedCard`).
+Kisəyə ədəd əlavə olunsa və ya çıxarılsa, etiket keçərsiz olur və yenidən çəkmək lazımdır (`Label.sig`).
+Çəki, məbləğ və EAN-13 barkod `src/components/game/weigh.ts`-dədir (çəkili mal üçün daxili kod: `22` + PLU + qram + yoxlama rəqəmi).
+Taymer yalnız mağazada keçən vaxtı göstərir. Ödənişdən sonra qəbz kartı açılır, məhsulları saytın real səbətinə əlavə etmək mümkündür (`commit` / `useCartActions`).
 
 **Mühərrik:** three.js **r128** (köhnə versiya, `@types/three` 0.128). R3F yoxdur. Yeni three.js nümunələrini kopyalamayın, API-lər fərqlidir
 (məs. `outputEncoding`, `BufferGeometryUtils.mergeBufferGeometries`, `ColorRepresentation` yoxdur).
@@ -20,7 +25,8 @@ Siyahı düz olarsa səviyyə keçilir, səhv olarsa məhsullar arabaya qaytarı
 | React HUD və vəziyyət maşını | `src/components/game/Game.tsx`, `hud/*` |
 | Oyun və render qatı (imperativ three.js) | `src/components/game/scene.ts` |
 | 3D hissələr | `src/components/game/gfx/*.ts` |
-| Səviyyələr, rəf düzümü, kassa koordinatı | `src/data/game.ts` |
+| Rəf düzümü, kassa və tərəzi koordinatı, çəkili mallar | `src/data/game.ts` |
+| Çəki, məbləğ, etiket barkodu (EAN-13) | `src/components/game/weigh.ts` |
 | Məhsul məlumatı (ad, qiymət, şəkil) | `src/data/products.ts` |
 | Stil | `src/styles/game.css` (aşağı hissə "Oyun ekranı"; yuxarıdakı `.quest*` ana səhifə teaser-idir) |
 | Ana səhifədən giriş | `src/components/home/GameTeaser.tsx`, `layout/MegaMenu.tsx` |
@@ -38,6 +44,7 @@ Siyahı düz olarsa səviyyə keçilir, səhv olarsa məhsullar arabaya qaytarı
 - `products.ts` – məhsul formaları və etiketləri (`SPEC` real 24 məhsul, `FILLERS` uydurma brendli doldurucu).
 - `cart.ts` – səbət modeli və `CartPack` (məhsulları səbətin içinə üst-üstə düşmədən düzür).
 - `checkout.ts` – piştaxta, lent, skaner, POS, terminal.
+- `scale.ts` – meyvə-tərəvəz tərəzisi: taxta şkaf, tərəzi və ekran, etiket printeri, kisə rulonu, işçi, yaşıl zona; kisə modeli (`buildBag`) və etiket teksturası (`labelTexture`).
 - `characters.ts` – kassir və maskotlar.
 - `decor.ts` – afişalar, paletlər, küknar, işarələr.
 - `sfx.ts` – prosedur WebAudio səsləri (fayl yoxdur).
@@ -45,9 +52,9 @@ Siyahı düz olarsa səviyyə keçilir, səhv olarsa məhsullar arabaya qaytarı
 ## Arxitektura
 - `scene.ts` oyunun gövdəsidir: renderer, kamera, giriş (klaviatura, siçan kilidi, ekran cövstiki), hərəkət və toqquşma,
   götürmə/atma/geri qoyma, kassa axını. `createGame(options)` qaytarır `GameController`.
-- `Game.tsx` React tərəfidir: `phase` (`loading | intro | play | paused | wrong | won | failed`), siyahı, səbət, taymer, kartlar.
-- İkisi arasında rabitə: `GameOptions`-dakı callback-lər (`onHover`, `onInspect`, `onZone`, `onUndo` və s.) və
-  `GameController` metodları (`confirm`, `release`, `putBack`, `checkout`, `unscan`, `celebrate`, `reset`, `setPaused`, `dispose`).
+- `Game.tsx` React tərəfidir: `phase` (`loading | intro | play | paused | unweighed | won | failed`), səbət, etiketlər (`labels`), taymer, kartlar.
+- İkisi arasında rabitə: `GameOptions`-dakı callback-lər (`onHover`, `onInspect`, `onZone`, `onScaleZone`, `onScaleClick`, `onUndo` və s.) və
+  `GameController` metodları (`confirm`, `release`, `putBack`, `checkout(lines)`, `weigh(bags)`, `unscan`, `celebrate`, `reset`, `setPaused`, `dispose`).
   Bu API-ni pozmayın, yeni funksiya əlavə edəndə genişləndirin.
 - Dev rejimində `window.__game` controller-i açıqdır, `teleport(x, z, yaw, pitch)` test üçündür.
 
@@ -60,7 +67,8 @@ Siyahı düz olarsa səviyyə keçilir, səhv olarsa məhsullar arabaya qaytarı
 - Yeni obyekt əlavə edəndə `dispose` etməyi unutmayın (geometriya, material, tekstura, canvas, listener, AudioContext).
 
 ## Məlumat modeli
-- **Səviyyə:** `GAME_LEVELS[i] = { title, story, need: { məhsulId: say } }`.
+- **Çəkili mal:** `byWeight(id)` – `cat: 'produce'` və ölçüsü kq ilə yazılan məhsul ("1 kq", "1,5 kq"); 1 kq-ın qiyməti `kgPrice(id)` = qiymət ÷ ölçü. Bir ədədin çəkisi `pieceKg(id, key)` (`PIECE_KG` cədvəli ± 14%).
+- **Tərəzi:** `SCALE_DESK` (`data/game.ts`), toqquşma və yaşıl zona `layout.ts`-dəki `SCALE`, `SCALE_WORKER`, `SCALE_PAD`.
 - **Rəf üzü:** `SHELF_FACES[i] = { kind: 'produce'|'shelf'|'fridge', x, z, facing, length, sign, color, ids }`. `ids` rəfdə real, götürülə bilən məhsullardır.
 - **Kassa:** `CHECKOUT = { x: 7.4, z: 7.4 }`. Ödəniş pad-ı `layout.ts`-dəki `PAD`.
 - **Məhsul:** `data/products.ts`-dən gəlir (id, ad, qiymət, şəkil). Oyunda görünməsi üçün həm də `gfx/products.ts`-dəki `SPEC`-də forma/ölçü lazımdır.
@@ -70,10 +78,7 @@ Siyahı düz olarsa səviyyə keçilir, səhv olarsa məhsullar arabaya qaytarı
 1. `data/products.ts`-də məhsul olduğundan əmin olun.
 2. `gfx/products.ts`-də `SPEC`-ə forma, ölçü, rəng əlavə edin.
 3. `data/game.ts`-də hansı `SHELF_FACES[].ids`-ə düşəcəyini yazın.
-4. İstəsəniz `GAME_LEVELS`-in `need`-inə əlavə edin.
-
-## Yeni səviyyə əlavə etmək
-`GAME_LEVELS`-ə yeni element əlavə edin. HUD (`ShoppingList`, "mərhələ x / n") sayını avtomatik götürür. Saxlama açarlarına və qələbə ekranının "növbəti" məntiqinə baxın (`Game.tsx`).
+4. Meyvə-tərəvəzdirsə və çəki ilə satılırsa (`size: '1 kq'`), `PIECE_KG`-yə bir ədədin orta çəkisini yazın.
 
 ## Böyütmək üçün tövsiyələr
 - `scene.ts` böyükdür (~700 sətir), yeni sistemləri (məs. müştərilər, hədəflər, quest-lər) ayrı modul kimi yazın və controller-ə bağlayın.

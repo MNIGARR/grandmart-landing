@@ -1,19 +1,47 @@
-import { PRODUCTS } from './products';
+import { PRODUCT_BY_ID, PRODUCTS } from './products';
 import type { Product } from '@/types';
 
-interface GameLevel {
-  title: string;
-  story: string;
-  /** məhsul id → lazım olan say */
-  need: Readonly<Record<string, number>>;
+/** "1 kq" → 1, "1,5 kq" → 1.5; kiloqramla yazılmayıbsa (məs. "1 ədəd") 0 */
+export const sizeKg = (size: string) => {
+  const m = /^([\d.,]+)\s*kq$/i.exec(size.trim());
+  return m ? parseFloat(m[1].replace(',', '.')) || 0 : 0;
+};
+
+/**
+ * Çəki ilə satılan meyvə-tərəvəz: ölçüsü kiloqramla yazılan hər meyvə-tərəvəz (rəfdə tökülü durur).
+ * Rəfdən tək-tək kisəyə yığılır, bölmədəki tərəzidə çəkilir, kisəyə barkodlu etiket yapışdırılır,
+ * kassada həmin etiketlə ödənilir. Ədədlə satılanlar ("1 ədəd") adi məhsul kimi arabaya düşür.
+ */
+export const byWeight = (id: string) => {
+  const p = PRODUCT_BY_ID[id];
+  return !!p && p.cat === 'produce' && sizeKg(p.size) > 0;
+};
+
+/** 1 kq-ın qiyməti: kataloqdakı qiymət ölçüyə bölünür (məs. 1,5 kq – 2,30 ₼ → 1,53 ₼/kq) */
+export const kgPrice = (id: string) => {
+  const p = PRODUCT_BY_ID[id];
+  const kg = sizeKg(p.size);
+  return kg > 0 ? Math.round((p.price / kg) * 100) / 100 : p.price;
+};
+
+/** bir ədədin orta çəkisi (kq); siyahıda olmayanlar 0,2 kq sayılır */
+const PIECE_KG: Readonly<Record<string, number>> = {
+  apple: 0.2, 'apple-pink-lady': 0.19, 'apple-granny-smith': 0.2, pear: 0.21,
+  orange: 0.23, 'orange-turkey': 0.24, grapefruit: 0.38, mandarin: 0.09,
+  banana: 0.95, persimmon: 0.22, tomato: 0.13, cucumber: 0.14,
+  potato: 0.17, 'potato-red': 0.16, garlic: 0.05, 'pepper-carliston': 0.08,
+  'red-cabbage': 1.3, broccoli: 0.45, zucchini: 0.28, 'pumpkin-mini': 0.85,
+  carrot: 0.12, 'potato-fry': 0.18, 'potato-grill': 0.2
+};
+
+/** Rəfdəki konkret ədədin çəkisi: ədədlər bir-birindən bir az fərqlənir, eyni ədəd isə həmişə eyni çəkir */
+export function pieceKg(id: string, key: number) {
+  const r = Math.sin((key + 1) * 12.9898 + id.length * 78.233) * 43758.5453;
+  return (PIECE_KG[id] ?? 0.2) * (0.86 + (r - Math.floor(r)) * 0.28);
 }
 
-export const GAME_LEVELS: readonly GameLevel[] = [
-  { title: 'Səhər yeməyi', story: 'Ailə oyanır – səhər süfrəsi üçün lazım olanları tapın.', need: { 'qaymaq-qatiq': 1, 'akadia-feta': 1, 'zira-fig': 1, 'final-tea': 1 } },
-  { title: 'Axşam yeməyi', story: 'Axşama toyuqlu makaron bişəcək. Spagetti, toyuq, pomidor və 2 su götürün.', need: { 'ankara-spaghetti': 1, 'shirvan-quarters': 1, tomato: 1, borjomi: 2 } },
-  { title: 'Təmizlik günü', story: 'Evi bayrama hazırlayırıq.', need: { fairy: 1, chaika: 1, 'sun-dispenser': 2, 'aura-towel': 1, 'pure-sense-soap': 1 } },
-  { title: 'Bayram süfrəsi', story: 'Qonaqlar gəlir! Siyahını diqqətlə oxuyun.', need: { apple: 2, orange: 2, banana: 1, merci: 2, 'natura-pomegranate': 1, 'nescafe-classic-jar': 1, 'shirvan-file': 1 } }
-];
+/** Tərəzi masası: meyvə-tərəvəzin B bloku ilə cənub divarı arasındakı keçiddə (işçi şimalda, alıcı cənubda) */
+export const SCALE_DESK = { x: -5.6, z: 14.7, width: 1.3, depth: 0.62 } as const;
 
 type ShelfKind = 'produce' | 'shelf' | 'fridge' | 'freezer' | 'promo';
 type Facing = '+x' | '-x' | '+z' | '-z';
