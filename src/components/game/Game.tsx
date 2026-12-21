@@ -814,7 +814,9 @@ export function Game() {
                   {loose(held.id) ? ' / kq' : ' · ' + PRODUCT_BY_ID[held.id].size}
                 </small>
               </div>
-              <button onClick={() => setHeld(null)}>Geri qoy</button>
+              <button onClick={() => setHeld(null)}>
+                Geri qoy<span className="mk-key-help"> · {locked ? 'Sağ klik' : 'Backspace'}</span>
+              </button>
               {loose(held.id) && !large(held.id) && !filling && sale.roll !== 'open' ? (
                 <button
                   className="mk-cta"
@@ -834,6 +836,7 @@ export function Game() {
                       : carrier === 'basket'
                         ? 'Səbətə qoy'
                         : 'Götür'}
+                  <span className="mk-key-help"> · {locked ? 'Klik' : 'F'}</span>
                 </button>
               )}
             </div>

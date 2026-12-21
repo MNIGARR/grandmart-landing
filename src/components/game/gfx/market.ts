@@ -5,7 +5,7 @@ import { azn, kg, grams, price, plu, large, loose, type Line, type Ticket } from
 import { SCALES, ROLLS } from './layout';
 import { FONT, type Kit } from './kit';
 import type { Cashier } from './characters';
-import { inBag } from './pile';
+import { inBag, LONG } from './pile';
 import { specOf } from './products';
 import { softGlow } from './textures';
 
@@ -314,7 +314,7 @@ export function detailKit(k: Kit) {
         const spec = specOf(l.id);
         obj.position.set(pose.x, pose.y, pose.z);
         obj.rotation.set(pose.roll, pose.yaw, pose.tilt, 'YZX');
-        if (l.id !== 'cucumber') {
+        if (!LONG.has(l.id)) {
           const fit = Math.min(1, 0.115 / spec.w, 0.126 / spec.h, 0.106 / spec.d);
           obj.scale.multiplyScalar(fit);
         }
@@ -327,12 +327,12 @@ export function detailKit(k: Kit) {
     });
     if (wrapped) {
       const film = bag(open, l.items.length);
-      if (!open && l.id === 'cucumber') film.scale.z = 0.82;
+      if (!open && LONG.has(l.id)) film.scale.z = 0.82;
       g.add(film);
     }
     shadow(g, 0, 0.003, 0, wrapped ? 0.42 : 0.19, wrapped ? 0.3 : 0.16);
     if (l.ticket)
-      k.add(label(l, l.ticket), 0, wrapped ? 0.125 : 0.087, l.id === 'cucumber' ? 0.107 : wrapped ? 0.13 : 0.119, g);
+      k.add(label(l, l.ticket), 0, wrapped ? 0.125 : 0.087, LONG.has(l.id) ? 0.107 : wrapped ? 0.13 : 0.119, g);
     return g;
   }
   function dispose() {

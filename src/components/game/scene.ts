@@ -12,6 +12,7 @@ import { grip } from './gfx/grip';
 import { buildCart, CART_HANDLE } from './gfx/cart';
 import { buildTill, BELT } from './gfx/checkout';
 import { createProducts, specOf } from './gfx/products';
+import { LONG } from './gfx/pile';
 import { displayStock } from './gfx/stock';
 import { buildShelves } from './gfx/shelves';
 import { buildWayfinding } from './gfx/wayfinding';
@@ -71,6 +72,10 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
   const { canvas } = o;
   const lite = matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency <= 4;
   const R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  // A remount (Fast Refresh, leaving and re-entering the page) reuses this canvas's WebGL context.
+  // three assumes a fresh context, e.g. it never turns off blending the previous renderer left on,
+  // which corrupts the packed shadow map and leaves the floor and metal surfaces black.
+  R.resetState();
   R.outputEncoding = THREE.sRGBEncoding;
   R.toneMapping = THREE.ACESFilmicToneMapping;
   R.toneMappingExposure = 0.89;
@@ -211,7 +216,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     item.matrix.decompose(g.position, g.quaternion, g.scale);
     g.position.set(0, 0, 0);
     g.rotation.set(0, 0, 0);
-    if (item.id === 'cucumber' && item.slot % 2) g.rotation.y = Math.PI;
+    if (LONG.has(item.id) && item.slot % 2) g.rotation.y = Math.PI;
     g.traverse((a) => (a.castShadow = false));
     return g;
   };
@@ -357,8 +362,27 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     path = [];
     stuck = 0;
   }
+  // The game drops pointer lock while a product is held or a panel/pause is open.
+  // Remember that the player chose mouse look, so it comes back afterwards.
+  let wantLock = false,
+    releasing = false;
   function unlock() {
-    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    if (document.pointerLockElement === canvas) {
+      releasing = true;
+      document.exitPointerLock();
+    }
+  }
+  function relock(quiet: boolean) {
+    if (locked || !matchMedia('(pointer:fine)').matches) return;
+    const fail = () => {
+      if (!quiet) o.message('Baxmaq üçün sürüşdürün');
+    };
+    try {
+      const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+      if (p) void p.catch(fail);
+    } catch {
+      fail();
+    }
   }
   function setPark(p: boolean) {
     parked = p;
@@ -416,6 +440,8 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
       unlock();
       cancelWalk();
     }
+    const free = (v: View) => !v.paused && !v.panel && v.held === null && !v.leaving;
+    if (wantLock && free(next) && !free(last) && next.turn === last.turn) relock(true);
     const sale = state.sale;
     const depositing =
       last.held !== null && next.held === null
@@ -431,7 +457,8 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
       spin = 0;
       zoom = 1;
       if (next.held !== null) {
-        unlock();
+        // Keep mouse look: the mouse turns the product, left click/F adds it,
+        // right click/Backspace puts it back on the shelf.
         cancelWalk();
         const key = next.held,
           item = items[key];
@@ -621,7 +648,15 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
   function down(e: PointerEvent) {
     if (state.paused || state.panel || e.button !== 0) return;
     sfx.resume();
-    canvas.setPointerCapture(e.pointerId);
+    // Chrome throws InvalidStateError for pointer capture while the pointer is locked,
+    // which used to swallow clicks (no pick) in mouse-look mode.
+    if (!locked) {
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Capture is only a convenience for dragging outside the canvas.
+      }
+    }
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, start: performance.now(), dist: 0 };
   }
   function move(e: PointerEvent) {
@@ -677,6 +712,10 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     'pointerlockchange',
     () => {
       locked = document.pointerLockElement === canvas;
+      // Esc, Alt+Tab or the browser ending the lock means the player wants the cursor back.
+      if (!locked && !releasing) wantLock = false;
+      releasing = false;
+      drag = null;
       mx = my = 0;
       o.locked(locked);
     },
@@ -1178,7 +1217,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
       if (bottom.z > -0.83) {
         if (isBake(item.id))
           supportTray(item.id, heldRoot.position, heldRoot.rotation.x, -height * 0.5 - 0.004, !left.anchor.visible);
-        else right.support(bottom, height, s.d, item.id === 'cucumber');
+        else right.support(bottom, height, s.d, LONG.has(item.id));
       }
     }
     R.info.reset();
@@ -1332,14 +1371,8 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     },
     lock() {
       sfx.resume();
-      if (!locked && matchMedia('(pointer:fine)').matches) {
-        try {
-          const p = canvas.requestPointerLock();
-          if (p) void p.catch(() => o.message('Baxmaq üçün sürüşdürün'));
-        } catch {
-          o.message('Baxmaq üçün sürüşdürün');
-        }
-      }
+      wantLock = true;
+      relock(false);
     },
     face(stop: Stop) {
       orient(stop === 'info' ? { x: 13.9, y: 1.36, z: 13.81 } : STOPS[stop].look);

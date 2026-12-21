@@ -137,13 +137,27 @@ for (const [id,[w,h,d,color]] of Object.entries(recipes)) {
   SPEC[id] = {shape:'tray',w,h,d,color,size:'1 ədəd'};
 }
 SPEC.cucumber = {shape:'long',w:.237,h:.042,d:.056,color:'#437639',size:'1 kq'};
+// Pale Azerbaijani zucchini and a tarragon bunch lie lengthwise (along X) like the cucumber.
+SPEC.zucchini = {shape:'long',w:.22,h:.06,d:.06,color:'#a3c672',size:'1 kq'};
+SPEC.greens = {shape:'long',w:.26,h:.05,d:.09,color:'#6aa543',size:'1 ədəd'};
+// Butternut: stands on its bulb, narrow neck up.
+SPEC['pumpkin-mini'] = {shape:'fruit',w:.118,h:.2,d:.118,color:'#e2b277',size:'1 kq'};
+// Long, pale-green Carliston pepper, lying with the stalk towards +X.
+SPEC['pepper-carliston'] = {shape:'long',w:.19,h:.04,d:.04,color:'#cbdd7c',size:'1 kq'};
+SPEC['red-cabbage'] = {shape:'fruit',w:.17,h:.155,d:.17,color:'#6a2c6c',size:'1 kq'};
+SPEC.broccoli = {shape:'fruit',w:.15,h:.17,d:.15,color:'#3b7a32',size:'1 kq'};
+// Long red potato lies lengthwise like the cucumber; garlic bulbs pile loose.
+SPEC['potato-red'] = {shape:'long',w:.16,h:.064,d:.064,color:'#9e4c44',size:'1 kq'};
+SPEC.garlic = {shape:'fruit',w:.064,h:.07,d:.064,color:'#eee6d8',size:'1 kq'};
 for (const [id,s] of Object.entries(SPEC)) {
-  if (s.shape === 'fruit' && !['red-cabbage','pumpkin-mini','coconut','broccoli'].includes(id)) {
+  if (s.shape === 'fruit' && !['red-cabbage','pumpkin-mini','coconut','broccoli','potato-red','garlic'].includes(id)) {
     s.w*=.59; s.h*=.59; s.d*=.59;
   }
   if(id==='pear')s.h=.136;
   if(id==='mango')s.h=.111;
-  if (['carrot','potato-fry','potato-grill'].includes(id))Object.assign(s,{shape:'bag',w:.18,d:.11,h:.24})
+  if (['potato-fry','potato-grill'].includes(id))Object.assign(s,{shape:'bag',w:.18,d:.11,h:.24})
+  // A clear pack of carrots lies on the produce table, label up.
+  if (id==='carrot')Object.assign(s,{shape:'bag',w:.25,h:.075,d:.14,color:'#ef7a1c',flat:false})
 }
 export const specOf = (key: string): Spec => SPEC[key];
 
@@ -297,7 +311,6 @@ export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?
   const variants: Record<string,[string,string?]>={
     apple:['Apple001'],'apple-pink-lady':['Apple002'],'apple-granny-smith':['Apple002','green'],
     pear:['Pear002'],mango:['Mango001'],
-    orange:['Lemon001','orange'],'orange-turkey':['Lemon001','orange'],mandarin:['Lemon001','orange'],grapefruit:['Lemon001','grapefruit']
   }
   const distant = new Map<THREE.BufferGeometry,THREE.BufferGeometry>()
   const low = new Map<THREE.BufferGeometry,THREE.BufferGeometry>()
@@ -460,6 +473,26 @@ export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?
     } else if (key==='cucumber' && cucumber){
       const model=part(cucumber.geometry,cucumber.material)
       model.scale.set(.78,.94,.88)
+    } else if (key==='zucchini') {
+      buildZucchini(s, part);
+    } else if (key==='greens') {
+      buildTarragon(s, part);
+    } else if (key==='pumpkin-mini') {
+      buildButternut(s, part);
+    } else if (key==='pepper-carliston') {
+      buildPepper(s, part);
+    } else if (key==='red-cabbage') {
+      buildCabbage(s, part);
+    } else if (key==='broccoli') {
+      buildBroccoli(s, part);
+    } else if (key in CITRUS) {
+      buildCitrus(key, s, part);
+    } else if (key==='potato-red') {
+      buildRedPotato(s, part);
+    } else if (key==='garlic') {
+      buildGarlic(s, part);
+    } else if (key==='carrot') {
+      buildCarrotPack(key, s, part);
     } else if (s.shape === 'box') {
       const front = new THREE.MeshStandardMaterial({ map: labelTex(lw, aspect(s.w, s.h), key, s, (g, a) => drawFront(g, 0, 0, lw, aspect(s.w, s.h), a)), roughness: 0.38, metalness: 0.02, envMap: k.env, envMapIntensity: 0.5 });
       const side = sideMat(shade(s.color, -0.08));
@@ -523,34 +556,7 @@ export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?
       part(new THREE.CylinderGeometry(s.w / 2 + 0.004, s.w / 2 + 0.004, s.h * 0.56, 32, 1, true, -Math.PI, Math.PI * 2), wrap, 0, s.h / 2, 0, false);
       part(new THREE.CylinderGeometry(0.036, 0.036, s.h + 0.004, 16), k.mat('#8a7a62', { roughness: 0.9 }), 0, s.h / 2, 0, false);
     } else if (s.shape === 'banana') {
-      const g0 = geoCache.get('banana') ?? (() => {
-        const geos: THREE.BufferGeometry[] = [];
-        for (let i = 0; i < 4; i++) {
-          const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.16, 0.09, 0), new THREE.Vector3(0, -0.035, 0), new THREE.Vector3(0.16, 0.1, 0));
-          const tg = new THREE.TubeGeometry(curve, 12, 0.028, 6).toNonIndexed();
-          const pos = tg.attributes.position as THREE.BufferAttribute;
-          const col = new Float32Array(pos.count * 3);
-          for (let v = 0; v < pos.count; v++) {
-            const t = (pos.getX(v) + 0.16) / 0.32;
-            const c = new THREE.Color(t < 0.06 || t > 0.95 ? 0x4a3b14 : t < 0.18 || t > 0.86 ? 0x9bb53a : 0xf2c81f).convertSRGBToLinear();
-            col.set([c.r, c.g, c.b], v * 3);
-          }
-          tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-          tg.translate(0, 0.005 + (i % 2) * 0.015, -0.055 + i * 0.037);
-          tg.deleteAttribute('uv');
-          geos.push(tg);
-        }
-        const stem = new THREE.CylinderGeometry(0.018, 0.026, 0.05, 8).toNonIndexed();
-        stem.rotateZ(Math.PI / 2.5); stem.translate(0.175, 0.115, 0);
-        const sc = new Float32Array(stem.attributes.position.count * 3);
-        for (let v = 0; v < sc.length; v += 3) { const c = new THREE.Color(0x5b4a1d).convertSRGBToLinear(); sc[v] = c.r; sc[v + 1] = c.g; sc[v + 2] = c.b; }
-        stem.setAttribute('color', new THREE.BufferAttribute(sc, 3)); stem.deleteAttribute('uv');
-        geos.push(stem);
-        const merged = mergeGeos(geos);
-        geoCache.set('banana', merged);
-        return merged;
-      })();
-      part(g0, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, envMap: k.env, envMapIntensity: 0.3 }), 0, 0);
+      buildBananas(part);
     } else if (s.shape === 'long') {
       const geo=new THREE.SphereGeometry(1,12,10),p=geo.attributes.position
       for(let i=0;i<p.count;i++){
@@ -703,20 +709,752 @@ export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?
     part(new THREE.CylinderGeometry(rad * (s.shape === 'tub' ? 0.99 : 1.012), rad * (s.shape === 'tub' ? 0.85 : 1.012), lh, k.lite ? 8 : 12, 1, true, -Math.PI, Math.PI * 2), labelMat, 0, ly, 0, false);
   }
 
-  const mergeGeos = (list: THREE.BufferGeometry[]) => {
-    // yalnız position + normal + color qalır
+  type Part = (geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x?: number, y?: number, z?: number, shadow?: boolean) => THREE.Mesh;
+
+  /** Skin texture for lathe bodies: u goes around, v along the length. */
+  function skin(base: string, draw: (g: CanvasRenderingContext2D, random: () => number) => void) {
+    return k.canvasTex(256, 128, (g) => {
+      g.fillStyle = base; g.fillRect(0, 0, 256, 128);
+      draw(g, rng(base.length * 7919 + base.charCodeAt(1)));
+    });
+  }
+
+  // Light-green Azerbaijani zucchini: slightly club-shaped, faintly ribbed,
+  // speckled skin, green stalk at the narrow end and a blossom scar at the wide one.
+  function buildZucchini(s: Spec, part: Part) {
+    const L = s.w, R = s.h / 2;
+    let geo = geoCache.get('zucchini');
+    if (!geo) {
+      const pts: THREE.Vector2[] = [];
+      const N = 20;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const end = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 6)), 0.22);
+        pts.push(new THREE.Vector2(R * (1 - 0.2 * t) * end, (t - 0.5) * L));
+      }
+      geo = new THREE.LatheGeometry(pts, k.lite ? 10 : 14);
+      const p = geo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), z = p.getZ(i);
+        const rib = 1 + 0.028 * Math.cos(Math.atan2(z, x) * 6);
+        p.setXYZ(i, x * rib, p.getY(i), z * rib);
+      }
+      geo.rotateZ(-Math.PI / 2); // stalk end towards +X
+      geo.translate(0, R, 0);
+      geo.computeVertexNormals(); weld(geo);
+      geoCache.set('zucchini', geo);
+    }
+    const map = skin('#9fc36c', (g, random) => {
+      g.globalAlpha = 0.22; g.fillStyle = '#6f9a45';
+      for (let x = 0; x < 256; x += 256 / 12) g.fillRect(x + random() * 4, 0, 5 + random() * 4, 128);
+      g.fillStyle = '#e2f0c4';
+      for (let i = 0; i < 900; i++) {
+        g.globalAlpha = 0.25 + random() * 0.45;
+        g.fillRect(random() * 256, random() * 128, 0.8 + random() * 1.6, 1 + random() * 2.5);
+      }
+      g.globalAlpha = 1;
+    });
+    part(geo, new THREE.MeshStandardMaterial({ map, roughness: 0.46, envMap: k.env, envMapIntensity: 0.3 }));
+    const stalk = part(new THREE.CylinderGeometry(0.0065, 0.0105, 0.026, 7), k.mat('#5d7f2c', { roughness: 0.8 }), L / 2 + 0.006, R, 0);
+    stalk.rotation.z = Math.PI / 2;
+    const scar = part(new THREE.SphereGeometry(1, 7, 5), k.mat('#b19a55', { roughness: 0.9 }), -L / 2 + 0.001, R, 0, false);
+    scar.scale.set(0.002, 0.006, 0.006);
+  }
+
+  // Tarragon bunch: thin stalks gathered at the cut end with a rubber band,
+  // narrow leaves fanning out towards the tips. Built as cheap double-sided quads.
+  function buildTarragon(s: Spec, part: Part) {
+    let geo = geoCache.get('tarragon');
+    if (!geo) {
+      const L = s.w, random = rng(4242);
+      const pos: number[] = [], col: number[] = [];
+      const c = new THREE.Color(), dir = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      const tint = () => c.set(random() < 0.5 ? '#5f9a3a' : '#7fb556').offsetHSL(0, 0, (random() - 0.5) * 0.08).convertSRGBToLinear();
+      const tri = (a: THREE.Vector3, b: THREE.Vector3, d: THREE.Vector3) => {
+        for (const v of [a, b, d]) { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); }
+      };
+      const stems = k.lite ? 7 : 10;
+      for (let n = 0; n < stems; n++) {
+        // A stalk runs from the band to a spread-out tip.
+        const a0 = (n / stems) * Math.PI * 2 + random();
+        const start = new THREE.Vector3(-L / 2, s.h * 0.42 + Math.sin(a0) * 0.006, Math.cos(a0) * 0.008);
+        const tip = new THREE.Vector3(L / 2 - random() * 0.03, s.h * (0.3 + random() * 0.5), (random() - 0.5) * s.d * 0.85);
+        dir.subVectors(tip, start);
+        side.crossVectors(dir, up).normalize().multiplyScalar(0.0013);
+        c.set('#6d8f3c').convertSRGBToLinear();
+        const s0 = start.clone().add(side), s1 = start.clone().sub(side), t0 = tip.clone().add(side), t1 = tip.clone().sub(side);
+        tri(s0, s1, t1); tri(s0, t1, t0);
+        const leaves = k.lite ? 7 : 11;
+        for (let j = 0; j < leaves; j++) {
+          const u = 0.3 + 0.7 * (j / leaves) + random() * 0.04;
+          const base = start.clone().lerp(tip, Math.min(1, u));
+          const len = 0.028 + random() * 0.022;
+          const spread = (j % 2 ? 1 : -1) * (0.35 + random() * 0.4);
+          const along = dir.clone().normalize().applyAxisAngle(up, spread);
+          along.y += (random() - 0.3) * 0.5;
+          along.normalize();
+          const width = new THREE.Vector3().crossVectors(along, up).normalize().multiplyScalar(0.0024 + random() * 0.0012);
+          width.y += 0.0012;
+          const mid = base.clone().addScaledVector(along, len * 0.4);
+          const end = base.clone().addScaledVector(along, len);
+          tint();
+          tri(base, mid.clone().add(width), end);
+          tri(base, end, mid.clone().sub(width));
+        }
+      }
+      geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.computeVertexNormals();
+      geoCache.set('tarragon', geo);
+    }
+    part(geo, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.72, envMap: k.env, envMapIntensity: 0.22 }), 0, 0, 0, false);
+    const band = part(new THREE.CylinderGeometry(0.011, 0.011, 0.007, 10, 1, true), k.mat('#c8312b', { roughness: 0.6 }), -s.w / 2 + 0.035, s.h * 0.42, 0, false);
+    band.rotation.z = Math.PI / 2;
+  }
+
+  // Butternut squash: round bulb below, long neck above, short woody stalk.
+  function buildButternut(s: Spec, part: Part) {
+    let geo = geoCache.get('butternut');
+    if (!geo) {
+      const H = s.h, bulb = s.w / 2, neck = bulb * 0.66;
+      const pts: THREE.Vector2[] = [];
+      const N = 26;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const core = neck + (bulb - neck) * (1 - THREE.MathUtils.smoothstep(t, 0.34, 0.62));
+        const bottom = Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.min(1, t / 0.2), 2)));
+        const top = Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.88) / 0.12), 2)), 0.5);
+        pts.push(new THREE.Vector2(Math.max(0.0005, core * bottom * top) * (i === 0 || i === N ? 0 : 1), t * H));
+      }
+      geo = new THREE.LatheGeometry(pts, k.lite ? 12 : 16);
+      geoCache.set('butternut', geo);
+    }
+    const map = skin('#e4b57b', (g, random) => {
+      const grad = g.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, '#dcae74'); grad.addColorStop(0.6, '#e8bb82'); grad.addColorStop(1, '#d9a86c');
+      g.fillStyle = grad; g.fillRect(0, 0, 256, 128);
+      g.globalAlpha = 0.12; g.fillStyle = '#b98a50';
+      for (let x = 0; x < 256; x += 256 / 10) g.fillRect(x + random() * 6, 0, 3, 128);
+      g.fillStyle = '#a77a45';
+      for (let i = 0; i < 260; i++) { g.globalAlpha = 0.1 + random() * 0.2; g.fillRect(random() * 256, random() * 128, 1 + random(), 1 + random()); }
+      g.globalAlpha = 1;
+    });
+    part(geo, new THREE.MeshStandardMaterial({ map, roughness: 0.55, envMap: k.env, envMapIntensity: 0.28 }));
+    part(new THREE.CylinderGeometry(0.0075, 0.011, 0.022, 7), k.mat('#8b774a', { roughness: 0.9 }), 0, s.h + 0.008, 0);
+  }
+
+  // Carliston pepper: round shoulder at the stalk, long taper to a curved point.
+  function buildPepper(s: Spec, part: Part) {
+    const L = s.w, R = s.h / 2;
+    let geo = geoCache.get('pepper');
+    if (!geo) {
+      const pts: THREE.Vector2[] = [];
+      const N = 22;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N; // 0 = point, 1 = shoulder
+        const shoulder = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.9) / 0.1), 2)));
+        const taper = Math.pow(t, 0.62);
+        pts.push(new THREE.Vector2(i === 0 || i === N ? 0 : Math.max(0.0008, R * taper * shoulder), t * L));
+      }
+      geo = new THREE.LatheGeometry(pts, k.lite ? 9 : 12);
+      const p = geo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const t = p.getY(i) / L;
+        const lobe = 1 + 0.05 * Math.cos(Math.atan2(p.getZ(i), p.getX(i)) * 3) * t;
+        // The point hooks sideways (Z), so the pepper never dips below its base.
+        p.setXYZ(i, p.getX(i) * lobe, p.getY(i), p.getZ(i) * lobe + 0.022 * Math.pow(1 - t, 2.2));
+      }
+      geo.rotateZ(-Math.PI / 2);
+      geo.translate(-L / 2, R, 0);
+      geo.computeVertexNormals(); weld(geo);
+      geoCache.set('pepper', geo);
+    }
+    part(geo, new THREE.MeshStandardMaterial({ color: k.srgb(s.color), roughness: 0.28, envMap: k.env, envMapIntensity: 0.55 }));
+    const green = k.mat('#5f8b36', { roughness: 0.7 });
+    const calyx = part(new THREE.CylinderGeometry(0.0075, 0.0105, 0.007, 8), green, L / 2 + 0.002, R, 0);
+    calyx.rotation.z = Math.PI / 2;
+    const stalk = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(L / 2 + 0.004, R, 0), new THREE.Vector3(L / 2 + 0.024, R + 0.01, 0), new THREE.Vector3(L / 2 + 0.03, R - 0.002, 0.012)
+    ), 6, 0.0028, 5);
+    part(stalk, green, 0, 0, 0, false);
+  }
+
+  // Red cabbage: tight head of overlapping leaves with pale veins and a waxy bloom.
+  function buildCabbage(s: Spec, part: Part) {
+    const r = s.w / 2;
+    let geo = geoCache.get('red-cabbage');
+    if (!geo) {
+      geo = new THREE.SphereGeometry(r, k.lite ? 16 : 22, k.lite ? 12 : 16);
+      const p = geo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const theta = Math.acos(Math.max(-1, Math.min(1, y / r))), phi = Math.atan2(z, x);
+        // Each wrapping leaf ends in a step: a sawtooth that spirals around the head.
+        const turn = (phi / Math.PI) * 1.5 + theta * 0.9;
+        const leaf = 1 + 0.035 * (turn - Math.floor(turn)) + 0.012 * Math.sin(phi * 9 + theta * 4);
+        p.setXYZ(i, x * leaf, (y * leaf) * (s.h / s.w), z * leaf);
+      }
+      geo.translate(0, s.h / 2, 0);
+      geo.computeVertexNormals(); weld(geo);
+      geoCache.set('red-cabbage', geo);
+    }
+    const map = k.canvasTex(256, 128, (g) => {
+      const grad = g.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, '#7a3a7e'); grad.addColorStop(0.55, '#6a2c6c'); grad.addColorStop(1, '#4e1f55');
+      g.fillStyle = grad; g.fillRect(0, 0, 256, 128);
+      const random = rng(717);
+      g.lineCap = 'round';
+      for (let n = 0; n < 26; n++) {
+        // Veins fan out from the stem at the bottom and thin out towards the crown.
+        let x = random() * 256, y = 128;
+        g.strokeStyle = `rgba(214,178,222,${0.35 + random() * 0.3})`;
+        g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(x, y);
+        const bend = (random() - 0.5) * 3;
+        for (let j = 0; j < 9; j++) {
+          x += bend + (random() - 0.5) * 4; y -= 9 + random() * 4;
+          g.lineTo(x, y);
+          if (j % 3 === 2) { g.stroke(); g.lineWidth *= 0.7; g.beginPath(); g.moveTo(x, y); }
+        }
+        g.stroke();
+      }
+      for (let i = 0; i < 500; i++) {
+        g.fillStyle = `rgba(200,180,220,${random() * 0.12})`;
+        g.fillRect(random() * 256, random() * 128, 2 + random() * 4, 1 + random() * 3);
+      }
+    });
+    part(geo, new THREE.MeshStandardMaterial({ map, roughness: 0.5, envMap: k.env, envMapIntensity: 0.35 }));
+    part(new THREE.CylinderGeometry(0.012, 0.015, 0.012, 8), k.mat('#d8d2b4', { roughness: 0.9 }), 0, 0.004, 0, false);
+  }
+
+  // "Kök Super Paket": six carrots in a clear film pack, green tie at the end and a label on top.
+  function buildCarrotPack(key: string, s: Spec, part: Part) {
+    let geo = geoCache.get('carrots');
+    if (!geo) {
+      const random = rng(1313);
+      const list: THREE.BufferGeometry[] = [];
+      const orange = new THREE.Color('#ee7414'), deep = new THREE.Color('#c9560c'), top = new THREE.Color('#7a5a20');
+      const rows: [number, number, number][] = [[-0.044, 0.02, 0], [0, 0.02, 0], [0.044, 0.02, 0], [-0.022, 0.054, 1], [0.022, 0.054, 1], [0, 0.064, 2]];
+      for (const [z, y, layer] of rows) {
+        const len = s.w * (0.82 + random() * 0.1), rad = 0.019 + random() * 0.003;
+        const pts: THREE.Vector2[] = [];
+        for (let i = 0; i <= 14; i++) {
+          const t = i / 14; // 0 = root tip, 1 = crown
+          const crown = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.93) / 0.07), 2)));
+          pts.push(new THREE.Vector2(i === 0 || i === 14 ? 0 : Math.max(0.001, rad * Math.pow(t, 0.55) * crown), t * len));
+        }
+        const c = new THREE.LatheGeometry(pts, k.lite ? 7 : 9).toNonIndexed();
+        c.deleteAttribute('uv');
+        const p = c.attributes.position as THREE.BufferAttribute;
+        const col = new Float32Array(p.count * 3), tint = new THREE.Color();
+        for (let i = 0; i < p.count; i++) {
+          const t = p.getY(i) / len;
+          // Fine growth rings, and a darker cut crown.
+          tint.copy(orange).lerp(deep, 0.35 * Math.pow(Math.abs(Math.sin(t * 60)), 8) + (1 - t) * 0.2);
+          if (t > 0.985) tint.copy(top);
+          tint.convertSRGBToLinear();
+          col.set([tint.r, tint.g, tint.b], i * 3);
+        }
+        c.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        c.rotateZ(layer % 2 ? Math.PI / 2 : -Math.PI / 2);
+        c.rotateY((random() - 0.5) * 0.12);
+        c.translate(layer % 2 ? len / 2 - 0.005 : -len / 2 + 0.005, y, z);
+        c.computeVertexNormals();
+        list.push(c);
+      }
+      geo = mergeGeos(list);
+      geoCache.set('carrots', geo);
+    }
+    part(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, envMap: k.env, envMapIntensity: 0.25 }));
+    // Clear film: a softly rounded pillow around the carrots.
+    let film = geoCache.get('carrot-film');
+    if (!film) {
+      film = new THREE.SphereGeometry(1, 16, 10);
+      const p = film.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const shape = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 0.35);
+        p.setXYZ(i, shape(p.getX(i)) * s.w * 0.52, (shape(p.getY(i)) * 0.5 + 0.5) * s.h * 1.15, shape(p.getZ(i)) * s.d * 0.52);
+      }
+      film.computeVertexNormals();
+      geoCache.set('carrot-film', film);
+    }
+    part(film, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.08, envMap: k.env, envMapIntensity: 1.1, depthWrite: false }), 0, 0, 0, false);
+    const tie = part(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 10), k.mat('#3f8a35', { roughness: 0.5 }), s.w * 0.5, s.h * 0.55, 0, false);
+    tie.rotation.z = Math.PI / 2;
+    // Label lies on top of the pack; the photo is filled in when the shopper comes close.
+    const W = 256, H = 128;
+    const label = new THREE.MeshStandardMaterial({
+      roughness: 0.4, envMap: k.env, envMapIntensity: 0.3,
+      map: labelTex(W, H, key, s, (g, a) => {
+        g.fillStyle = '#fffdf6'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#d71920'; g.fillRect(0, 0, W, 22);
+        g.fillStyle = '#fff'; g.font = `800 15px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+        g.fillText('MEGASTORE', 10, 12);
+        g.fillStyle = '#ee7414'; g.fillRect(0, H - 14, W, 14);
+        g.fillStyle = '#221716'; g.font = `800 26px ${FONT}`;
+        g.fillText('Kök', 12, 52, 120);
+        g.font = `700 16px ${FONT}`; g.fillText('Super Paket', 12, 78, 120);
+        g.fillStyle = '#d71920'; g.font = `800 18px ${FONT}`; g.fillText(s.size ?? '1 kq', 12, 100);
+        if (a.img && a.crop) {
+          const [sx, sy, sw, sh] = a.crop, f = Math.min(110 / sw, 90 / sh);
+          g.drawImage(a.img, sx, sy, sw, sh, 196 - sw * f / 2, 68 - sh * f / 2, sw * f, sh * f);
+        }
+      }),
+    });
+    const plane = part(new THREE.PlaneGeometry(0.1, 0.05).rotateX(-Math.PI / 2), label, -0.02, s.h * 1.15 + 0.001, 0, false);
+    plane.rotation.y = 0.04;
+  }
+
+  const mergeGeos = (list: THREE.BufferGeometry[], uv = false) => {
+    // yalnız position + normal + color (+ uv) qalır; həndəsələr indekssiz olmalıdır
     const out = new THREE.BufferGeometry();
-    const attrs = ['position', 'normal', 'color'] as const;
-    attrs.forEach((n) => {
+    const attrs: [string, number][] = [['position', 3], ['normal', 3], ['color', 3]];
+    if (uv) attrs.push(['uv', 2]);
+    attrs.forEach(([n, size]) => {
       const arrs = list.map((g) => g.attributes[n].array as Float32Array);
       const len = arrs.reduce((t, a) => t + a.length, 0);
       const buf = new Float32Array(len);
       let o = 0;
       arrs.forEach((a) => { buf.set(a, o); o += a.length; });
-      out.setAttribute(n, new THREE.BufferAttribute(buf, 3));
+      out.setAttribute(n, new THREE.BufferAttribute(buf, size));
     });
     return out;
   };
+
+  /** Paints every vertex of a non-indexed geometry with one colour. */
+  function paint(geo: THREE.BufferGeometry, color: (x: number, y: number, z: number) => THREE.Color) {
+    const p = geo.attributes.position as THREE.BufferAttribute;
+    const col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const c = color(p.getX(i), p.getY(i), p.getZ(i));
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return geo;
+  }
+
+  // Broccoli head: short pale stalk that branches into a rounded crown of florets.
+  // Each floret is a cluster of small domes; crevices are darkened like ambient occlusion.
+  function buildBroccoli(s: Spec, part: Part) {
+    let crown = geoCache.get('broccoli-crown'), stalk = geoCache.get('broccoli-stalk');
+    if (!crown || !stalk) {
+      const random = rng(2027);
+      const up = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4(), q = new THREE.Quaternion();
+      const c = new THREE.Color();
+      const top = new THREE.Color('#3f7d2f'), side = new THREE.Color('#5c9a3c'), under = new THREE.Color('#9cc16b'), shadow = new THREE.Color('#1d4419');
+      const center = new THREE.Vector3(0, s.h * 0.6, 0), dome = s.w * 0.27;
+      const spots: { p: THREE.Vector3; r: number; n: THREE.Vector3 }[] = [];
+      const ring = (count: number, polar: number, offset: number, size: number) => {
+        for (let i = 0; i < count; i++) {
+          const a = offset + (i / count) * Math.PI * 2 + (random() - 0.5) * 0.35;
+          const t = polar + (random() - 0.5) * 0.14;
+          const n = new THREE.Vector3(Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a));
+          spots.push({ p: n.clone().multiplyScalar(dome).add(center), r: s.w * (size + random() * 0.035), n });
+        }
+      };
+      ring(1, 0, 0, 0.17);
+      ring(5, 0.66, 0.4, 0.165);
+      ring(9, 1.2, 0, 0.15);
+      const florets: THREE.BufferGeometry[] = [];
+      const seg = k.lite ? [12, 9] : [16, 11];
+      const v = new THREE.Vector3(), w = new THREE.Vector3();
+      for (const { p, r, n } of spots) {
+        // Sub-domes sit on the outward-facing half of the floret.
+        const bumps: THREE.Vector3[] = [];
+        for (let i = 0; i < 9; i++) {
+          bumps.push(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(1.5).add(n).normalize());
+        }
+        q.setFromUnitVectors(up, n);
+        const g = new THREE.SphereGeometry(1, seg[0], seg[1]);
+        const pos = g.attributes.position as THREE.BufferAttribute;
+        const lift = new Float32Array(pos.count);
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i);
+          let best = 0;
+          for (const b of bumps) best = Math.max(best, Math.exp(-(1 - v.dot(b)) / 0.045));
+          lift[i] = best;
+          const facing = v.dot(n);
+          // Squash the inner side so florets pack together, swell the sub-domes outward.
+          const scale = r * (0.86 + 0.2 * best) * (facing < 0 ? 0.62 + 0.38 * (1 + facing) : 1);
+          v.multiplyScalar(scale);
+          pos.setXYZ(i, v.x, v.y, v.z);
+        }
+        g.computeVertexNormals(); weld(g);
+        g.translate(p.x, p.y, p.z);
+        const flat = g.toNonIndexed();
+        const lifted = new Float32Array(flat.attributes.position.count);
+        const index = g.index!.array;
+        for (let i = 0; i < index.length; i++) lifted[i] = lift[index[i]];
+        let vertex = 0;
+        paint(flat, (x, y, z) => {
+          const l = lifted[vertex++];
+          w.set(x, y, z);
+          const height = THREE.MathUtils.clamp((y - center.y + dome * 0.4) / (dome * 1.5), 0, 1);
+          // Darken where this floret tucks under a neighbour.
+          let occluded = 0;
+          for (const o of spots) {
+            if (o.p === p) continue;
+            const d = w.distanceTo(o.p) / o.r;
+            if (d < 1.25) occluded = Math.max(occluded, (1.25 - d) / 0.5);
+          }
+          c.copy(under).lerp(side, Math.min(1, height * 2)).lerp(top, Math.max(0, height * 1.4 - 0.4));
+          c.offsetHSL((random() - 0.5) * 0.02, 0, (random() - 0.5) * 0.04);
+          c.lerp(shadow, Math.min(0.75, (1 - l) * 0.45 + occluded * 0.6));
+          return c.convertSRGBToLinear();
+        });
+        g.dispose();
+        florets.push(flat);
+      }
+      crown = mergeGeos(florets, true);
+      // Stalk and the branches feeding each floret; normals stay smooth.
+      const pale = new THREE.Color('#a9c77a'), cut = new THREE.Color('#dfe8bf');
+      const parts: THREE.BufferGeometry[] = [];
+      const trunkTop = s.h * 0.36;
+      const trunk = new THREE.CylinderGeometry(s.w * 0.15, s.w * 0.17, trunkTop, 14, 1);
+      trunk.translate(0, trunkTop / 2, 0);
+      parts.push(trunk.toNonIndexed());
+      for (const { p } of spots) {
+        const from = new THREE.Vector3((p.x - center.x) * 0.15, trunkTop * 0.9, (p.z - center.z) * 0.15);
+        const to = p.clone().lerp(center, 0.3);
+        const dir = to.clone().sub(from), len = dir.length();
+        const b = new THREE.CylinderGeometry(s.w * 0.05, s.w * 0.075, len, 8, 1, true);
+        q.setFromUnitVectors(up, dir.normalize());
+        b.applyMatrix4(m.compose(from.clone().lerp(to, 0.5), q, new THREE.Vector3(1, 1, 1)));
+        parts.push(b.toNonIndexed());
+      }
+      for (const g of parts) {
+        g.deleteAttribute('uv');
+        paint(g, (_x, y) => c.copy(cut).lerp(pale, THREE.MathUtils.clamp(y / (s.h * 0.25), 0, 1)).convertSRGBToLinear());
+      }
+      stalk = mergeGeos(parts);
+      geoCache.set('broccoli-crown', crown);
+      geoCache.set('broccoli-stalk', stalk);
+    }
+    // Bud grain: used as colour and as a bump map so the buds catch the light.
+    let buds = backTexCache.get('broccoli-buds');
+    if (!buds) {
+      buds = k.canvasTex(256, 128, (g) => {
+        g.fillStyle = '#5a6a50'; g.fillRect(0, 0, 256, 128);
+        const random = rng(88);
+        for (let i = 0; i < 2600; i++) {
+          const cx = random() * 256, cy = random() * 128, r = 1.6 + random() * 1.6;
+          const grad = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 0.1, cx, cy, r);
+          grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.55, '#d4dcc8'); grad.addColorStop(1, 'rgba(90,106,80,0)');
+          g.fillStyle = grad; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+        }
+      });
+      buds.wrapS = buds.wrapT = THREE.RepeatWrapping;
+      buds.repeat.set(2, 2);
+      backTexCache.set('broccoli-buds', buds);
+    }
+    part(stalk, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, envMap: k.env, envMapIntensity: 0.3 }));
+    part(crown, new THREE.MeshStandardMaterial({ vertexColors: true, map: buds, bumpMap: buds, bumpScale: 0.9, roughness: 0.85, envMap: k.env, envMapIntensity: 0.15 }));
+  }
+
+  /** Lathe and sphere seams duplicate vertices; average their normals so no crease line shows. */
+  function weld(geo: THREE.BufferGeometry) {
+    const p = geo.attributes.position as THREE.BufferAttribute, n = geo.attributes.normal as THREE.BufferAttribute;
+    const groups = new Map<string, number[]>();
+    for (let i = 0; i < p.count; i++) {
+      const key = `${Math.round(p.getX(i) * 1e5)},${Math.round(p.getY(i) * 1e5)},${Math.round(p.getZ(i) * 1e5)}`;
+      const list = groups.get(key);
+      if (list) list.push(i); else groups.set(key, [i]);
+    }
+    const sum = new THREE.Vector3();
+    for (const list of groups.values()) {
+      if (list.length < 2) continue;
+      sum.set(0, 0, 0);
+      for (const i of list) sum.add(new THREE.Vector3(n.getX(i), n.getY(i), n.getZ(i)));
+      sum.normalize();
+      for (const i of list) n.setXYZ(i, sum.x, sum.y, sum.z);
+    }
+    n.needsUpdate = true;
+  }
+
+  // A hand of six bananas: five-sided curved fingers in two rows, fanning out from a woody
+  // crown. Neck greenish, tip dark, peel yellow with sugar spots and a few bruise streaks.
+  function buildBananas(part: Part) {
+    let geo = geoCache.get('banana');
+    if (!geo) {
+      const pos: number[] = [], uv: number[] = [], index: number[] = [];
+      const along = k.lite ? 16 : 26, around = k.lite ? 10 : 15;
+      const finger = (curve: THREE.Curve<THREE.Vector3>, R: number, twist: number) => {
+        const frames = curve.computeFrenetFrames(along, false);
+        const start = pos.length / 3;
+        const pt = new THREE.Vector3(), off = new THREE.Vector3();
+        for (let i = 0; i <= along; i++) {
+          const t = i / along;
+          curve.getPointAt(t, pt);
+          const neck = 0.34 + 0.66 * THREE.MathUtils.smoothstep(t, 0, 0.16);
+          const tip = t > 0.82 ? Math.pow(1 - THREE.MathUtils.smoothstep(t, 0.82, 1), 0.55) * 0.88 + 0.12 : 1;
+          const r = R * neck * tip * (1 + 0.04 * Math.sin(t * Math.PI));
+          // Flat faces with rounded edges: blend a circle towards a pentagon, most mid-finger.
+          const edge = 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.1));
+          for (let j = 0; j <= around; j++) {
+            const a = (j / around) * Math.PI * 2 + twist;
+            const sector = Math.PI * 2 / 5;
+            const pent = Math.cos(Math.PI / 5) / Math.cos(((a % sector) + sector) % sector - Math.PI / 5);
+            const rr = r * (1 + (pent - 1) * edge);
+            off.copy(frames.normals[i]).multiplyScalar(Math.cos(a) * rr).addScaledVector(frames.binormals[i], Math.sin(a) * rr);
+            pos.push(pt.x + off.x, pt.y + off.y, pt.z + off.z);
+            uv.push(j / around, t);
+          }
+        }
+        for (let i = 0; i < along; i++) {
+          for (let j = 0; j < around; j++) {
+            const a = start + i * (around + 1) + j, b = a + around + 1;
+            index.push(a, b, a + 1, b, b + 1, a + 1);
+          }
+        }
+      };
+      const V = THREE.Vector3;
+      // [z fan offset, row height, length scale]
+      const hand: [number, number, number][] = [
+        [-0.052, 0, 0.96], [0, 0, 1], [0.052, 0, 0.97],
+        [-0.028, 0.034, 1.02], [0.026, 0.034, 1.04], [0.002, 0.062, 0.9],
+      ];
+      hand.forEach(([z, y, len], n) => {
+        const R = 0.0175;
+        const x0 = -0.165, x1 = x0 + 0.33 * len;
+        const curve = new THREE.CubicBezierCurve3(
+          new V(x0, 0.06 + y * 0.6, z * 0.25),
+          new V(x0 + 0.07, 0.022 + y, z * 0.9),
+          new V(x1 - 0.12, 0.018 + y, z * 1.12),
+          new V(x1, 0.07 + y + 0.012 * (n % 2), z * 1.2),
+        );
+        finger(curve, R, n * 0.4);
+      });
+      geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(index);
+      geo.computeVertexNormals();
+      weld(geo);
+      geoCache.set('banana', geo);
+    }
+    let peel = backTexCache.get('banana-peel');
+    if (!peel) {
+      // u = around the finger (x), v = neck (bottom) to tip (top).
+      peel = k.canvasTex(256, 512, (g) => {
+        const grad = g.createLinearGradient(0, 512, 0, 0);
+        grad.addColorStop(0, '#7f7a35'); grad.addColorStop(0.07, '#b9b04a'); grad.addColorStop(0.16, '#ecd162');
+        grad.addColorStop(0.85, '#f1d46a'); grad.addColorStop(0.94, '#d3b04e'); grad.addColorStop(0.975, '#6b4a22'); grad.addColorStop(1, '#2e2012');
+        g.fillStyle = grad; g.fillRect(0, 0, 256, 512);
+        const random = rng(5151);
+        // Ridges between the faces.
+        for (let k5 = 0; k5 < 5; k5++) {
+          const x = (k5 / 5) * 256;
+          g.fillStyle = 'rgba(150,130,40,.28)'; g.fillRect(x - 2, 30, 4, 450);
+          g.fillStyle = 'rgba(255,245,190,.25)'; g.fillRect(x + 6, 40, 10, 430);
+        }
+        // Long faint fibres.
+        for (let i = 0; i < 90; i++) {
+          const x = random() * 256;
+          g.strokeStyle = `rgba(170,140,60,${0.06 + random() * 0.08})`; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(x, 40 + random() * 60); g.lineTo(x + (random() - 0.5) * 4, 400 + random() * 60); g.stroke();
+        }
+        // Sugar spots and bruise streaks like a ripe hand.
+        for (let i = 0; i < 70; i++) {
+          g.fillStyle = `rgba(110,70,30,${0.25 + random() * 0.4})`;
+          g.beginPath(); g.ellipse(random() * 256, 60 + random() * 400, 0.8 + random() * 2, 1 + random() * 3, 0, 0, 7); g.fill();
+        }
+        for (let i = 0; i < 9; i++) {
+          const x = random() * 256, y = 80 + random() * 340;
+          g.strokeStyle = `rgba(120,70,35,${0.25 + random() * 0.3})`; g.lineWidth = 2 + random() * 3; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (random() - 0.5) * 10, y + 15, x + (random() - 0.5) * 8, y + 20 + random() * 40); g.stroke();
+        }
+      });
+      backTexCache.set('banana-peel', peel);
+    }
+    part(geo, new THREE.MeshStandardMaterial({ map: peel, roughness: 0.46, envMap: k.env, envMapIntensity: 0.32 }));
+    // Woody crown where the necks join, with a darker cut end.
+    const wood = k.mat('#6d5432', { roughness: 0.95 });
+    const crown = part(new THREE.CylinderGeometry(0.017, 0.022, 0.045, 9), wood, -0.18, 0.068, 0);
+    crown.rotation.z = Math.PI / 2 - 0.35;
+    const cut = part(new THREE.CylinderGeometry(0.0172, 0.0172, 0.002, 9), k.mat('#3d2c18', { roughness: 1 }), -0.2, 0.076, 0, false);
+    cut.rotation.z = Math.PI / 2 - 0.35;
+  }
+
+  // Citrus: round, slightly flattened fruit with a pitted peel, a small stem button on top
+  // and a navel underneath. Replaces the tinted lemon scan, whose pointed ends read as onions.
+  const CITRUS: Record<string, { peel: string; shade: string; flat: number; blush?: string }> = {
+    orange: { peel: '#f4891a', shade: '#e06d0d', flat: 0.94 },
+    'orange-turkey': { peel: '#f27d14', shade: '#d9600a', flat: 0.92 },
+    mandarin: { peel: '#f46f0e', shade: '#d85808', flat: 0.8 },
+    grapefruit: { peel: '#f3b553', shade: '#e2903f', flat: 0.93, blush: '#e57a55' },
+  };
+  function buildCitrus(key: string, s: Spec, part: Part) {
+    const look = CITRUS[key];
+    let geo = geoCache.get('citrus:' + key);
+    if (!geo) {
+      geo = new THREE.SphereGeometry(1, k.lite ? 16 : 24, k.lite ? 12 : 16);
+      const p = geo.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3();
+      const seed = key.length * 1.7;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        // Gentle irregularity; mandarins get soft segment ridges.
+        const lump = 1 + 0.018 * Math.sin(v.x * 3 + seed) * Math.cos(v.z * 2.6) + (key === 'mandarin' ? 0.02 * Math.cos(Math.atan2(v.z, v.x) * 10) * (1 - Math.abs(v.y)) : 0);
+        // Shoulders a touch fuller than the base.
+        const top = v.y > 0 ? 1 - 0.06 * Math.pow(v.y, 6) : 1;
+        p.setXYZ(i, v.x * (s.w / 2) * lump * top, v.y * (s.h / 2) * look.flat * lump, v.z * (s.d / 2) * lump * top);
+      }
+      geo.translate(0, (s.h / 2) * look.flat, 0);
+      geo.computeVertexNormals();
+      weld(geo);
+      geoCache.set('citrus:' + key, geo);
+    }
+    let pores = backTexCache.get('citrus-pores');
+    if (!pores) {
+      // Fine, shallow oil-gland pits: they should read as a soft orange-peel grain in the hand.
+      pores = k.canvasTex(512, 512, (g) => {
+        g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, 512, 512);
+        const random = rng(404);
+        for (let i = 0; i < 16000; i++) {
+          const x = random() * 512, y = random() * 512, r = 0.7 + random() * 0.9;
+          const pit = g.createRadialGradient(x, y, 0, x, y, r);
+          pit.addColorStop(0, `rgba(70,70,70,${0.25 + random() * 0.25})`); pit.addColorStop(1, 'rgba(140,140,140,0)');
+          g.fillStyle = pit; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        }
+      }, false);
+      pores.wrapS = pores.wrapT = THREE.RepeatWrapping;
+      pores.repeat.set(4, 2);
+      backTexCache.set('citrus-pores', pores);
+    }
+    const map = k.canvasTex(128, 128, (g) => {
+      const grad = g.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, look.shade); grad.addColorStop(0.18, look.peel); grad.addColorStop(0.8, look.peel); grad.addColorStop(1, look.shade);
+      g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+      const random = rng(key.length * 97);
+      for (let i = 0; i < 14; i++) {
+        g.fillStyle = look.blush && i < 6 ? `rgba(229,122,85,${0.12 + random() * 0.15})` : `rgba(${random() < 0.5 ? '255,190,90' : '200,90,10'},${0.06 + random() * 0.1})`;
+        g.beginPath(); g.ellipse(random() * 128, 20 + random() * 88, 8 + random() * 20, 6 + random() * 16, random() * 3, 0, 7); g.fill();
+      }
+    });
+    part(geo, new THREE.MeshStandardMaterial({ map, bumpMap: pores, bumpScale: 0.07, roughness: 0.38, envMap: k.env, envMapIntensity: 0.35 }));
+    const top = s.h * look.flat;
+    part(new THREE.CylinderGeometry(s.w * 0.025, s.w * 0.035, 0.003, 8), k.mat('#5e5a2c', { roughness: 0.8 }), 0, top - 0.0004, 0, false);
+    const star = part(new THREE.CylinderGeometry(s.w * 0.055, s.w * 0.055, 0.0012, 5), k.mat('#7d6f38', { roughness: 0.85 }), 0, top - 0.001, 0, false);
+    star.rotation.y = 0.3;
+  }
+
+  // Red (sweet-type) potato: plump spindle, blunt at one end and drawn into a short root at the
+  // other, gently bent and knobbly. Dusty red-purple skin with fine scars and soil. Length along X.
+  function buildRedPotato(s: Spec, part: Part) {
+    const L = s.w, R = s.h / 2;
+    let geo = geoCache.get('potato-red');
+    if (!geo) {
+      const pts: THREE.Vector2[] = [];
+      const N = 26;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N; // 0 = root end, 1 = stem end
+        const body = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.78)), 0.5);
+        const knob = 1 + 0.06 * Math.sin(t * 13 + 0.7) + 0.03 * Math.sin(t * 29 + 2);
+        pts.push(new THREE.Vector2(i === 0 || i === N ? 0 : Math.max(R * 0.1, R * body * knob), t * L));
+      }
+      geo = new THREE.LatheGeometry(pts, k.lite ? 12 : 18);
+      const p = geo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), z = p.getZ(i), y = p.getY(i), t = y / L;
+        const a = Math.atan2(z, x);
+        // Irregular but round cross-section, and a soft bend so the pile doesn't line up.
+        const lump = 1 + 0.05 * Math.cos(a * 2 + t * 4) + 0.035 * Math.cos(a * 3 - t * 6 + 1) + 0.02 * Math.sin(a * 5 + t * 11);
+        p.setXYZ(i, x * lump, y, z * lump + 0.014 * Math.sin(Math.PI * t));
+      }
+      geo.rotateZ(-Math.PI / 2);
+      geo.translate(-L / 2, R, 0);
+      geo.computeVertexNormals();
+      weld(geo);
+      geoCache.set('potato-red', geo);
+    }
+    // Colour: u = around the tuber (canvas x), v = along it (canvas y).
+    const map = k.canvasTex(256, 256, (g) => {
+      const grad = g.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, '#87403d'); grad.addColorStop(0.25, '#a24f46'); grad.addColorStop(0.6, '#a9574b'); grad.addColorStop(1, '#8a423e');
+      g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+      const random = rng(919);
+      for (let i = 0; i < 60; i++) {
+        g.fillStyle = `rgba(${random() < 0.5 ? '190,110,100' : '120,50,55'},${0.08 + random() * 0.12})`;
+        g.beginPath(); g.ellipse(random() * 256, random() * 256, 8 + random() * 22, 6 + random() * 30, random() * 3, 0, 7); g.fill();
+      }
+      for (let i = 0; i < 160; i++) {
+        // Fine lengthwise scars.
+        const x = random() * 256, y = random() * 256;
+        g.strokeStyle = random() < 0.6 ? `rgba(95,40,38,${0.18 + random() * 0.22})` : `rgba(215,160,140,${0.15 + random() * 0.15})`;
+        g.lineWidth = 0.5 + random() * 1.1;
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (random() - 0.5) * 6, y + 10, x + (random() - 0.5) * 4, y + 8 + random() * 26); g.stroke();
+      }
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = `rgba(122,96,72,${0.1 + random() * 0.2})`;
+        g.beginPath(); g.ellipse(random() * 256, random() * 256, 5 + random() * 16, 3 + random() * 10, random() * 3, 0, 7); g.fill();
+      }
+      for (let i = 0; i < 70; i++) {
+        g.fillStyle = 'rgba(70,32,28,.6)';
+        g.beginPath(); g.arc(random() * 256, random() * 256, 0.7 + random() * 0.9, 0, 7); g.fill();
+      }
+    });
+    // Relief: small dimples and scar ridges.
+    const bump = k.canvasTex(128, 128, (g) => {
+      g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+      const random = rng(31);
+      for (let i = 0; i < 220; i++) {
+        g.fillStyle = random() < 0.5 ? `rgba(40,40,40,${random() * 0.5})` : `rgba(220,220,220,${random() * 0.35})`;
+        g.beginPath(); g.ellipse(random() * 128, random() * 128, 1 + random() * 2.5, 1 + random() * 5, 0, 0, 7); g.fill();
+      }
+    }, false);
+    part(geo, new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 0.6, roughness: 0.86, envMap: k.env, envMapIntensity: 0.12 }));
+    // A wiry rootlet at the narrow end.
+    const tail = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-L / 2 + 0.003, R, 0), new THREE.Vector3(-L / 2 - 0.012, R - 0.002, 0.004), new THREE.Vector3(-L / 2 - 0.022, R - 0.007, 0.01)
+    ), 5, 0.0018, 4);
+    part(tail, k.mat('#6e3a30', { roughness: 0.9 }), 0, 0, 0, false);
+  }
+
+  // Garlic bulb: clove lobes under papery white skin with purple streaks,
+  // a dry neck on top and a brown root plate underneath.
+  function buildGarlic(s: Spec, part: Part) {
+    const H = s.h * 0.88, R = s.w / 2;
+    let geo = geoCache.get('garlic');
+    if (!geo) {
+      const pts: THREE.Vector2[] = [];
+      const N = 22;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const belly = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.72)), 0.75);
+        const neck = t > 0.8 ? R * 0.13 : 0;
+        pts.push(new THREE.Vector2(i === 0 ? 0 : Math.max(R * belly, neck), t * H));
+      }
+      geo = new THREE.LatheGeometry(pts, k.lite ? 16 : 24);
+      const p = geo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), z = p.getZ(i), t = p.getY(i) / H;
+        const a = Math.atan2(z, x);
+        // Eight cloves: creases between them fade out towards the neck and the base.
+        const lobe = 1 - 0.07 * Math.pow(1 - Math.abs(Math.cos(a * 4)), 2) * Math.sin(Math.PI * Math.min(1, t * 1.15));
+        p.setXYZ(i, x * lobe, p.getY(i), z * lobe);
+      }
+      geo.computeVertexNormals(); weld(geo);
+      geoCache.set('garlic', geo);
+    }
+    const map = k.canvasTex(256, 128, (g) => {
+      const grad = g.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, '#e6dccb'); grad.addColorStop(0.2, '#f4f0e8'); grad.addColorStop(0.85, '#f1ebe1'); grad.addColorStop(1, '#cdb894');
+      g.fillStyle = grad; g.fillRect(0, 0, 256, 128);
+      const random = rng(3301);
+      for (let i = 0; i < 70; i++) {
+        // Streaks run from the root up towards the neck; purple ones mostly low on the bulb.
+        const x = random() * 256, purple = random() < 0.45;
+        g.strokeStyle = purple ? `rgba(160,110,150,${0.2 + random() * 0.25})` : `rgba(190,175,150,${0.2 + random() * 0.2})`;
+        g.lineWidth = 0.8 + random() * 1.6;
+        g.beginPath(); g.moveTo(x, 118); g.bezierCurveTo(x + (random() - 0.5) * 8, 80, x + (random() - 0.5) * 8, 40, x + (random() - 0.5) * 4, purple ? 40 + random() * 40 : 12);
+        g.stroke();
+      }
+    });
+    part(geo, new THREE.MeshStandardMaterial({ map, roughness: 0.62, envMap: k.env, envMapIntensity: 0.35 }));
+    part(new THREE.CylinderGeometry(R * 0.1, R * 0.15, s.h * 0.14, 7), k.mat('#d8ccb0', { roughness: 0.9 }), 0, H + s.h * 0.05, 0);
+    const root = part(new THREE.SphereGeometry(1, 8, 5), k.mat('#8d714d', { roughness: 1 }), 0, 0.002, 0, false);
+    root.scale.set(R * 0.32, 0.003, R * 0.32);
+  }
 
   const prototype = (key: string): Proto => {
     let p = cache.get(key);

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Kit } from './kit';
 import { bakery } from './bakery';
-import {pile} from './pile'
+import {pile, LONG} from './pile'
 import { pegboard, woodSlats } from './textures';
 import { specOf, type Spec } from './products';
 import type { ShelfFace } from '@/data/game';
@@ -235,7 +235,7 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
           const center = -L / 2 + 0.05 + (block * ids.length + i + 0.5) * span;
           const gap = produce ? 0.014 : 0.024;
           const count = Math.max(1, Math.floor((span - 0.025) / (spec.w + gap)));
-          const layers = Math.max(1, Math.min(produce ? (id==='cucumber'?8:5) : low ? 2 : 1, Math.floor((depth - 0.08) / (spec.d + gap))));
+          const layers = Math.max(1, Math.min(produce ? (id==='cucumber'||id==='pepper-carliston'?8:5) : low ? 2 : 1, Math.floor((depth - 0.08) / (spec.d + gap))));
           const tag = tagMat(id);
           const geo = new THREE.PlaneGeometry(Math.min(0.45, span - 0.02), 0.105);
           const ty = y - (produce ? .012 : .06), tz = depth / 2 + .026;
@@ -246,7 +246,7 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
             geo.translate(center, ty, tz);
             printed.push({ label: tag.map!.image, geo });
           }
-          if(produce && (id==='cucumber'||(spec.shape==='fruit'&&spec.w<.15))){
+          if(produce && (LONG.has(id)||id==='broccoli'||(spec.shape==='fruit'&&spec.w<.15))){
             const before = count*layers
             const seed = Math.floor((face.x+30)*98317+(face.z+30)*13241+i*14591)
             const layout = pile(id,spec,span,depth,before,seed)
