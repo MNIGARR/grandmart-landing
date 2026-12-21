@@ -1,205 +1,648 @@
 'use client';
-
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import Image from 'next/image';
+import { GuideScreen } from './GuideScreen';
+import { localVector, toggleTurn, type Turn } from './orientation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GAME_LEVELS } from '@/data/game';
-import { PRODUCT_BY_ID } from '@/data/products';
+import { PRODUCT_BY_ID, isBake, CASHIERS, BAKES } from '@/data/market';
 import { useCartActions } from '@/hooks/useCartActions';
-import { money } from '@/lib/format';
 import { readStorage, writeStorage } from '@/lib/storage';
-import type { GameController, Move } from './scene';
-import { CartDock } from './hud/CartDock';
-import { FailedCard, IntroCard, LoadingCard, PauseCard, WonCard, WrongCard } from './hud/Cards';
-import { ControlHints } from './hud/ControlHints';
+import { name, clock, aisle } from './hud/util';
 import { Glyph } from './hud/Glyph';
-import { HeldCard } from './hud/HeldCard';
-import { ShoppingList } from './hud/ShoppingList';
-import { clock, countOf, name, type Picked } from './hud/util';
+import type { GameController, View, Focus, Pose, Stage } from './scene';
+import type { Stop } from './navigation';
+import {
+  addPiece,
+  attach,
+  azn,
+  canAdd,
+  emptySale,
+  grams,
+  kg,
+  large,
+  loose,
+  pay,
+  plu,
+  portion,
+  price,
+  printTicket,
+  progress,
+  removePiece,
+  scan,
+  titleFor,
+  total,
+  TRIAL,
+  FREE,
+  valid,
+  value,
+  weighted,
+  type Sale,
+  type Carrier,
+  type Line,
+  type Ticket,
+} from './shopping';
 
-type Phase = 'loading' | 'intro' | 'play' | 'paused' | 'wrong' | 'won' | 'failed';
-const PAD: readonly { move: Move; label: string; glyph: string }[] = [
-  { move: 'turnLeft', label: 'Sola dön', glyph: 'turnLeft' },
-  { move: 'forward', label: 'İrəli', glyph: 'up' },
-  { move: 'turnRight', label: 'Sağa dön', glyph: 'turnRight' },
-  { move: 'left', label: 'Sola addım', glyph: 'left' },
-  { move: 'back', label: 'Geri', glyph: 'down' },
-  { move: 'right', label: 'Sağa addım', glyph: 'right' }
-];
-
-/** "Alış-veriş ustası": siyahını dəqiq yığmayınca növbəti mərhələ açılmır */
-export function Game() {
-  const { commit } = useCartActions();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const ctl = useRef<GameController | null>(null);
-  const tipRef = useRef<HTMLDivElement>(null);
-  const tipNameRef = useRef<HTMLSpanElement>(null);
-  const tipPriceRef = useRef<HTMLElement>(null);
-  const crossRef = useRef<HTMLSpanElement>(null);
-  const [phase, setPhase] = useState<Phase>('loading');
-  const [level, setLevel] = useState(0);
-  const [basket, setBasket] = useState<Picked[]>([]);
-  const [seconds, setSeconds] = useState(0);
-  const [atTill, setAtTill] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const [message, setMessage] = useState('');
-  /** rəfdən çıxarılıb gözün qarşısına gətirilmiş məhsul */
-  const [held, setHeld] = useState<string | null>(null);
-  const [addedToCart, setAddedToCart] = useState(false);
-  /** telefon: hərəkət cövstikasının tərəfi (yadda qalır) */
-  const [stickRight, setStickRight] = useState(false);
-
-  const data = GAME_LEVELS[level];
-  const need = Object.entries(data.need);
-  const missing = need.map(([id, n]) => [id, n - countOf(basket, id)] as const).filter(([, n]) => n > 0);
-  const extra = [...new Set(basket.map((b) => b.id))].map((id) => [id, countOf(basket, id) - (data.need[id] ?? 0)] as const).filter(([, n]) => n > 0);
-  /** siyahı dəqiq yığılıb: nə çatışan, nə artıq məhsul var (səbət dəyişəndə özü yenidən hesablanır) */
-  const ready = basket.length > 0 && missing.length === 0 && extra.length === 0;
-  /** ödəniş düyməsi yalnız kassada (və ya barkod oxunarkən) görünür; qalan vaxt yerini səbət siyahısı tutur */
-  const showPay = (atTill || scanning) && basket.length > 0;
-
-
-  // səhnənin callback-ləri həmişə son vəziyyəti görsün
-  const latest = useRef({ check: () => {}, undo: () => {}, pause: () => {} });
-
-  const messageTimer = useRef(0);
-  const flash = useCallback((text: string) => {
-    setMessage(text);
-    window.clearTimeout(messageTimer.current);
-    messageTimer.current = window.setTimeout(() => setMessage(''), 2200);
-  }, []);
-
-  const check = useCallback(() => {
-    if (scanning || phase !== 'play') return;
-    if (held) { flash('Əvvəlcə məhsulu arabaya atın və ya rəfə qaytarın'); return; }
-    if (!atTill) { flash('Ödəniş üçün piştaxtanın qarşısında, sarı zonada dayanın'); return; }
-    if (!basket.length) { flash('Səbət boşdur'); return; }
-    const ok = Object.entries(GAME_LEVELS[level].need).every(([id, n]) => countOf(basket, id) === n)
-      && basket.every((b) => GAME_LEVELS[level].need[b.id]);
-    setScanning(true);
-    ctl.current?.checkout(
-      (id) => flash(`Barkod oxundu: ${name(id)} · ${money(PRODUCT_BY_ID[id].price)}`),
-      () => {
-        setScanning(false);
-        if (ok) writeStorage('game-level', Math.min(level + 1, GAME_LEVELS.length - 1));
-        else ctl.current?.unscan();
-        ctl.current?.celebrate(ok);
-        setPhase(ok ? 'won' : 'wrong');
-      }
+type Screen =
+  | 'loading'
+  | 'error'
+  | 'intro'
+  | 'walk'
+  | 'inventory'
+  | 'map'
+  | 'oven'
+  | 'info'
+  | 'scale'
+  | 'checkout'
+  | 'receipt'
+  | 'leaving'
+  | 'won';
+type Save = { sale: Sale; level: number; carrier: Carrier; pose: Pose; time: number };
+const trail: Record<Stop, string> = {
+  info: 'MegaDost · Məlumat',
+  bay: 'Səbət və araba',
+  oven: 'Təndir və şirniyyat',
+  roll: 'Torba rulonu',
+  t1: 'T1 · İşçi ilə',
+  t2: 'T2 · Özün çək',
+  k1: `K1 · ${CASHIERS[1]}`,
+  k2: `K2 · ${CASHIERS[2]}`,
+  k3: 'K3 · Bağlıdır',
+  exit: 'Çıxış',
+};
+const carriers = { cart: 'Araba', basket: 'Əl səbəti', hands: 'Əldə' };
+const describe = (l: Line) =>
+  loose(l.id) ? (valid(l) ? kg(grams(l)) : l.items.length + ' ədəd · Çəkilməyib') : '1 ədəd';
+const savedKey = 'market-v4';
+// Do not inherit the previous low-resolution preset on the first visit.
+// Keep the new default separate from the player's shopping progress.
+const qualityKey = 'market-quality-v2';
+function usable(save: Save | null, c: GameController): save is Save {
+  if (!save) return false;
+  try {
+    const { sale, level, carrier, pose } = save;
+    const keys = new Set<number>();
+    return (
+      Number.isInteger(level) &&
+      level >= FREE &&
+      level < GAME_LEVELS.length &&
+      Object.hasOwn(carriers, carrier) &&
+      [pose.x, pose.z, pose.yaw, pose.pitch, save.time].every(Number.isFinite) &&
+      Math.abs(pose.x) < 20 &&
+      Math.abs(pose.z) < 17.5 &&
+      Array.isArray(sale.scanned) &&
+      sale.nextSerial > 0 &&
+      sale.lines.every(
+        (l) =>
+          !!PRODUCT_BY_ID[l.id] &&
+          l.items.length &&
+          l.items.every((p) => {
+            if (keys.has(p.key) || p.id !== l.id || c.item(p.key) !== p.id || !Number.isInteger(p.g)) return false;
+            keys.add(p.key);
+            return true;
+          }),
+      ) &&
+      (!sale.payment || sale.payment.total === total(sale))
     );
-  }, [basket, level, atTill, scanning, phase, flash, held]);
-
+  } catch {
+    return false;
+  }
+}
+export function Game() {
+  const router = useRouter();
+  const [turn, setTurn] = useState<Turn>(0);
+  const [landscape, setLandscape] = useState(false);
   useEffect(() => {
-    let cancelled = false;
-    let game: GameController | null = null;
-    import('./scene')
-      .then(({ createGame }) => {
-        if (cancelled || !canvasRef.current) return;
-        game = createGame({
-          canvas: canvasRef.current,
-          info: (id) => ({ name: name(id), price: money(PRODUCT_BY_ID[id].price) }),
-          onPick: (id, key) => { setBasket((b) => [...b, { id, key }]); flash(`${name(id)} arabaya atıldı`); },
-          onTooFar: () => flash('Bir az yaxınlaşın'),
-          onHover: (id, x, y) => {
-            const tip = tipRef.current;
-            if (!tip) return;
-            tip.hidden = !id;
-            // nişangah məhsulun üstündə "közərir"
-            crossRef.current?.classList.toggle('is-hot', !!id);
-            if (id) {
-              if (tip.dataset.id !== id) {
-                tip.dataset.id = id;
-                if (tipNameRef.current) tipNameRef.current.textContent = name(id);
-                if (tipPriceRef.current) tipPriceRef.current.textContent = money(PRODUCT_BY_ID[id].price);
-              }
-              tip.style.left = `${x + 22}px`;
-              tip.style.top = `${y + 16}px`;
-            }
-          },
-          onZone: setAtTill,
-          onLock: setLocked,
-          onEscape: () => latest.current.pause(),
-          onInspect: (id) => setHeld(id),
-          onUndo: () => latest.current.undo(),
-          onCheckoutClick: () => latest.current.check()
-        });
-        ctl.current = game;
-        if (process.env.NODE_ENV !== 'production') (window as unknown as { __game?: GameController }).__game = game;
-        setLevel(Math.min(Math.max(0, readStorage('game-level', 0)), GAME_LEVELS.length - 1));
-        setStickRight(readStorage<string>('game-stick', 'left') === 'right');
-        setPhase('intro');
-      })
-      .catch(() => { if (!cancelled) setPhase('failed'); });
-    return () => { cancelled = true; game?.dispose(); ctl.current = null; };
-  }, [flash]);
-
-  const swapStick = () => { const next = !stickRight; setStickRight(next); writeStorage('game-stick', next ? 'right' : 'left'); };
-  // oyun yalnız "play" vəziyyətində hərəkət edir; sayt arxada sürüşməsin
-  useEffect(() => { ctl.current?.setPaused(phase !== 'play', phase === 'paused'); }, [phase]);
-  // Esc: siçan kilidli olmayanda düymə buradan tutulur (kilidli olanda brauzer onu özü udur – bax onEscape)
-  useEffect(() => {
-    if (phase !== 'play') return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') latest.current.pause(); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [phase]);
-  useEffect(() => {
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
-    return () => { document.documentElement.style.overflow = prev; };
+    const orientation = window.matchMedia('(orientation: landscape)');
+    function followDevice() {
+      setLandscape(orientation.matches);
+      // Resume natural orientation when the device catches up with a manual rotation.
+      setTurn(0);
+    }
+    followDevice();
+    orientation.addEventListener('change', followDevice);
+    return () => orientation.removeEventListener('change', followDevice);
   }, []);
-  // oyun gedərkən təsadüfi "geri" (jest və ya düymə) oyundan atmır: çıxış yalnız "Çıxış" ilə
-  const guarded = useRef(false);
+  const { commit } = useCartActions();
+  const canvas = useRef<HTMLCanvasElement>(null),
+    ctl = useRef<GameController | null>(null);
+  const [guideItem, setGuideItem] = useState<string | null>(null);
+  const [screen, setScreen] = useState<Screen>('loading'),
+    [pause, setPause] = useState(false);
+  const [level, setLevel] = useState(0),
+    [seconds, setSeconds] = useState(0);
+  const [sale, setSale] = useState<Sale>(emptySale),
+    [save, setSave] = useState<Save | null>(null);
+  const [carrier, setCarrier] = useState<Carrier>('hands'),
+    [parked, setParked] = useState(false);
+  const [spot, setSpot] = useState<Stop | null>(null),
+    [focus, setFocus] = useState<Focus>(null);
+  const [held, setHeld] = useState<{ id: string; key: number } | null>(null);
+  const [walkingTo, setWalkingTo] = useState('');
+  const [metres, setMetres] = useState(0);
+  const [afterBag, setAfterBag] = useState<string>();
+  const [walking, setWalking] = useState(false),
+    [locked, setLocked] = useState(false);
+  const [note, setNote] = useState(''),
+    [compact, setCompact] = useState(false);
+  const [scale, setScale] = useState<1 | 2>(2),
+    [stage, setStage] = useState<Stage>('idle');
+  const [uid, setUid] = useState<number | null>(null),
+    [ticket, setTicket] = useState<Ticket | null>(null),
+    [code, setCode] = useState('');
+  const [lane, setLane] = useState<1 | 2>(1),
+    [busy, setBusy] = useState(false),
+    [cash, setCash] = useState(false);
+  const [transferred, setTransferred] = useState(false),
+    [quality, setQuality] = useState<View['quality']>('high');
+  const [music, setMusic] = useState(true);
+  const [reduce, setReduce] = useState(false),
+    [stickRight, setStickRight] = useState(false);
+  const [report, setReport] = useState<ReturnType<GameController['report']>>();
+  const [loadingHint, setLoadingHint] = useState('Marketin 3D modelləri yüklənir…');
+  const [storageOK, setStorageOK] = useState(true);
+  const timer = useRef(0);
+  const flash = useCallback((s: string) => {
+    setNote(s);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setNote(''), 2600);
+  }, []);
+  const latest = useRef<{
+    cross: () => void;
+    action: () => void;
+    back: () => void;
+    key: (key: string) => void;
+    pick: (id: string, key: number) => void;
+  }>({
+    cross: () => {},
+    action: () => {},
+    back: () => {},
+    key: () => {},
+    pick: () => {},
+  });
+  const { list, extra, ready } = progress(sale, level);
+  const unweighed = sale.lines.filter((l) => !valid(l));
+  const current = sale.lines.find((l) => l.uid === uid);
+  const filling = sale.lines.find((l) => l.uid === sale.filling);
+  const nextGoal = list.find((a) => !a.done);
+  const needed = nextGoal?.id;
+  const needRoll = needed && loose(needed) && !large(needed) && !filling && !sale.roll && !unweighed.length;
+  const pending = sale.lines.find((l) => !sale.scanned.includes(l.uid));
+  const title = titleFor(level);
+  const heldPiece = held
+    ? portion(
+        held.id,
+        held.key,
+        sale.lines.filter((l) => l.id === held.id).reduce((s, l) => s + l.items.length, 0),
+      )
+    : null;
+  const canPlay = !pause && screen === 'walk';
+  const leaving = screen === 'leaving';
+  const access = !leaving && screen !== 'loading' && screen !== 'intro' && screen !== 'error' && screen !== 'won';
   useEffect(() => {
-    if (phase === 'loading' || phase === 'failed' || (phase === 'intro' && !guarded.current)) return;
-    const push = () => window.history.pushState(window.history.state, '', window.location.href);
-    if (!guarded.current) { guarded.current = true; push(); }
-    const back = () => { push(); flash('Oyundan çıxmaq üçün “Çıxış” düyməsinə basın'); };
+    let disposed = false;
+    document.documentElement.style.overflow = 'hidden';
+    import('./scene')
+      .then(async (m) => {
+        const assets = await m.loadPeople();
+        if (disposed || !canvas.current) return;
+        setLoadingHint('Rəflər və işıqlandırma hazırlanır…');
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        if (disposed || !canvas.current) return;
+        const c = m.createGame(
+          {
+            canvas: canvas.current,
+            focus: setFocus,
+            pick: (id, key) => latest.current.pick(id, key),
+            stop: setSpot,
+            locked: setLocked,
+            walk: (walking, where) => {
+              setWalking(walking);
+              setWalkingTo(where ? (trail[where as Stop] ?? PRODUCT_BY_ID[where]?.name ?? '') : '');
+            },
+            distance: setMetres,
+            parked: setParked,
+            action: () => latest.current.action(),
+            cross: () => latest.current.cross(),
+            home: () => router.replace('/'),
+            pause: () => latest.current.back(),
+            message: flash,
+          },
+          assets,
+        );
+        ctl.current = c;
+        setLoadingHint('Kassalar, tərəzilər və məhsullar hazırlanır…');
+        await c.prepare();
+        if (disposed) return;
+        if (process.env.NODE_ENV === 'development') Object.assign(window, { __game: c });
+        const s = readStorage<Save | null>(savedKey, null);
+        if (usable(s, c)) setSave(s);
+        setLevel(Math.max(0, Math.min(GAME_LEVELS.length - 1, readStorage('game-level', 0))));
+        setStickRight(readStorage('game-stick', 'left' as string) === 'right');
+        setReduce(readStorage('market-motion', matchMedia('(prefers-reduced-motion: reduce)').matches));
+        setMusic(readStorage('market-music', true));
+        setQuality(readStorage<View['quality']>(qualityKey, 'high'));
+        setScreen('intro');
+      })
+      .catch((e) => {
+        console.error(e);
+        if (!disposed) setScreen('error');
+      });
+    return () => {
+      disposed = true;
+      document.documentElement.style.overflow = '';
+      window.clearTimeout(timer.current);
+      ctl.current?.dispose();
+      ctl.current = null;
+      if (process.env.NODE_ENV === 'development') Reflect.deleteProperty(window, '__game');
+    };
+  }, [flash, router]);
+  useEffect(() => {
+    ctl.current?.update({
+      turn,
+      sale,
+      carrier,
+      held: held?.key ?? null,
+      station: screen === 'scale' ? scale : null,
+      scaleLine: screen === 'scale' ? uid : null,
+      stage,
+      leaving,
+      paused: pause || (!access && !leaving),
+      panel: screen !== 'walk',
+      guide: screen === 'info',
+      guideItem,
+      sidePanel: screen === 'info' || screen === 'scale' || screen === 'checkout' || screen === 'receipt',
+      reduce,
+      quality,
+      music,
+    });
+  }, [sale, carrier, held, screen, scale, stage, uid, pause, access, leaving, reduce, quality, music, guideItem, turn]);
+  useEffect(() => {
+    if (!canPlay || sale.payment) return;
+    const id = window.setInterval(() => setSeconds((t) => t + 1), 1000);
+    return () => clearInterval(id);
+  }, [canPlay, sale.payment]);
+  useEffect(() => {
+    if (!access) return;
+    const persist = () => {
+      const pose = ctl.current?.pose();
+      if (!pose) return;
+      const record = { pose, time: seconds, level, sale, carrier };
+      writeStorage(savedKey, record);
+      if (readStorage<Save | null>(savedKey, null)?.sale?.nextSerial !== sale.nextSerial) setStorageOK(false);
+    };
+    const id = window.setTimeout(persist, 160);
+    window.addEventListener('pagehide', persist);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener('pagehide', persist);
+    };
+  }, [sale, seconds, level, carrier, access, screen]);
+  useEffect(() => {
+    if (!access) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.code === 'Escape') {
+        latest.current.back();
+        return;
+      }
+      if (e.target instanceof HTMLInputElement) return;
+      if (['Backspace', 'KeyG', 'KeyI', 'KeyL', 'KeyM', 'Enter', 'Space'].includes(e.code)) {
+        if ((e.code === 'Enter' || e.code === 'Space') && e.target instanceof HTMLButtonElement) return;
+        e.preventDefault();
+        latest.current.key(e.code);
+      }
+    };
+    const back = () => {
+      history.pushState(history.state, '', location.href);
+      latest.current.back();
+    };
+    const hidden = () => {
+      if (document.hidden) setPause(true);
+    };
+    history.pushState(history.state, '', location.href);
     window.addEventListener('popstate', back);
-    return () => window.removeEventListener('popstate', back);
-  }, [phase, flash]);
-
+    window.addEventListener('keydown', key);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      window.removeEventListener('popstate', back);
+      window.removeEventListener('keydown', key);
+      document.removeEventListener('visibilitychange', hidden);
+    };
+  }, [access]);
+  function start(n: number, existing?: Save) {
+    ctl.current?.enableSound();
+    setAfterBag(undefined);
+    ctl.current?.reset(existing?.pose);
+    setSale(existing?.sale ?? emptySale());
+    setCarrier(existing?.carrier ?? 'hands');
+    setLevel(n);
+    setSeconds(existing?.time ?? 0);
+    setScreen('walk');
+    setPause(false);
+    setHeld(null);
+    setUid(null);
+    setStage('idle');
+    setBusy(false);
+    setCash(false);
+    setTicket(null);
+    setCompact(false);
+    setTransferred(false);
+    setNote('');
+  }
+  function showPause() {
+    setReport(ctl.current?.report());
+    setPause(true);
+  }
+  function close() {
+    if (busy) return;
+    setStage('idle');
+    setTicket(null);
+    setUid(null);
+    setCode('');
+    setCash(false);
+    setScreen('walk');
+  }
+  function back() {
+    if (!access) return;
+    if (pause) setPause(false);
+    else if (held) setHeld(null);
+    else if (screen !== 'walk' && !busy && screen !== 'receipt') close();
+    else showPause();
+  }
+  function go(where: Stop | string | number, after?: string) {
+    if (busy) return;
+    setHeld(null);
+    close();
+    setAfterBag(after);
+    ctl.current?.go(where);
+  }
+  function openScale(st: 1 | 2, l?: Line) {
+    ctl.current?.face(st === 1 ? 't1' : 't2');
+    setSale((s) => ({ ...s, roll: null, filling: null }));
+    setScale(st);
+    setScreen('scale');
+    setStage(l ? 'settle' : 'idle');
+    setUid(l?.uid ?? null);
+    setTicket(null);
+    setCode('');
+  }
+  function choose(code: string) {
+    if (!current || code !== plu(current.id)) {
+      flash('Kod uyğun gəlmir. Torbanı saxlayıb yenidən seçin.');
+      return;
+    }
+    setCode(code);
+    setStage('price');
+  }
+  function stick() {
+    if (!ticket || !uid) return;
+    const result = attach(sale, uid, ticket);
+    if (result === sale) {
+      flash('Yenidən çəkin');
+      return;
+    }
+    setSale(result);
+    flash('Etiket yapışdırıldı · ' + azn(ticket.cents));
+    close();
+  }
   useEffect(() => {
-    if (phase !== 'play') return;
-    const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [phase]);
-
-  const play = () => {
-    setPhase('play');
-    ctl.current?.lock();
-  };
-
-  const start = (next: number) => {
-    ctl.current?.reset();
-    setLevel(next);
-    setBasket([]);
-    setSeconds(0);
-    setAddedToCart(false);
-    setPhase('intro');
-  };
-  const putBack = (item: Picked) => {
-    ctl.current?.putBack(item.key);
-    setBasket((b) => b.filter((x) => x.key !== item.key));
-  };
-  const undo = () => {
-    const last = basket[basket.length - 1];
-    if (last) putBack(last);
-  };
-  /** barkodlar oxunarkən fasilə yoxdur: yoxlama sona çatmalıdır */
-  const pause = () => { if (phase === 'play' && !scanning) setPhase('paused'); };
-  useEffect(() => { latest.current = { check, undo, pause }; });
+    if (pause || screen !== 'scale' || !current) return;
+    const t = window.setTimeout(
+      () => {
+        if (stage === 'settle') {
+          if (scale === 1) {
+            setCode(plu(current.id));
+            setStage('price');
+          } else setStage('select');
+        } else if (stage === 'price' && scale === 1) setStage('print');
+        else if (stage === 'print') {
+          const tag = printTicket(sale, current, code, scale);
+          if (!tag) {
+            setStage('select');
+            return;
+          }
+          setTicket(tag);
+          setStage('stick');
+        } else if (stage === 'stick' && ticket && scale === 1) {
+          setSale((s) => attach(s, current.uid, ticket));
+          flash('Hazırdır · ' + azn(ticket.cents));
+          setStage('idle');
+          setUid(null);
+          setTicket(null);
+          setScreen('walk');
+        }
+      },
+      stage === 'print' ? 950 : 680,
+    );
+    return () => clearTimeout(t);
+  }, [pause, screen, current, scale, stage, ticket, sale, code, flash]);
+  function inspect(id: string, key: number) {
+    if (!canPlay || sale.payment || held || !ctl.current?.nearItem(key)) return;
+    setHeld({ id, key });
+  }
+  function add() {
+    if (!heldPiece) return;
+    if (carrier === 'cart' && !ctl.current?.nearCart()) {
+      flash('Araba uzaqdadır. Məhsulu geri qoyub G ilə arabaya qayıdın.');
+      return;
+    }
+    const error = canAdd(sale, heldPiece, carrier);
+    if (error) {
+      flash(error);
+      return;
+    }
+    setSale(addPiece(sale, heldPiece, carrier));
+    setHeld(null);
+  }
+  function openCheckout(n: 1 | 2) {
+    if (carrier === 'cart' && !ctl.current?.nearCart()) {
+      flash('G ilə arabanıza qayıdın');
+      return;
+    }
+    if (!sale.lines.length) {
+      flash('Əvvəl məhsul seçin');
+      return;
+    }
+    if (sale.lane && sale.lane !== n) {
+      flash('Saxlanmış alış K' + sale.lane + ' kassasındadır');
+      return;
+    }
+    ctl.current?.face(n === 1 ? 'k1' : 'k2');
+    setSale((s) => ({ ...s, filling: null, roll: null }));
+    setLane(n);
+    setCash(false);
+    setScreen('checkout');
+  }
+  function scanNext() {
+    if (!pending || busy || !valid(pending)) return;
+    if (
+      ctl.current?.runScan(pending.uid, lane, () => {
+        setSale((s) => scan(s, pending.uid, lane));
+        setBusy(false);
+      })
+    )
+      setBusy(true);
+  }
+  function purchase(method: 'card' | 'cash', amount: number) {
+    if (amount < total(sale)) {
+      flash(azn(total(sale) - amount) + ' çatışmır');
+      return;
+    }
+    const next = pay(sale, level, method, amount);
+    if (next === sale) return;
+    setSale(next);
+    setScreen('receipt');
+  }
+  function finish(results = false) {
+    if (!sale.packed && (sale.lines.length || results)) return;
+    if (sale.packed && level >= 0)
+      writeStorage('game-level', Math.max(readStorage('game-level', 0), Math.min(level + 1, GAME_LEVELS.length - 1)));
+    writeStorage(savedKey, null);
+    setSave(null);
+    setNote('');
+    if (!results) router.prefetch('/');
+    setScreen(results ? 'won' : 'leaving');
+  }
+  function bagAction() {
+    if (filling) {
+      setSale({ ...sale, filling: null });
+      return;
+    }
+    if (sale.roll) {
+      setSale({ ...sale, roll: sale.roll === 'flat' ? 'open' : null });
+      return;
+    }
+    if (spot === 'roll') {
+      setSale({ ...sale, roll: 'flat' });
+      return;
+    }
+    go('roll');
+  }
+  function action() {
+    if (!canPlay) return;
+    if (held) return add();
+    if (spot === 'exit' && !sale.lines.length) return finish();
+    if (sale.payment) {
+      if (!sale.packed) setScreen('receipt');
+      else if (spot === 'exit') finish();
+      else go('exit');
+      return;
+    }
+    if (spot === 'oven' && !sale.roll && !filling) {
+      setScreen('oven');
+      return;
+    }
+    if (spot === 'info') {
+      ctl.current?.face('info');
+      setGuideItem(null);
+      setScreen('info');
+      return;
+    }
+    if (spot === 'roll' && sale.roll === 'open' && afterBag) return go(afterBag);
+    if (sale.roll === 'flat') return bagAction();
+    if (!spot && carrier === 'hands' && !sale.lines.length && !sale.roll && !focus?.close) {
+      go('bay');
+      return;
+    }
+    if (ready && (spot === 't1' || spot === 't2' || spot === 'roll')) {
+      go(sale.lane === 2 ? 'k2' : 'k1');
+      return;
+    }
+    if (spot === 'bay' && carrier !== 'hands' && needed && !needRoll) {
+      go(needed);
+      return;
+    }
+    if (spot === 'bay' && carrier !== 'hands' && needRoll) {
+      go('roll');
+      return;
+    }
+    if (spot === 'bay') {
+      setScreen('inventory');
+      return;
+    }
+    if (spot === 'roll' && unweighed.length && !filling && !sale.roll) {
+      go('t2');
+      return;
+    }
+    if (spot === 'roll' && !sale.roll && !filling) {
+      bagAction();
+      return;
+    }
+    if ((spot === 't1' || spot === 't2') && !unweighed.length && needed && !needRoll && !sale.roll) {
+      go(needed);
+      return;
+    }
+    if (spot === 't1' || spot === 't2') {
+      openScale(spot === 't1' ? 1 : 2, unweighed.length === 1 ? unweighed[0] : undefined);
+      return;
+    }
+    if (spot === 'k1' || spot === 'k2') {
+      openCheckout(spot === 'k1' ? 1 : 2);
+      return;
+    }
+    if (spot === 'k3') {
+      flash('K3 bağlıdır. K1 və ya K2-ni seçin.');
+      return;
+    }
+    if (filling) {
+      bagAction();
+      return;
+    }
+    if (unweighed.length) {
+      go('t2');
+      return;
+    }
+    if (ready) go(sale.lane === 2 ? 'k2' : 'k1');
+    else if (needed && !needRoll && !focus?.close) go(needed);
+    else setScreen('map');
+  }
+  useEffect(() => {
+    latest.current = {
+      cross: () => {
+        if (!canPlay || held || walking) return;
+        if (sale.packed || !sale.lines.length) finish();
+        else if (sale.payment) setScreen('receipt');
+        else flash('Çıxmaq üçün əvvəlcə kassada ödəniş edin.');
+      },
+      pick: inspect,
+      action,
+      back,
+      key(code) {
+        if (!canPlay) return;
+        if (code === 'Backspace') back();
+        else if (code === 'KeyG') ctl.current?.toggleCart();
+        else if (code === 'KeyL') setCompact((c) => !c);
+        else if (code === 'KeyI') setScreen('inventory');
+        else if (code === 'KeyM') setScreen('map');
+        else action();
+      },
+    };
+  });
   const baseRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLElement>(null);
   const stickId = useRef<number | null>(null);
+  useEffect(() => {
+    // A rotation can remove the thumb from the control without firing pointerup.
+    stickId.current = null;
+    if (knobRef.current) knobRef.current.style.transform = '';
+    ctl.current?.setStick(0, 0);
+  }, [landscape, turn, canPlay, held, stickRight]);
   const aim = (e: React.PointerEvent) => {
     const r = baseRef.current!.getBoundingClientRect();
     const R = r.width / 2;
-    let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
-    const len = Math.hypot(dx, dy), max = R * 0.62;
-    if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
+    let { x: dx, y: dy } = localVector(e.clientX - r.left - R, e.clientY - r.top - R, turn);
+    const len = Math.hypot(dx, dy),
+      max = R * 0.62;
+    if (len > max) {
+      dx = (dx / len) * max;
+      dy = (dy / len) * max;
+    }
     knobRef.current!.style.transform = `translate(${dx}px, ${dy}px)`;
-    const dead = 0.12, nx = dx / max, ny = -dy / max;
+    const dead = 0.12,
+      nx = dx / max,
+      ny = -dy / max;
     ctl.current?.setStick(Math.hypot(nx, ny) < dead ? 0 : nx, Math.hypot(nx, ny) < dead ? 0 : ny);
   };
   const stickEnd = (e: React.PointerEvent) => {
@@ -209,82 +652,790 @@ export function Game() {
     ctl.current?.setStick(0, 0);
   };
   const stickEvents = {
-    onPointerDown: (e: React.PointerEvent) => { if (stickId.current !== null) return; stickId.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); aim(e); },
-    onPointerMove: (e: React.PointerEvent) => { if (e.pointerId === stickId.current) aim(e); },
+    onPointerDown: (e: React.PointerEvent) => {
+      if (stickId.current !== null) return;
+      stickId.current = e.pointerId;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      aim(e);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (e.pointerId === stickId.current) aim(e);
+    },
     onPointerUp: stickEnd,
-    onPointerCancel: stickEnd
+    onPointerCancel: stickEnd,
+    onLostPointerCapture: stickEnd,
   };
-  const hold = (move: Move) => ({
-    onPointerDown: (e: React.PointerEvent) => { e.currentTarget.setPointerCapture(e.pointerId); ctl.current?.setMove(move, true); },
-    onPointerUp: () => ctl.current?.setMove(move, false),
-    onPointerCancel: () => ctl.current?.setMove(move, false),
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault()
-  });
 
-  const last = level === GAME_LEVELS.length - 1;
-
+  const pickedCount = sale.lines.reduce((n, l) => n + l.items.length, 0);
+  function guide() {
+    if (spot === 'exit' && (sale.packed || !sale.lines.length)) return 'Qapıdan çıx';
+    if (sale.payment) return sale.packed ? 'Çıxışa get' : 'Qəbzi götür';
+    if (spot === 'oven' && !sale.roll && !filling) return 'Vitrindən seç';
+    if (spot === 'info') return 'MegaDost · Məlumat al';
+    if (spot === 'roll' && sale.roll === 'open' && afterBag) return name(afterBag) + ' · Rəfə get';
+    if (sale.roll === 'flat') return 'Torbanı aç';
+    if (!spot && carrier === 'hands' && !sale.lines.length && !sale.roll && !focus?.close) return 'Araba seç';
+    if (ready && (spot === 't1' || spot === 't2' || spot === 'roll')) return 'Kassaya get';
+    if (spot === 'bay' && carrier !== 'hands' && needed && !needRoll) return 'Məhsula yaxınlaş';
+    if (spot === 'bay' && carrier !== 'hands' && needRoll) return 'Torba rulonuna get';
+    if (spot === 'bay') return 'Araba və səbət';
+    if (spot === 'roll' && unweighed.length && !filling && !sale.roll) return 'Tərəziyə get';
+    if (spot === 'roll' && !sale.roll && !filling) return 'Torba götür';
+    if ((spot === 't1' || spot === 't2') && !unweighed.length && needed && !needRoll && !sale.roll)
+      return 'Məhsula yaxınlaş';
+    if (spot === 't1') return 'İşçiyə ver';
+    if (spot === 't2') return 'Tərəziyə qoy';
+    if (spot === 'k3') return 'K3 bağlıdır';
+    if (spot === 'k1' || spot === 'k2') return 'Kassaya keç';
+    if (filling) return 'Torbanı bağla';
+    if (unweighed.length) return 'Tərəziyə get';
+    if (ready) return 'Kassaya get';
+    if (needed && !needRoll && !focus?.close) return 'Məhsula yaxınlaş';
+    return 'Zalın planı';
+  }
+  const hasPanel = !leaving && (screen !== 'walk' || pause);
+  const transferredLines = sale.lines.filter((l) => !loose(l.id) && !isBake(l.id));
+  const switchCarrier = (c: Carrier) => {
+    if (c === 'basket' && sale.lines.length > 10) {
+      flash('Əl səbətinə sığmır');
+      return;
+    }
+    setCarrier(c);
+    close();
+  };
+  const returnOne = (key: number) => {
+    if (!ctl.current?.nearItem(key)) {
+      go(key);
+      flash('Rəfdə “Geri qoy” seçin');
+      return;
+    }
+    setSale((s) => removePiece(s, key));
+  };
+  const wide = turn ? !landscape : landscape;
+  const rotateLabel = wide ? 'Dik ekrana keç' : 'Yan ekrana keç';
+  const rotateButton = (
+    <button
+      type="button"
+      className="mk-rotate mk-glass"
+      aria-label={rotateLabel}
+      title={rotateLabel}
+      onClick={() => setTurn(toggleTurn(turn, landscape))}
+    >
+      <Glyph name="rotate" />
+      <span>{wide ? 'Dik ekran' : 'Yan ekran'}</span>
+    </button>
+  );
   return (
-    <div className={`game${showPay ? ' is-till' : ''}${stickRight ? ' is-right' : ''}${phase === 'play' ? ' is-play' : ''}${held ? ' has-held' : ''}`}>
-      <canvas ref={canvasRef} aria-label="Virtual supermarket: gəzin və rəflərdən məhsul götürün" />
-      <div className="game__vignette" aria-hidden="true" />
-      <div className="game__tip" ref={tipRef} hidden>
-        <div className="game__tip-row"><span ref={tipNameRef} /><b ref={tipPriceRef} /></div>
-        <small><Glyph name="hand" /> Klik – götür</small>
-      </div>
-      <span className={`game__cross${locked ? ' is-on' : ''}`} ref={crossRef} aria-hidden="true" />
-      {phase === 'play' && !locked && <p className="game__resume"><Glyph name="mouse" />Ətrafa baxmaq üçün ekrana klikləyin · Fasilə: <kbd>Esc</kbd></p>}
-      {phase === 'play' && seconds < 9 && <ControlHints />}
-
-      {held && <HeldCard id={held} onAdd={() => ctl.current?.confirm()} onBack={() => ctl.current?.release()} />}
-
-      <ShoppingList level={level} levels={GAME_LEVELS.length} title={data.title} need={need} basket={basket} ready={ready} atTill={atTill} />
-
-      <div className="game__top">
-        <span className="game__time" aria-label="Vaxt"><Glyph name="clock" /> {clock(seconds)}</span>
-        <Link className="game__btn" href="/" replace><Glyph name="exit" /> Çıxış</Link>
-      </div>
-
-      <p className="game__msg" role="status">{message && <span className="game__toast" key={message}><Glyph name="info" /><span>{message}</span></span>}</p>
-
-      <CartDock basket={basket} showPay={showPay} ready={ready} scanning={scanning} payDisabled={phase !== 'play' || scanning || !!held} onPutBack={putBack} onPay={check} />
-
-      <div className="game__stick" aria-label="Hərəkət cövstikası" ref={baseRef} {...stickEvents}>
-        <i ref={knobRef} />
-      </div>
-
-      <button className="game__swap" type="button" onClick={swapStick} aria-label={stickRight ? 'Cövstikanı sola keçir' : 'Cövstikanı sağa keçir'}><Glyph name="swap" /></button>
-
-      <div className="game__pad" aria-label="Hərəkət düymələri">
-        {PAD.map((p) => <button key={p.move} type="button" aria-label={p.label} {...hold(p.move)}><Glyph name={p.glyph} /></button>)}
-      </div>
-
-      {phase !== 'play' && (
-        <div className="game__overlay">
-          <div className="game__card" key={phase} role="dialog" aria-modal="true" aria-labelledby="gameCardTitle">
-            {phase === 'loading' && <LoadingCard />}
-            {phase === 'failed' && <FailedCard />}
-            {phase === 'intro' && <IntroCard level={level} data={data} need={need} onPlay={play} onRestart={() => start(0)} />}
-            {phase === 'paused' && <PauseCard seconds={seconds} onResume={play} />}
-            {phase === 'wrong' && (
-              <WrongCard
-                missing={missing}
-                extra={extra}
-                onRetry={() => { play(); flash(missing.length > 0 ? 'Çatışan məhsulları götürüb kassaya qayıdın' : 'Artıq məhsulları rəfə qaytarıb kassaya qayıdın'); }}
-              />
-            )}
-            {phase === 'won' && (
-              <WonCard
-                last={last}
-                seconds={seconds}
-                basket={basket}
-                addedToCart={addedToCart}
-                onNext={() => start(last ? 0 : level + 1)}
-                onAddReal={() => { basket.forEach((b) => commit(b.id, true)); setAddedToCart(true); }}
-              />
+    <div
+      data-turn={turn}
+      className={
+        'game market' + (stickRight ? ' is-right' : '') + (canPlay ? ' is-play' : '') + (reduce ? ' reduced' : '')
+      }
+    >
+      <canvas ref={canvas} aria-label="Megastore. Çubuqla və ya WASD ilə hərəkət et. Baxmaq üçün sürüşdür, seçmək üçün toxun." />
+      <div className="game__vignette" />
+      {leaving && (
+        <Link className="mk-home" href="/" replace>
+          Sayta keç <span aria-hidden="true">→</span>
+        </Link>
+      )}
+      {canPlay && (
+        <>
+          <div className="mk-list mk-glass">
+            <button className="mk-head" onClick={() => setCompact(!compact)} aria-expanded={!compact}>
+              <span>
+                <small>{level >= 0 ? 'MƏRHƏLƏ ' + (level + 1) + ' / 4' : 'MEGASTORE'}</small>
+                <strong>{title}</strong>
+              </span>
+              <b>{level !== FREE ? list.filter((g) => g.done).length + '/' + list.length : '∞'}</b>
+            </button>
+            {!compact &&
+              list.map((g) => (
+                <button className="mk-item" key={g.id} onClick={() => go(g.id)} title={aisle(g.id)}>
+                  <Image unoptimized src={PRODUCT_BY_ID[g.id].img} width={36} height={36} alt="" />
+                  <span>
+                    {name(g.id)}
+                    <small>
+                      {g.range ? g.range.join('–') + ' q · ' : ''}
+                      {!g.weighed ? 'Çəkilməlidir' : g.range && g.g ? kg(g.g) : aisle(g.id)}
+                    </small>
+                  </span>
+                  <b>{g.done ? '✓' : g.range ? g.count + ' əd.' : g.count + '/' + g.n}</b>
+                </button>
+              ))}
+            {!compact && !!extra.length && <small className="mk-alert">Siyahıdan kənar · {extra.length}</small>}
+          </div>
+          <div className="mk-top">
+            {rotateButton}
+            <button className="mk-glass" onClick={() => setScreen('map')} aria-label="Plan">
+              <Glyph name="list" /> <span>Plan</span>
+            </button>
+            <button className="mk-glass" onClick={showPause} aria-label="Fasilə">
+              <span>{clock(seconds)}</span> <Glyph name="pause" />
+            </button>
+          </div>
+          <div className="mk-aim" data-hot={!!focus && focus.close} />
+          {!held && focus && (
+            <button
+              className="mk-focus mk-glass"
+              onClick={() => (focus.close ? inspect(focus.id, focus.key) : go(focus.key))}
+            >
+              {name(focus.id)} · {azn(price(focus.id))}
+              {loose(focus.id) ? '/kq' : ''}
+              <small>
+                {focus.close && <span className="mk-key-help">F · </span>}
+                {focus.close ? 'Götür' : 'Yaxınlaş'}
+              </small>
+            </button>
+          )}
+          <div className="mk-dock">
+            <button className="mk-glass mk-sum" onClick={() => setScreen('inventory')}>
+              <Glyph name="cart" />
+              <span>
+                <small>
+                  {carriers[carrier]} · {pickedCount} məhsul
+                </small>
+                {azn(total(sale))}
+                {unweighed.length ? ' + çəki' : ''}
+              </span>
+            </button>
+            {carrier === 'cart' && (
+              <button className="mk-glass mk-park" onClick={() => ctl.current?.toggleCart()}>
+                {parked ? 'Arabanı tut' : 'Saxla'}<span className="mk-key-help"> · G</span>
+              </button>
             )}
           </div>
+          {held && heldPiece ? (
+            <div className="mk-actions mk-glass">
+              <div>
+                <strong>{name(held.id)}</strong>
+                <small>
+                  {azn(price(held.id))}
+                  {loose(held.id) ? ' / kq' : ' · ' + PRODUCT_BY_ID[held.id].size}
+                </small>
+              </div>
+              <button onClick={() => setHeld(null)}>Geri qoy</button>
+              {loose(held.id) && !large(held.id) && !filling && sale.roll !== 'open' ? (
+                <button
+                  className="mk-cta"
+                  onClick={() => {
+                    setHeld(null);
+                    bagAction();
+                  }}
+                >
+                  {sale.roll === 'flat' ? 'Torbanı aç' : 'Torba götür'}
+                </button>
+              ) : (
+                <button className="mk-cta" onClick={add}>
+                  {loose(held.id) && !large(held.id)
+                    ? 'Torbaya sal'
+                    : carrier === 'cart'
+                      ? 'Arabaya qoy'
+                      : carrier === 'basket'
+                        ? 'Səbətə qoy'
+                        : 'Götür'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="mk-actions">
+              {walking ? (
+                <>
+                  {walkingTo && (
+                    <div className="mk-route mk-glass">
+                      <span>{walkingTo}</span>
+                      {metres > 0 && <b>{metres} m</b>}
+                    </div>
+                  )}
+                  <button className="mk-cta" onClick={() => ctl.current?.cancelWalk()}>
+                    Gedişi dayandır
+                  </button>
+                </>
+              ) : (
+                <>
+                  {!sale.payment &&
+                    carrier === 'hands' &&
+                    !pickedCount &&
+                    spot !== 'bay' &&
+                    spot !== 'info' &&
+                    !!(spot || focus?.close) &&
+                    !sale.roll && (
+                      <button className="mk-glass" onClick={() => go('bay')}>
+                        Araba seç
+                      </button>
+                    )}
+                  {needRoll && spot !== 'info' && spot !== 'roll' && !(spot === 'bay' && carrier !== 'hands') && (
+                    <button className="mk-glass" onClick={bagAction}>
+                      Torba rulonuna get
+                    </button>
+                  )}
+
+                  {spot === 'oven' && ready && !sale.payment && (
+                    <button className="mk-glass" onClick={() => go('k1')}>
+                      Kassaya get
+                    </button>
+                  )}
+                  {filling && (
+                    <button className="mk-glass" onClick={() => setScreen('inventory')}>
+                      {name(filling.id)} · {filling.items.length} əd.
+                    </button>
+                  )}
+                  {spot === 'exit' && sale.packed && (
+                    <button className="mk-glass" onClick={() => finish(true)}>Qəbz və nəticə</button>
+                  )}
+                  <button className="mk-cta" onClick={action}>
+                    {guide()}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {!held && !walking && seconds < 9 && (
+            <div className="mk-hint">WASD · Hərəkət &nbsp; / &nbsp; Sürüşdür · Bax &nbsp; / &nbsp; F · Seç</div>
+          )}
+          {!held && (
+            <div className="game__stick" aria-label="Hərəkət" ref={baseRef} {...stickEvents}>
+              <i ref={knobRef} />
+            </div>
+          )}
+          {!held && !locked && (
+            <button className="mk-mouse mk-glass" onClick={() => ctl.current?.lock()}>
+              <Glyph name="mouse" /> Siçanla bax
+            </button>
+          )}
+        </>
+      )}
+      {hasPanel && (
+        <div
+          className={
+            'mk-back ' +
+            (!pause && ['inventory', 'scale', 'checkout', 'receipt', 'map', 'info'].includes(screen) ? 'mk-side' : '')
+          }
+        >
+          <section
+            className={
+              'mk-panel ' +
+              (!pause && screen === 'intro' ? 'mk-intro' : !pause && screen === 'info' ? 'mk-terminal' : '')
+            }
+            role="dialog"
+            aria-modal="true"
+            aria-label={screen === 'info' && !pause ? 'MegaDost məlumat ekranı' : 'Alış-veriş'}
+          >
+            <div className="mk-brand">
+              <i /> MEGASTORE <span>ALIŞ-VERİŞ OYUNU</span>
+              {(pause || screen === 'intro') && rotateButton}
+              {!pause && ['map', 'inventory', 'scale', 'checkout', 'oven'].includes(screen) && (
+                <button type="button" className="mk-dismiss" onClick={close} aria-label="Paneli bağla" disabled={busy}>
+                  <Glyph name="close" />
+                </button>
+              )}
+            </div>
+            {pause ? (
+              <>
+                <h1>Fasilə</h1>
+                <button className="mk-cta" onClick={() => setPause(false)}>
+                  Davam et
+                </button>
+                <p className="mk-touch-help">
+                  İdarə çubuğu ilə hərəkət et. Ətrafa baxmaq üçün ekranı sürüşdür, məhsulu seçmək üçün üzərinə toxun.
+                </p>
+                <p className="mk-key-help">
+                  WASD və ya oxlar · yerimə &nbsp; Q/E · dönmə &nbsp; F · seçim &nbsp; I · səbət &nbsp; G · araba &nbsp;
+                  M · plan &nbsp; L · siyahı
+                </p>
+                <button
+                  aria-pressed={music}
+                  onClick={() => {
+                    setMusic(!music);
+                    writeStorage('market-music', !music);
+                  }}
+                >
+                  Fon musiqisi · {music ? 'Açıq' : 'Bağlı'}
+                </button>
+                <h3>Qrafika</h3>
+                <div className="mk-grid">
+                  {(['high', 'auto', 'fast', 'eco'] as const).map((m, i) => (
+                    <button
+                      key={m}
+                      aria-pressed={quality === m}
+                      className={quality === m ? 'selected' : ''}
+                      onClick={() => {
+                        setQuality(m);
+                        writeStorage(qualityKey, m);
+                      }}
+                    >
+                      {['Yüksək', 'Avtomatik', 'Yüksək FPS', 'Qənaət'][i]}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={() => {
+                    writeStorage('market-motion', !reduce);
+                    setReduce(!reduce);
+                  }}
+                >
+                  Azaldılmış hərəkət · {reduce ? 'Açıq' : 'Bağlı'}
+                </button>
+                <button
+                  onClick={() => {
+                    writeStorage('game-stick', stickRight ? 'left' : 'right');
+                    setStickRight(!stickRight);
+                  }}
+                >
+                  İdarə çubuğu · {stickRight ? 'Sağ' : 'Sol'}
+                </button>
+                {report && report.frames > 0 && (
+                  <p className="mk-tech">
+                    {report.width} × {report.height} · {report.fps} FPS · {report.frames} kadr
+                    <br />
+                    {report.lowest !== null && (
+                      <>
+                        Ən zəif 1 saniyə · {report.lowest} FPS
+                        <br />
+                      </>
+                    )}
+                    p95 {report.p95} ms · p99 {report.p99} ms · CPU p95 {report.cpu95} ms
+                    <br />
+                    Maks. {report.peak} ms · {report.badAt} · 50 ms üstü {report.stalls}
+                    <br />
+                    {report.calls} çağırış · {report.tris} üçbucaq · {report.textures} tekstura
+                  </p>
+                )}
+                <button onClick={() => start(level)}>Yenidən başla</button>
+                <Link href="/" replace>
+                  Oyundan çıx
+                </Link>
+              </>
+            ) : screen === 'loading' ? (
+              <>
+                <h1>Mağaza hazırlanır</h1>
+                <div className="mk-load" />
+                <p>{loadingHint}</p>
+              </>
+            ) : screen === 'error' ? (
+              <>
+                <h1>3D zal açılmadı</h1>
+                <p>WebGL dəstəyini yoxlayın.</p>
+                <button onClick={() => location.reload()}>Yenidən sına</button>
+                <Link href="/">Çıxış</Link>
+              </>
+            ) : screen === 'intro' ? (
+              <>
+                <div className="mk-intro-copy">
+                  <small>VİRTUAL SUPERMARKET</small>
+                  <h1>İlk alış-verişim</h1>
+                  <p>Araba götürün, 550–700 q xiyar seçin, tərəzidə çəkin və kassada ödəyin.</p>
+                </div>
+                {save && (
+                  <button className="mk-cta" onClick={() => start(save.level, save)}>
+                    Davam et · {titleFor(save.level)}
+                  </button>
+                )}
+                <button className={save ? '' : 'mk-cta'} onClick={() => start(TRIAL)}>
+                  Məşqə başla <span>→</span>
+                </button>
+                <button onClick={() => start(level)}>
+                  Mərhələ {level + 1} · {titleFor(level)}
+                </button>
+                <button onClick={() => start(FREE)}>Sərbəst gəzinti</button>
+                <p>Məhsulu tapmaq üçün girişdəki MegaDost-a yaxınlaşın və ya zalın planını açın.</p>
+                <Link href="/" replace>
+                  Çıxış
+                </Link>
+              </>
+            ) : screen === 'info' ? (
+              <GuideScreen
+                close={close}
+                go={go}
+                suggest={needed}
+                canBag={!sale.roll && !filling}
+                readout={setGuideItem}
+              />
+            ) : screen === 'oven' ? (
+              <>
+                <h2>Təndir və şirniyyat</h2>
+                <p>Məhsulu seçib vitrinə yaxınlaşın. Qiymətlər bir ədəd üçündür.</p>
+                <div className="mk-grid">
+                  {BAKES.map((b) => (
+                    <button key={b.id} onClick={() => go(b.id)}>
+                      <Image unoptimized width={45} height={45} src={b.img} alt="" />
+                      <span>
+                        {b.name}
+                        <br />
+                        <strong style={{ whiteSpace: 'nowrap', color: 'var(--gold)' }}>{azn(price(b.id))}</strong>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {(ready || !!unweighed.length) && (
+                  <button className="mk-cta" onClick={() => go(unweighed.length ? 't2' : 'k1')}>
+                    {unweighed.length ? 'Tərəziyə get' : 'Kassaya get'}
+                  </button>
+                )}
+                <button onClick={close}>Geri</button>
+              </>
+            ) : screen === 'map' ? (
+              <>
+                <h2>Zalın planı</h2>
+                <div className="mk-floor">
+                  <span>Süd</span>
+                  <span>Ət və balıq</span>
+                  <b>Təndir · Şirniyyat</b>
+                  <span>Çörək</span>
+                  <span>Bakaleya</span>
+                  <span>Məişət</span>
+                  <span>Meyvə</span>
+                  <span>İçkilər</span>
+                  <span>Gigiyena</span>
+                  <b>T1 · T2</b>
+                  <b>K1 · K2 · K3</b>
+                  <b>Giriş</b>
+                </div>
+                <p>Ünvan seçin. Gedişi dayandırmaq üçün hərəkət edin.</p>
+                <div className="mk-grid">
+                  {(Object.keys(trail) as Stop[])
+                    .filter((s) => s !== 'k3')
+                    .map((s) => (
+                      <button key={s} onClick={() => go(s)}>
+                        {trail[s]}
+                      </button>
+                    ))}
+                </div>
+                {level === FREE && (
+                  <>
+                    <input placeholder="Məhsulu axtar" value={code} onChange={(e) => setCode(e.target.value)} />
+                    {Object.values(PRODUCT_BY_ID)
+                      .filter((p) => p.name.toLocaleLowerCase('az').includes(code.toLocaleLowerCase('az')))
+                      .slice(0, 7)
+                      .map((p) => (
+                        <button key={p.id} onClick={() => go(p.id)}>
+                          {p.name}
+                        </button>
+                      ))}
+                  </>
+                )}
+                {list.map((g) => (
+                  <button key={g.id} onClick={() => go(g.id)}>
+                    {name(g.id)} →
+                  </button>
+                ))}
+                <button className="mk-cta" onClick={close}>
+                  Geri
+                </button>
+              </>
+            ) : screen === 'inventory' ? (
+              <>
+                <h2>
+                  {carriers[carrier]} · {azn(total(sale))}
+                </h2>
+                {spot === 'bay' ? (
+                  <div className="mk-grid">
+                    <button className="mk-cta" onClick={() => switchCarrier('cart')}>
+                      Araba götür
+                    </button>
+                    <button onClick={() => switchCarrier('basket')}>Əl səbəti götür</button>
+                  </div>
+                ) : (
+                  !sale.payment && <button onClick={() => go('bay')}>Səbət və araba yerinə get</button>
+                )}
+                {!sale.lines.length && <p>Hələ məhsul götürməmisiniz.</p>}
+                {sale.lines.map((l) => (
+                  <div key={l.uid} className="mk-block">
+                    <strong>
+                      {name(l.id)} · {describe(l)}
+                    </strong>
+                    <small>{valid(l) ? azn(value(l)) : 'Tərəzidə çəkin'}</small>
+                    {!sale.payment && !sale.scanned.includes(l.uid) && (
+                      <>
+                        {l.items.map((p, i) => (
+                          <button key={p.key} onClick={() => returnOne(p.key)}>
+                            {i + 1} · Geri qoy
+                          </button>
+                        ))}
+                        {loose(l.id) && !large(l.id) && sale.filling !== l.uid && (
+                          <button
+                            onClick={() => {
+                              setSale({ ...sale, roll: null, filling: l.uid });
+                              close();
+                            }}
+                          >
+                            Torbanı aç
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+                {!sale.payment && !filling && (
+                  <button
+                    onClick={() => {
+                      close();
+                      bagAction();
+                    }}
+                  >
+                    {sale.roll === 'open' ? 'Boş torbanı burax' : sale.roll ? 'Torbanı aç' : 'Torba götür'}
+                  </button>
+                )}
+                {!!unweighed.length && (
+                  <div className="mk-grid">
+                    <button onClick={() => go('t1')}>T1 · İşçi</button>
+                    <button onClick={() => go('t2')}>T2 · Özün çək</button>
+                  </div>
+                )}
+                <button className="mk-cta" onClick={close}>
+                  Zala qayıt
+                </button>
+              </>
+            ) : screen === 'scale' ? (
+              <>
+                <h2>{scale === 1 ? 'T1 · İşçi ilə' : 'T2 · Özün çək'}</h2>
+                {!current ? (
+                  <>
+                    <p>Çəkiləcək məhsulu seçin.</p>
+                    {sale.lines
+                      .filter((l) => loose(l.id) && !sale.scanned.includes(l.uid))
+                      .map((l) => (
+                        <button key={l.uid} onClick={() => openScale(scale, l)}>
+                          {name(l.id)} · {l.items.length} ədəd
+                        </button>
+                      ))}
+                  </>
+                ) : (
+                  <>
+                    <div className="mk-weight">
+                      <small>XALİS ÇƏKİ</small>
+                      <strong>{stage === 'settle' ? '–,––– kq' : kg(grams(current))}</strong>
+                      {['price', 'print', 'stick'].includes(stage) && (
+                        <>
+                          <span>
+                            {name(current.id)} · {azn(price(current.id))} / kq
+                          </span>
+                          <b>{azn(Math.round((grams(current) * price(current.id)) / 1000))}</b>
+                        </>
+                      )}
+                    </div>
+                    {stage === 'settle' && <p>Çəki sabitləşir…</p>}
+                    {stage === 'select' && (
+                      <>
+                        <input
+                          value={code}
+                          placeholder="Ad və ya tərəzi kodu"
+                          aria-label="Tərəzi kodu"
+                          onChange={(e) => setCode(e.target.value)}
+                        />
+                        <div className="mk-products">
+                          {weighted
+                            .filter((id) =>
+                              (name(id) + ' ' + plu(id)).toLocaleLowerCase('az').includes(code.toLocaleLowerCase('az')),
+                            )
+                            .map((id) => (
+                              <button key={id} onClick={() => choose(plu(id))}>
+                                <Image unoptimized alt="" width={44} height={44} src={PRODUCT_BY_ID[id].img} />
+                                {name(id)}
+                                <small>{plu(id)}</small>
+                              </button>
+                            ))}
+                        </div>
+                        {code && <button onClick={() => choose(code)}>Kodu təsdiqlə</button>}
+                      </>
+                    )}
+                    {stage === 'price' &&
+                      (scale === 1 ? (
+                        <p>İşçi etiketi hazırlayır…</p>
+                      ) : (
+                        <button className="mk-cta" onClick={() => setStage('print')}>
+                          Etiketi çap et
+                        </button>
+                      ))}
+                    {stage === 'print' && <p>Etiket çap olunur…</p>}
+                    {stage === 'stick' && ticket && (
+                      <>
+                        <div className="mk-paper">
+                          <b>
+                            {name(current.id)} · {kg(ticket.grams)}
+                          </b>
+                          <span>
+                            {azn(ticket.cents)} · T{scale} / {ticket.serial}
+                          </span>
+                          <i />
+                        </div>
+                        {scale === 2 ? (
+                          <button className="mk-cta" onClick={stick}>
+                            Etiketi yapışdır
+                          </button>
+                        ) : (
+                          <p>İşçi etiketi yapışdırır…</p>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+                <button onClick={close}>Torbanı götür və çıx</button>
+              </>
+            ) : screen === 'checkout' ? (
+              <>
+                <h2>
+                  Kassa {lane} · {CASHIERS[lane]}
+                </h2>
+                <small>
+                  OXUNUB {sale.scanned.length} / {sale.lines.length}
+                </small>
+                {sale.lines.map((l) => (
+                  <div className="mk-row" key={l.uid}>
+                    <span>
+                      {sale.scanned.includes(l.uid) ? '✓ ' : ''}
+                      {name(l.id)}
+                      <small>{describe(l)}</small>
+                    </span>
+                    <b>{valid(l) ? azn(value(l)) : '—'}</b>
+                  </div>
+                ))}
+                <h3>Yekun · {azn(total(sale))}</h3>
+                {pending && valid(pending) ? (
+                  <button disabled={busy} className="mk-cta" onClick={scanNext}>
+                    {busy ? 'Barkod oxunur…' : 'Lentə qoy · ' + name(pending.id)}
+                  </button>
+                ) : pending ? (
+                  <>
+                    <p>Bu torbada etiket yoxdur. Digər malları sizin üçün saxlayırıq.</p>
+                    <button className="mk-cta" onClick={() => go('t2')}>
+                      Tərəziyə qayıt
+                    </button>
+                  </>
+                ) : !ready ? (
+                  <>
+                    <p>
+                      Siyahını düzəldin.{' '}
+                      {extra.length
+                        ? 'Artıq məhsulları rəfə qaytarın.'
+                        : nextGoal
+                          ? name(nextGoal.id) +
+                            ' · ' +
+                            (nextGoal.range ? kg(nextGoal.g) : nextGoal.count + ' / ' + nextGoal.n)
+                          : ''}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>Kartla, yoxsa nağd? Ödəniş yalnız oyun daxilindədir.</p>
+                    <div className="mk-grid">
+                      <button className="mk-cta" onClick={() => purchase('card', total(sale))}>
+                        Kartı yaxınlaşdır
+                      </button>
+                      <button onClick={() => setCash(true)}>Nağd</button>
+                    </div>
+                    {cash && (
+                      <div className="mk-grid">
+                        {[500, 1000, 2000, 5000, total(sale)].map((n, i) => (
+                          <button key={i} onClick={() => purchase('cash', n)}>
+                            {i === 4 ? 'Dəqiq · ' : ''}
+                            {azn(n)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+                {!busy && (
+                  <>
+                    {!!sale.scanned.length && (
+                      <button
+                        onClick={() => {
+                          setSale({ ...sale, scanned: [], lane: null });
+                          close();
+                        }}
+                      >
+                        Satışı ləğv et, malları geri götür
+                      </button>
+                    )}
+                    <button onClick={close}>Zala qayıt</button>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <h2>{screen === 'receipt' ? 'Ödənildi' : 'Alış tamamlandı'}</h2>
+                <div className="mk-paper">
+                  <small>
+                    OYUN QƏBZİ · K{sale.lane} · {CASHIERS[sale.lane ?? 1]}
+                  </small>
+                  {sale.lines.map((l) => (
+                    <div key={l.uid} className="mk-row">
+                      <span>
+                        {name(l.id)}
+                        <small>{describe(l)}</small>
+                      </span>
+                      <b>{azn(value(l))}</b>
+                    </div>
+                  ))}
+                  <strong>Cəmi · {azn(total(sale))}</strong>
+                  {sale.payment?.method === 'cash' ? (
+                    <span>
+                      Nağd · {azn(sale.payment.tender)}
+                      <br />
+                      Qalıq · {azn(sale.payment.tender - sale.payment.total)}
+                    </span>
+                  ) : (
+                    <span>Kartla ödənildi</span>
+                  )}
+                  <i />
+                </div>
+                {screen === 'receipt' ? (
+                  <button
+                    className="mk-cta"
+                    onClick={() => {
+                      setSale({ ...sale, packed: true });
+                      close();
+                    }}
+                  >
+                    Alışı və qəbzi götür
+                  </button>
+                ) : (
+                  <>
+                    <p>
+                      {title} · {clock(seconds)}
+                    </p>
+                    <button
+                      className="mk-cta"
+                      onClick={() => start(level < 0 || level === GAME_LEVELS.length - 1 ? 0 : level + 1)}
+                    >
+                      {level < 0
+                        ? 'Kampaniyaya başla'
+                        : level === GAME_LEVELS.length - 1
+                          ? 'Yenidən oyna'
+                          : 'Növbəti mərhələ'}
+                    </button>
+                    <button onClick={() => start(FREE)}>Sərbəst gəzinti</button>
+                    {!!sale.lines.some((l) => loose(l.id)) && <p>Çəki ilə alınan mallar saytın səbətinə köçürülmür.</p>}
+                    {sale.lines.some((l) => isBake(l.id)) && (
+                      <p>Təndir və şirniyyat bölməsinin məhsulları yalnız oyundadır.</p>
+                    )}
+                    {!!transferredLines.length && (
+                      <button
+                        disabled={transferred}
+                        onClick={() => {
+                          if (!transferred) {
+                            transferredLines.forEach((l) => commit(l.id, true));
+                            setTransferred(true);
+                          }
+                        }}
+                      >
+                        {transferred
+                          ? 'Sayta əlavə edildi'
+                          : 'Saytın səbətinə əlavə et · ' + transferredLines.length + ' ədəd'}
+                      </button>
+                    )}
+                    <button onClick={() => finish()}>Qapıdan çıx</button>
+                  </>
+                )}
+              </>
+            )}
+          </section>
         </div>
       )}
+      <div role="status" className="mk-note">
+        {(note || !storageOK) && <span className="mk-glass">{note || 'Bu cihazda alış saxlanmır'}</span>}
+      </div>
     </div>
   );
 }

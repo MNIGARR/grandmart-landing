@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
 import { introOpen } from '@/components/mascot/HeroIntro';
 import { snowStore } from '@/lib/snow-store';
 
@@ -32,7 +33,9 @@ function sprite(): HTMLCanvasElement {
 /** Yüngül qar: yağır (heç nəyin üstünə yığılmır). Yalnız tünd temada; "hərəkəti azalt" aktivdirsə çəkilmir. */
 export function Snow() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const on = useSyncExternalStore(snowStore.subscribe, snowStore.getSnapshot, snowStore.getServerSnapshot);
+  const pathname = usePathname();
+  const enabled = useSyncExternalStore(snowStore.subscribe, snowStore.getSnapshot, snowStore.getServerSnapshot);
+  const on = enabled && pathname !== '/oyun';
 
   useEffect(() => {
     if (!on) return;

@@ -9,6 +9,7 @@ import { rng, type Kit } from './kit';
 /** səbətin ölçüləri (yerli koordinat: +z – alıcıya, +y – yuxarı; mənbə səbətin dibinin mərkəzidir) */
 export const BASKET = { x0: 0.27, z0: 0.4, x1: 0.33, z1: 0.5, h: 0.36 };
 
+export const CART_HANDLE = {y:BASKET.h + .17, z:BASKET.z1 + .13, radius:.027} as const;
 const UP = new THREE.Vector3(0, 1, 0);
 const tubeGeo = (a: THREE.Vector3, b: THREE.Vector3, r: number, seg = 6) => {
   const len = a.distanceTo(b);
@@ -20,6 +21,7 @@ const tubeGeo = (a: THREE.Vector3, b: THREE.Vector3, r: number, seg = 6) => {
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 export function buildCart(k: Kit): THREE.Group {
+  const wheels:THREE.Group[]=[];
   const { x0, z0, x1, z1, h } = BASKET;
   const chrome: THREE.BufferGeometry[] = [], red: THREE.BufferGeometry[] = [], dark: THREE.BufferGeometry[] = [], grey: THREE.BufferGeometry[] = [], yellow: THREE.BufferGeometry[] = [];
   const corner = (sx: number, sz: number, top: boolean) => (top ? V(sx * x1, h, sz * z1) : V(sx * x0, 0, sz * z0));
@@ -62,26 +64,28 @@ export function buildCart(k: Kit): THREE.Group {
     const fork = new THREE.BoxGeometry(0.06, 0.05, 0.05).toNonIndexed();
     fork.translate(x, -0.115, z);
     grey.push(fork);
-    const stem = tubeGeo(V(x, -0.07, z), V(x, -0.11, z), 0.01, 6);
+    const stem = tubeGeo(V(x, -0.07, z), V(x, -0.36, z), 0.01, 6);
     grey.push(stem);
-    const wheel = new THREE.CylinderGeometry(0.06, 0.06, 0.036, 18).toNonIndexed();
-    wheel.rotateZ(Math.PI / 2);
-    wheel.translate(x, -0.2, z);
-    dark.push(wheel);
-    const hub = new THREE.CylinderGeometry(0.026, 0.026, 0.044, 10).toNonIndexed();
-    hub.rotateZ(Math.PI / 2);
-    hub.translate(x, -0.2, z);
-    grey.push(hub);
+    const wheel = new THREE.Group()
+    wheel.name='wheel'
+    wheel.position.set(x,-.37,z)
+    const tire=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.038,16),k.mat('#25272b'))
+    tire.rotation.z=Math.PI/2
+    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.043,12),k.mat('#b5babc'))
+    rim.rotation.z=Math.PI/2
+    wheel.add(tire,rim)
+    k.box(.046,.012,.012,k.mat('#55575a'),0,.018,0,wheel,false)
+    wheels.push(wheel)
   }
   // tutacaq: yuxarı-geriyə çıxan iki dayaq və qırmızı plastik dəstək
-  const hy = h + 0.17, hz = z1 + 0.13;
+  const {y:hy,z:hz} = CART_HANDLE;
   for (const sx of [-1, 1]) {
     chrome.push(tubeGeo(V(sx * x1, h, z1), V(sx * 0.31, hy, hz), 0.012, 8));
     const cap = new THREE.SphereGeometry(0.03, 12, 8).toNonIndexed();
     cap.translate(sx * 0.335, hy, hz);
     red.push(cap);
   }
-  red.push(tubeGeo(V(-0.335, hy, hz), V(0.335, hy, hz), 0.027, 14));
+  red.push(tubeGeo(V(-0.335, hy, hz), V(0.335, hy, hz), CART_HANDLE.radius, 14));
   // tutacağın üstündəki yivlər
   for (let i = -6; i <= 6; i++) { if (Math.abs(i) < 2) continue; const t = new THREE.TorusGeometry(0.028, 0.0032, 5, 14).toNonIndexed(); t.rotateY(Math.PI / 2); t.translate(i * 0.04, hy, hz); dark.push(t); }
   // ortada sarı lövhə və sikkə qıfılı
@@ -109,6 +113,7 @@ export function buildCart(k: Kit): THREE.Group {
   mk(yellow, k.mat('#ffd23f', { roughness: 0.35, env: 0.8 }));
   mk(dark, k.mat('#1f2124', { roughness: 0.55, env: 0.5 }));
   mk(grey, k.mat('#9aa0a4', { roughness: 0.4, metalness: 0.5, env: 0.8 }));
+  group.add(...wheels)
   return group;
 }
 
@@ -131,7 +136,7 @@ export interface CartItem {
  */
 export class CartPack {
   readonly items: CartItem[] = [];
-  readonly scale = 0.78;
+  readonly scale = 1.0;
   private rand = rng(4242);
 
   private footprint(it: CartItem, yaw: number) {

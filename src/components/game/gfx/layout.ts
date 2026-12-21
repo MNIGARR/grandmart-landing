@@ -7,8 +7,6 @@ export const INNER = { x0: -20, x1: 20, z0: -17.5, z1: 17.5, h: 4.2 } as const;
 export const BOUNDS = { x: INNER.x1 - 0.4, zMin: INNER.z0 + 0.4, zMax: INNER.z1 - 0.4 };
 export const STORAGE = { x0: 12, x1: INNER.x1, z0: INNER.z0, z1: -11.8 } as const;
 export const TILL_X = CHECKOUT.x;
-/** ödəniş zonası (sarı pad): oynanan kassanın müştəri tərəfində (qərb), lentin başlanğıcında */
-export const PAD = { x0: TILL_X - 1.6, x1: TILL_X - 0.65, z0: 13.1, z1: 14.7 };
 /** giriş qapısının eni (x oxunda) */
 export const DOOR = { x0: 9, x1: 12.7, h: 2.75 };
 /** qapı iki zolaqdır: şərq yarısı giriş (GİRİŞ), qərb yarısı çıxış (ÇIXIŞ, kassalara yaxın) */
@@ -16,10 +14,10 @@ export const DOOR_MID = (DOOR.x0 + DOOR.x1) / 2;
 export const LANE_IN = (DOOR_MID + DOOR.x1) / 2;
 export const LANE_OUT = (DOOR.x0 + DOOR_MID) / 2;
 /** oyunçu giriş zolağından başlayır */
-export const SPAWN = { x: LANE_IN, z: INNER.z1 - 2, yaw: 0 };
+export const SPAWN = { x: LANE_IN, z: INNER.z1 - 2, yaw: -0.46 };
 /** giriş və çıxış zolaqlarını ayıran paslanmayan polad məhəccər */
 export const DIVIDER = { x0: DOOR_MID - 0.1, x1: DOOR_MID + 0.1, z0: 12.8, z1: 15.4 };
-/** kassalar (x mərkəzləri): 1 və 3 kassirli bəzək, 2 oynanan. Pitch 3,4 m: piştaxta 1,1 + kassir zolağı 0,5 + müştərinin dayanacağı yer 1,3 */
+/** K1 və K2 açıq, K3 bağlıdır. */
 export const LANES = [TILL_X - 3.4, TILL_X, TILL_X + 3.4] as const;
 
 export function shelfRect({ x, z, length, depth, facing }: ShelfFace): Rect {
@@ -33,8 +31,12 @@ export const SERVICE = { x0: 13.5, x1: 14.4, z0: 11.7, z1: 14.5 };
 export const CART_BAY = { x0: 13.5, x1: 19.5, z0: 15.6, z1: 17.35 };
 export const BASKETS = { x0: 12.9, x1: 13.45, z0: 16, z1: 17.35 };
 export const PLAYER_RADIUS = 0.28;
+export const SCALES = [-8.6,-5.5] as const;
+export const ROLLS = [8,12.1] as const;
 export const SOLIDS: Rect[] = [
   STORAGE, SERVICE, CART_BAY, BASKETS,
+  {x0:-9.6,x1:-7.6,z0:12.46,z1:14.2}, {x0:-5.95,x1:-5.05,z0:12.5,z1:13.3},
+  ...ROLLS.map(z=>({x0:-11.24,x1:-10.97,z0:z-.17,z1:z+.17})),
   ...SHELF_FACES.map(shelfRect),
   DIVIDER,
   // hər kassa: piştaxta + şərq tərəfində dayanan kassir (müştəri qərb tərəfdə, piştaxtanın qarşısındadır)
@@ -47,4 +49,4 @@ export const SOLIDS: Rect[] = [
 /** tavan lampalarının cərgələri: x mövqeləri (xətti LED panellər), z boyu hər 3.4 m-də bir */
 export const LAMP_X = [-18, -14, -10, -6, -2, 2, 6, 10, 14, 18];
 export const LAMP_Z = Array.from({ length: 10 }, (_, i) => (i - 4.5) * 3.4);
-export const LAMP_LEN = 2.4;
+export const LAMP_LEN = 3.20;

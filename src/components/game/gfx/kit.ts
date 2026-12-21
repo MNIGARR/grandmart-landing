@@ -46,10 +46,11 @@ export interface Kit {
   flush: () => void;
   textPlane: (text: string, w: number, h: number, bg: string, fg?: string, o?: { radius?: number; border?: string }) => THREE.Mesh;
   shadowDirty: () => void;
+  cullStatic: (frustum: THREE.Frustum, eye: THREE.Vector3, hidden?: (eye: THREE.Vector3, box: THREE.Box3) => boolean) => void;
 }
 
 export function createKit(R: THREE.WebGLRenderer, S: THREE.Scene, env: THREE.Texture, lite: boolean): Kit {
-  const aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
+  const aniso = Math.min(lite ? 2 : 4, R.capabilities.getMaxAnisotropy());
   const srgb = (c: ColorLike) => new THREE.Color(c).convertSRGBToLinear();
 
   const mat = (color: string | number, extra: MatExtra = {}) => {
@@ -87,6 +88,44 @@ export function createKit(R: THREE.WebGLRenderer, S: THREE.Scene, env: THREE.Tex
   };
 
   /* ---------- statik birləşdirmə ---------- */
+  // Plain opaque trim, cabinets and shelving use the same physical shader. Carry
+  // their finish per vertex so a batch still has the original colour and BRDF.
+  const solid = mat('#ffffff', { vertexColors: true });
+  solid.customProgramCacheKey = () => 'market-solid-v1';
+  solid.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'attribute vec3 finish; varying vec3 vFinish;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFinish = finish;');
+    shader.fragmentShader = 'varying vec3 vFinish;\n' + shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
+      .replace('#include <envmap_physical_pars_fragment>',
+        THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/\benvMapIntensity\b/g, 'vFinish.z'));
+  };
+  function batchFinish(g: THREE.BufferGeometry, m: THREE.Material) {
+    if (!(m instanceof THREE.MeshStandardMaterial) || m.type !== 'MeshStandardMaterial' ||
+        m.map || m.envMap !== env || m.side !== THREE.FrontSide || m.transparent || m.opacity !== 1 ||
+        m.emissive.getHex() !== 0 || m.roughnessMap || m.metalnessMap || m.normalMap || m.bumpMap ||
+        m.alphaMap || m.alphaTest || m.polygonOffset || m.flatShading || m.vertexColors) return m;
+    const count = g.attributes.position.count;
+    const color = new Float32Array(count * 3), finish = new Float32Array(count * 3);
+    for (let i = 0; i < count * 3; i += 3) {
+      m.color.toArray(color, i);
+      finish[i] = m.roughness;
+      finish[i + 1] = m.metalness;
+      finish[i + 2] = m.envMapIntensity;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(color, 3));
+    g.setAttribute('finish', new THREE.BufferAttribute(finish, 3));
+    return solid;
+  }
+  const fixed: { mesh: THREE.Mesh; bounds: THREE.Box3 }[] = [];
+  function cullStatic(frustum: THREE.Frustum, eye: THREE.Vector3, hidden?: (eye: THREE.Vector3, box: THREE.Box3) => boolean) {
+    for (const { mesh, bounds } of fixed) {
+      // All casters participate in the one-off shadow bake, irrespective of the view.
+      mesh.visible = R.shadowMap.needsUpdate || (frustum.intersectsBox(bounds) && !(bounds.max.y < 2.55 && hidden?.(eye, bounds)));
+      if (mesh.visible) mesh.renderOrder = 1 + Math.floor(bounds.distanceToPoint(eye) / 3);
+    }
+  }
   const buckets = new Map<string, { m: THREE.Material; shadow: boolean; list: THREE.BufferGeometry[] }>();
   const bucket = (m: THREE.Material, shadow: boolean) => {
     const key = `${m.uuid}|${shadow ? 1 : 0}`;
@@ -101,7 +140,7 @@ export function createKit(R: THREE.WebGLRenderer, S: THREE.Scene, env: THREE.Tex
     c.applyMatrix4(matrix);
     // yalnız ortaq atributlar qalır ki, birləşdirmə uyğunsuzluğa düşməsin
     for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') c.deleteAttribute(k);
-    bucket(m, shadow).push(c);
+    bucket(batchFinish(c, m), shadow).push(c);
   };
   const sbox = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, parent?: THREE.Object3D, o: BoxOpts = {}) => {
     const g = new THREE.BoxGeometry(w, h, d);
@@ -130,13 +169,15 @@ export function createKit(R: THREE.WebGLRenderer, S: THREE.Scene, env: THREE.Tex
       mesh.castShadow = shadow;
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
+      merged.computeBoundingBox();
+      fixed.push({ mesh, bounds: merged.boundingBox! });
       S.add(mesh);
     });
     buckets.clear();
   };
 
   const textPlane = (text: string, w: number, h: number, bg: string, fg = '#fff', o: { radius?: number; border?: string } = {}) => {
-    const W = 1024, H = Math.round((1024 * h) / w);
+    const W = w < 1 ? 320 : 768, H = Math.round((W * h) / w);
     const map = canvasTex(W, H, (g) => {
       const grad = g.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, bg);
@@ -162,7 +203,7 @@ export function createKit(R: THREE.WebGLRenderer, S: THREE.Scene, env: THREE.Tex
 
   const shadowDirty = () => { R.shadowMap.needsUpdate = true; };
 
-  return { R, S, env, lite, aniso, srgb, mat, basic, tex, canvasTex, add, box, sbox, sgeo, flush, textPlane, shadowDirty };
+  return { R, S, env, lite, aniso, srgb, mat, basic, tex, canvasTex, add, box, sbox, sgeo, flush, textPlane, shadowDirty, cullStatic };
 }
 
 /** "#rrggbb" rəngini açır (+) və ya tündləşdirir (−): amount −1..1 */

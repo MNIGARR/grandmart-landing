@@ -4,8 +4,8 @@
  */
 import * as THREE from 'three';
 import { FONT, type Kit } from './kit';
-import { buildCashier, type Cashier } from './characters';
-import { TILL_X, PAD } from './layout';
+import { type Cashier } from './characters';
+import { TILL_X } from './layout';
 import { CHECKOUT } from '@/data/game';
 import { softGlow } from './textures';
 import { laneFlag } from './signs';
@@ -22,16 +22,13 @@ export interface Till {
   hit: THREE.Mesh;
   cashier: Cashier;
   /** barkod oxundu: lazer və kassirin qolu hərəkət edir, POS-a sətir əlavə olunur */
-  scanned: (name: string, price: string) => void;
+  scanned: (name: string, price: number) => void;
   resetPos: () => void;
   belt: (moving: boolean) => void;
   update: (dt: number, t: number, player: THREE.Vector3) => void;
 }
 
-const num = (p: string) => {
-  const n = parseFloat(p.replace(',', '.').replace(/[^\d.]/g, ''));
-  return Number.isFinite(n) ? n : 0;
-};
+import {azn} from '../shopping'
 
 export interface TillOpts {
   /** piştaxtanın x mərkəzi */
@@ -40,9 +37,10 @@ export interface TillOpts {
   n?: number;
   /** oynanan kassa: ödəniş zonası, oxlar və tıklama sahəsi yalnız burada olur; digərləri bəzəkdir */
   playable?: boolean;
+  cashier:Cashier;
 }
 
-export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable = true }: TillOpts = {}): Till {
+export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable = true,cashier }: TillOpts): Till {
   const { S } = k;
   const till = new THREE.Group();
   till.position.set(tillX, 0, CHECKOUT.z);
@@ -51,7 +49,7 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
   till.updateMatrixWorld(true);
   const sb = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, o?: Parameters<Kit['sbox']>[8]) => k.sbox(w, h, d, m, x, y, z, till, o);
 
-  const body = k.mat('#e8e5dc', { roughness: 0.45, env: 0.4 });
+  const body = k.mat('#303539', { roughness: 0.45, env: 0.4 });
   const bodyDark = k.mat('#33363b', { roughness: 0.4, metalness: 0.3, env: 0.5 });
   const top = k.mat('#2a2d31', { roughness: 0.22, metalness: 0.3, env: 0.9 });
   const steel = k.mat('#b9c0c3', { metalness: 0.9, roughness: 0.28, env: 1 });
@@ -86,6 +84,9 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
   sb(0.01, 0.025, 0.09, led, BELT.scanner - 0.045, 1.09, -0.13, { shadow: false });
 
   // İşçi tərəfi: siyirtmə, klaviatura və printerin çıxışı kassirə (+x) baxır.
+  // Rubber edging under the operator's wrists.
+  sb(.39,.035,.225,plastic,.31,.947,-.448)
+  sb(.315,.036,.156,bodyDark,-.19,1.039,-.479)
   const workZ = -0.34;
   sb(0.4, 0.08, 0.31, bodyDark, -0.29, 1, workZ);
   sb(0.015, 0.025, 0.14, steel, -0.085, 1, workZ);
@@ -124,7 +125,7 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
   posCanvas.width = 384; posCanvas.height = 240;
   const pg = posCanvas.getContext('2d') as CanvasRenderingContext2D;
   const posTex = k.tex(posCanvas);
-  const lines: { name: string; price: string }[] = [];
+  const lines: { name: string; price: number }[] = [];
   const drawPos = () => {
     pg.fillStyle = '#0d1424'; pg.fillRect(0, 0, 384, 240);
     pg.fillStyle = '#d71920'; pg.fillRect(0, 0, 384, 34);
@@ -135,13 +136,13 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
     shown.forEach((l, i) => {
       const y = 56 + i * 26;
       pg.fillStyle = '#cfd6e4'; pg.textAlign = 'left'; pg.fillText(l.name.length > 24 ? `${l.name.slice(0, 23)}…` : l.name, 12, y, 250);
-      pg.fillStyle = '#ffd23f'; pg.textAlign = 'right'; pg.fillText(l.price, 372, y);
+      pg.fillStyle = '#ffd23f'; pg.textAlign = 'right'; pg.fillText(azn(l.price), 372, y);
     });
-    if (!lines.length) { pg.fillStyle = '#6b7690'; pg.textAlign = 'center'; pg.fillText('Məhsulları lentə qoyun', 192, 110); }
+    if (!lines.length) { pg.fillStyle = '#6b7690'; pg.textAlign = 'center'; pg.fillText(playable?'Məhsulları lentə qoyun':'BAĞLIDIR', 192, 110); }
     pg.fillStyle = '#16213a'; pg.fillRect(0, 196, 384, 44);
     pg.fillStyle = '#9fb0d0'; pg.textAlign = 'left'; pg.font = `700 16px ${FONT}`; pg.fillText(`${lines.length} məhsul`, 12, 218);
-    const total = lines.reduce((s, l) => s + num(l.price), 0);
-    pg.fillStyle = '#38d977'; pg.textAlign = 'right'; pg.font = `800 26px ${FONT}`; pg.fillText(`${total.toFixed(2)} ₼`, 372, 218);
+    const total = lines.reduce((s, l) => s + l.price, 0);
+    pg.fillStyle = '#38d977'; pg.textAlign = 'right'; pg.font = `800 26px ${FONT}`; pg.fillText(azn(total), 372, 218);
     posTex.needsUpdate = true;
   };
   drawPos();
@@ -158,14 +159,14 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
   sb(0.04, 0.31, 0.04, steel, -0.48, 1.16, workZ);
   const cust = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.212), new THREE.MeshBasicMaterial({ map: posTex, toneMapped: false }));
   const custMount = new THREE.Group();
-  custMount.position.set(-0.2, 1.38, 0.43);
+  custMount.position.set(0.056, 1.30, 0.43);
   custMount.rotation.set(-0.14, 0, 0, 'YXZ');
   till.add(custMount);
   const custBody = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.25, 0.03), plastic);
   custMount.add(custBody);
   cust.position.z = 0.0166;
   custMount.add(cust);
-  sb(0.04, 0.4, 0.04, steel, -0.2, 1.16, 0.43, { shadow: false });
+  sb(0.04, 0.29, 0.04, steel, 0.056, 1.14, 0.43, { shadow: false });
 
   /* torbalar */
   const kraft = k.mat('#b98a55', { roughness: 0.95, env: 0.1 });
@@ -217,48 +218,31 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
   beam.position.set(BELT.scanner, BELT.y + 0.005, BELT.lane);
   till.add(beam);
 
-  /* ödəniş zonası: yerdə parlaq sarı pad */
-  const padW = PAD.x1 - PAD.x0, padD = PAD.z1 - PAD.z0;
-  const pad = new THREE.Mesh(new THREE.PlaneGeometry(padW, padD), new THREE.MeshBasicMaterial({
-    transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9,
-    map: k.canvasTex(256, 432, (c) => {
-      c.clearRect(0, 0, 256, 432);
-      c.fillStyle = 'rgba(255,210,63,.22)'; c.fillRect(0, 0, 256, 432);
-      c.strokeStyle = '#ffd23f'; c.lineWidth = 8; c.strokeRect(6, 6, 244, 420);
-      c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2; c.strokeRect(16, 16, 224, 400);
-      c.save(); c.translate(128, 216); c.rotate(Math.PI);
-      c.fillStyle = 'rgba(255,210,63,.9)'; c.font = `900 38px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('KASSA', 0, 0); c.restore();
-    })
-  }));
-  pad.rotation.x = -Math.PI / 2;
-  pad.position.set((PAD.x0 + PAD.x1) / 2, 0.011, (PAD.z0 + PAD.z1) / 2);
-  pad.renderOrder = 3;
-  if (playable) S.add(pad);
-  // yerdə oxlar
-  const arrows = k.canvasTex(128, 128, (c) => {
-    c.fillStyle = '#ffd23f';
-    c.beginPath(); c.moveTo(64, 10); c.lineTo(116, 66); c.lineTo(88, 66); c.lineTo(88, 118); c.lineTo(40, 118); c.lineTo(40, 66); c.lineTo(12, 66); c.closePath(); c.fill();
-  });
-  const arrowMat = new THREE.MeshBasicMaterial({ map: arrows, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false });
-  const arrowMeshes = [0.5, 1.25].map((offset) => {
-    const a = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), arrowMat);
-    a.rotation.set(-Math.PI / 2, 0, Math.PI);
-    a.position.set((PAD.x0 + PAD.x1) / 2, 0.012, PAD.z0 - offset);
-    a.renderOrder = 3;
-    if (playable) S.add(a);
-    return a;
-  });
+  if(playable) {
+    cashier.group.position.set(.10,0,-.823);
+    till.add(cashier.group);
+  }else{
+    sb(.04,.12,1.3,red,-1.81,.87,1.19);
+    sb(.06,.9,.06,steel,-1.81,.46,1.81)
+  }
+  const status=k.textPlane(playable?'AÇIQDIR':'BAĞLIDIR',.83,.18,playable?'#006e47':'#b42324','#ffffff')
+  status.rotation.y=-Math.PI/2
+  k.add(status,-1.87,1.35,0,till)
+  sb(.025,.39,.025,steel,-1.85,1.13,0)
+  const brand=k.textPlane('MEGASTORE',.85,.125,'#be1525','#fff')
+  k.add(brand,.12,.71,.47,till)
 
-  /* kassir (bəzək kassalarında danışmır, vaxtaşırı özü skan edir) */
-  const cashier = buildCashier(k, { talk: playable });
-  cashier.group.position.set(0.35, 0, -0.82);
-  cashier.group.rotation.y = NORTH;
-  till.add(cashier.group);
 
+  const loopMaterial=k.mat('#9f7146',{roughness:.96})
+  for(const x of [.95,1.2]){
+    const handle=new THREE.TorusGeometry(.068,.0055,5,12,Math.PI)
+    for(const z of [.073,.193])k.add(new THREE.Mesh(handle,loopMaterial),x,1.351,z,till)
+  }
+  let beltTime=0;
   let pulse = 0;
   let beltOn = false;
-  let near = 0;
-  let idle = 1.5 + laneNo * 1.7;
+
+
   return {
     group: till,
     hit,
@@ -269,30 +253,22 @@ export function buildTill(k: Kit, { x: tillX = TILL_X, n: laneNo = 2, playable =
       drawPos();
     },
     resetPos() { lines.length = 0; drawPos(); },
-    belt(moving) { beltOn = moving; },
+    belt(moving) { beltOn = moving; if(moving)beltTime=0; },
     update(dt, t, player) {
-      if (!playable) {
-        idle -= dt;
-        if (idle <= 0) { pulse = 0.45; idle = 3.5 + Math.random() * 4.5; }
-      }
+      if(!playable)return;
+      if(beltOn)beltTime+=dt;
       if (pulse > 0) {
         pulse = Math.max(0, pulse - dt);
         const kk = 1 - pulse / 0.45;
         laser.visible = pulse > 0.04 && Math.floor(kk * 8) % 2 === 0;
         (beam.material as THREE.MeshBasicMaterial).opacity = laser.visible ? 0.5 : 0;
-        cashier.update(dt, t, player, kk);
+        cashier.update(dt, t, player, .5+.5*kk);
       } else {
         laser.visible = false;
         (beam.material as THREE.MeshBasicMaterial).opacity = 0;
-        cashier.update(dt, t, player, 0);
+        cashier.update(dt, t, player, beltOn?Math.min(.5,Math.max(0,beltTime-.54)):0);
       }
       if (beltOn) beltTex.offset.y = (beltTex.offset.y - dt * beltSpeed / beltLength) % 1;
-      if (!playable) return;
-      // yaxınlaşanda pad nəbz vurur, oxlar sürüşür
-      const d = player.distanceTo(pad.position);
-      near = d < 5 ? 1 : 0;
-      (pad.material as THREE.MeshBasicMaterial).opacity = 0.7 + Math.sin(t * 3) * 0.2 * (near ? 1 : 0.5);
-      arrowMeshes.forEach((a, i) => { (a.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.4 * Math.max(0, Math.sin(t * 3.4 - i * 1.4)); });
     }
   };
 }

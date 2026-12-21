@@ -1,5 +1,7 @@
 /** HUD üçün xətt ikonları (emoji əvəzinə, asılılıqsız) */
 const PATHS: Record<string, string> = {
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  rotate: '<rect x="7.5" y="4.5" width="9" height="15" rx="1.8" transform="rotate(-38 12 12)"/><path d="M14 2a10 10 0 0 1 8 8m0 0V5.8M22 10l-4-1M10 22a10 10 0 0 1-8-8m0 0v4.2M2 14l4 1"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   exit: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',

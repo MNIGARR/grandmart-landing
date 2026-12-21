@@ -2,8 +2,12 @@
  * Rəf sistemləri: deşikli arxa panelli qondolalar, soyuducu rəflər, meyvə-tərəvəz şənbələri.
  * Statik hissələr material üzrə birləşdirilir; məhsullar nümunələrlə (instancing) çəkilir.
  */
+import { loose as byWeight, plu } from '../shopping';
 import * as THREE from 'three';
+import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Kit } from './kit';
+import { bakery } from './bakery';
+import {pile} from './pile'
 import { pegboard, woodSlats } from './textures';
 import { specOf, type Spec } from './products';
 import type { ShelfFace } from '@/data/game';
@@ -15,6 +19,7 @@ export interface ShelfChunk {
   group: THREE.Group;
   hits: THREE.Mesh[];
   placed: Map<string, Placed[]>;
+  prices: THREE.Group;
 }
 
 interface Hooks {
@@ -25,7 +30,7 @@ interface Hooks {
 
 export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) {
   const { S } = k;
-  const items: StockItem[] = [];
+  const items: StockItem[] = [], additions:StockItem[]=[];
   const hitGeo = new THREE.BoxGeometry(1, 1, 1);
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -73,7 +78,7 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
         const name = info.name.length > 30 ? `${info.name.slice(0, 29)}…` : info.name;
         g.fillText(name, loose ? 118 : 26, 52, loose ? 186 : 275);
         g.font = '600 20px "Manrope", system-ui, sans-serif'; g.fillStyle = '#6f6561';
-        g.fillText(specOf(id).size ?? '', loose ? 118 : 26, 96);
+        g.fillText(byWeight(id) ? '1 kq · Kod '+plu(id) : specOf(id).size ?? '', loose ? 118 : 26, 96, 181);
         g.fillStyle = '#d71920'; g.textAlign = 'right'; g.font = '800 54px "Manrope", system-ui, sans-serif';
         g.fillText(info.price, 496, 74, 190);
       });
@@ -90,6 +95,8 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
 
   function buildFace(face: ShelfFace) {
     const hits: THREE.Mesh[] = [];
+    const prices = new THREE.Group();
+    const printed: { label: HTMLCanvasElement; geo: THREE.PlaneGeometry }[] = [];
     const placed = new Map<string, Placed[]>();
     const stock = (key: string, f: THREE.Object3D, x: number, y: number, z: number) => {
       const spec = specOf(key);
@@ -97,6 +104,7 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.shape === 'fruit' ? j.tilt : 0, j.yaw, spec.shape === 'fruit' ? j.tilt * 0.6 : j.tilt * 0.4, 'YXZ'));
       const world = new THREE.Matrix4().compose(new THREE.Vector3(x + j.dx, y, z), q, new THREE.Vector3(1, 1, 1)).premultiply(f.matrixWorld);
       const list = placed.get(key) ?? [];
+
       list.push({ m: world, shade: j.shade });
       placed.set(key, list);
       return { slot: list.length - 1, matrix: world };
@@ -105,6 +113,7 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
     f.position.set(face.x, 0, face.z);
     f.rotation.y = face.facing === '+x' ? Math.PI / 2 : face.facing === '-x' ? -Math.PI / 2 : face.facing === '-z' ? Math.PI : 0;
     S.add(f);
+    f.add(prices);
     f.updateMatrixWorld(true);
     // Seçim qutuları yalnız raycaster üçündür. Matrislərini bir dəfə hesablayırıq.
     const targets = new THREE.Group();
@@ -115,12 +124,31 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
     const low = face.kind === 'freezer' || face.kind === 'promo';
     const produce = face.kind === 'produce';
     const fridge = face.kind === 'fridge';
-    const levels = low ? [0.35, 0.92] : produce ? [0.55, 1.15] : [0.2, 0.76, 1.32, 1.88];
+    const levels = low ? [0.35, 0.92] : produce ? [.84] : [0.2, 0.76, 1.32, 1.88];
     const H = produce ? 1.7 : 2.55;
     const bays = Math.max(1, Math.round(L / 1.0));
     const bayX = (i: number) => -L / 2 + (i * L) / bays;
     const sb = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, o?: Parameters<Kit['sbox']>[8]) => k.sbox(w, h, d, m, x, y, z, f, o);
 
+    if(face.kind === 'oven'){
+      bakery(k,f,(id,x,y,z)=>{
+        const spec=specOf(id);
+        const piece=stock(id,f,x,y,z);
+        const hit=new THREE.Mesh(hitGeo,hitMat);
+        hit.scale.set(spec.w+.012,spec.h+.017,spec.d+.006);
+        k.add(hit,x,y+spec.h/2,z,targets);
+        hits.push(hit);
+        // Append new stock after the old produce overflow. Saved slot keys stay intact.
+        additions.push({id,hit,...piece});
+      });
+      face.ids.forEach((id,i)=>{
+        const tag=new THREE.Mesh(new THREE.PlaneGeometry(.57,.133),tagMat(id));
+        k.add(tag,i===0?-1.783:-.135+(i-1)*1.182,.687,1.734,prices);
+      });
+      targets.updateMatrixWorld(true);
+      k.flush();
+      return {face,group:targets,placed,hits,prices};
+    }
     /* karkas */
     if (low) {
       const cold = face.kind === 'freezer';
@@ -133,18 +161,15 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
         sb(L, 0.02, 0.02, cold ? M.led : M.gold, 0, y - 0.01, depth / 2 - 0.01);
       }
     } else if (produce) {
-      sb(L, 1.7, 0.05, M.green, 0, 0.85, -depth / 2);
-      sb(L, levels[0] - 0.04, depth, M.woodDark, 0, (levels[0] - 0.04) / 2, 0, { uvm: 1.2 });
-      sb(L, 0.07, 0.05, M.dark, 0, 1.7, -depth / 2 + 0.02);
-      levels.forEach((y) => {
-        sb(L, 0.04, depth, M.wood, 0, y - 0.02, 0, { uvm: 1.2 });
-        // aşağı mailli ön taxta + yan çərçivə
-        sb(L, 0.14, 0.035, M.wood, 0, y + 0.07, depth / 2 - 0.0175, { uvm: 1.2 });
-        sb(L, 0.1, 0.03, M.woodDark, 0, y + 0.05, -depth / 2 + 0.04, { uvm: 1.2 });
-      });
-      for (let i = 0; i <= bays; i += 1) sb(0.05, H, 0.05, M.woodDark, bayX(i), H / 2, depth / 2 - 0.03, { uvm: 0.5 });
-      sb(0.05, H, depth, M.woodDark, -L / 2, H / 2, 0, { uvm: 0.5 });
-      sb(0.05, H, depth, M.woodDark, L / 2, H / 2, 0, { uvm: 0.5 });
+      const y=levels[0]
+      sb(L,.63,depth-.04,M.wood,0,.44,0,{uvm:1.1})
+      sb(L-.1,.12,depth-.12,M.kick,0,.065,0)
+      sb(L,.055,depth,M.dark,0,y-.052,0,{rx:.11})
+      sb(L,.19,.025,M.kick,0,y+.048,-depth/2)
+      sb(L,.117,.028,M.kick,0,y+.002,depth/2-.015)
+      for(let x=-L/2+.04;x<L/2;x+=.085)sb(.045,.05,.005,M.dark,x,y+.012,depth/2+.001,{shadow:false})
+      for(let i=0;i<=face.ids.length;i++)sb(.024,.13,depth-.04,M.kick,-L/2+.05+i*(L-.1)/face.ids.length,y+.046,0,{rx:.11})
+      for(const x of [-L/2+.06,L/2-.06])sb(.06,.79,depth,M.woodDark,x,.46,0)
     } else if (fridge) {
       sb(L, H, 0.05, M.chillerBack, 0, H / 2 + 0.05, -depth / 2);
       sb(L, 0.2, depth, M.kick, 0, 0.1, 0);
@@ -181,14 +206,15 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
       sb(L, 0.025, depth + 0.045, M.red, 0, 3.015, 0);
       sb(L - 0.1, 0.014, 0.02, M.ledWarm, 0, 2.52, depth / 2 + 0.01, { shadow: false });
     }
+    if(!produce || (face.x===-13.9&&Math.abs(face.z-8)<.5)) {
     const signWidth = Math.min(3.6, L * 0.78);
     const signKey = face.section + signWidth;
     let board = signs.get(signKey);
     if (!board) {
-      board = k.textPlane(face.sign, signWidth, 0.4, face.color, '#fff', { border: 'rgba(255,255,255,.35)' });
+      board = k.textPlane(face.sign, signWidth, 0.4, '#18262a', '#ffda50', { border: 'rgba(255,255,255,.35)' });
       signs.set(signKey, board);
     }
-    const signY = low ? 2.18 : produce ? 2.1 : fridge ? 2.72 : 2.77;
+    const signY = low ? 2.18 : produce ? 2.53 : fridge ? 2.72 : 2.77;
     k.add(board.clone(), 0, signY, depth / 2 + (fridge ? 0.165 : 0.025), f);
     if (low || produce) {
       sb(signWidth + 0.06, 0.45, 0.04, M.dark, 0, signY, depth / 2);
@@ -196,11 +222,12 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
     }
 
     // Hər mal ən azı bir ön sırada yerləşir. Arxadakı nüsxələr də seçilə bilir.
+    }
     const rows = Math.min(face.ids.length, levels.length);
     levels.forEach((y, li) => {
       const row = li % rows;
       const ids = face.ids.slice(Math.floor(row * face.ids.length / rows), Math.floor((row + 1) * face.ids.length / rows));
-      const repeats = Math.max(1, Math.floor(L / (ids.length * 1.65)));
+      const repeats = produce ? 1 : Math.max(1, Math.floor(L / (ids.length * 1.65)));
       const span = (L - 0.1) / (ids.length * repeats);
       for (let block = 0; block < repeats; block++) {
         ids.forEach((id, i) => {
@@ -208,17 +235,51 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
           const center = -L / 2 + 0.05 + (block * ids.length + i + 0.5) * span;
           const gap = produce ? 0.014 : 0.024;
           const count = Math.max(1, Math.floor((span - 0.025) / (spec.w + gap)));
-          const layers = Math.max(1, Math.min(k.lite ? 1 : produce || low ? 3 : 2, Math.floor((depth - 0.08) / (spec.d + gap))));
-          const tag = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(0.45, span - 0.02), 0.105), tagMat(id));
-          k.add(tag, center, y - 0.06, depth / 2 + 0.026, f);
+          const layers = Math.max(1, Math.min(produce ? (id==='cucumber'?8:5) : low ? 2 : 1, Math.floor((depth - 0.08) / (spec.d + gap))));
+          const tag = tagMat(id);
+          const geo = new THREE.PlaneGeometry(Math.min(0.45, span - 0.02), 0.105);
+          const ty = y - (produce ? .012 : .06), tz = depth / 2 + .026;
+          if (['banana', 'long', 'fruit'].includes(spec.shape)) {
+            // Produce cards receive individual photo updates when approached.
+            k.add(new THREE.Mesh(geo, tag), center, ty, tz, prices);
+          } else {
+            geo.translate(center, ty, tz);
+            printed.push({ label: tag.map!.image, geo });
+          }
+          if(produce && (id==='cucumber'||(spec.shape==='fruit'&&spec.w<.15))){
+            const before = count*layers
+            const seed = Math.floor((face.x+30)*98317+(face.z+30)*13241+i*14591)
+            const layout = pile(id,spec,span,depth,before,seed)
+            const list=placed.get(id)??[]
+            placed.set(id,list)
+            layout.forEach((p,index)=>{
+              const hit=new THREE.Mesh(hitGeo,hitMat)
+              const h=spec.h*p.size
+              const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(p.roll,p.yaw,p.tilt,'YXZ'))
+              const mid=new THREE.Vector3(center+p.x,y-.024-.11*p.z+p.y+h/2,p.z)
+              const base=new THREE.Vector3(0,-h/2,0).applyQuaternion(q).add(mid)
+              const matrix=new THREE.Matrix4().compose(base,q,new THREE.Vector3().setScalar(p.size)).premultiply(f.matrixWorld)
+              hit.position.copy(mid)
+              hit.scale.set(spec.w*p.size,h,spec.d*p.size)
+              hit.quaternion.copy(q)
+              targets.add(hit);hits.push(hit)
+              const slot=list.length
+              list.push({m:matrix,shade:p.shade})
+              // Keep existing saved basket keys stable as we fill the trays more densely.
+              const destination=index<before?items:additions
+              hit.userData.index=destination.length
+              destination.push({id,slot,matrix,hit})
+            })
+            return
+          }
           for (let j = 0; j < count; j++) {
             const x = center + (j - (count - 1) / 2) * (spec.w + gap);
             for (let r = 0; r < layers; r++) {
               const z = depth / 2 - 0.045 - spec.d / 2 - r * (spec.d + gap);
-              const bottom = y + (produce ? 0.06 + r * 0.025 : 0);
-              const piece = stock(id, f, x, bottom, z);
+              const bottom = y + (produce ? -.022 + (depth/2-z)*.11 + (id==='cucumber'?.012:0) : 0);
+              const piece = stock(id, f, x + (produce? .01*Math.sin(2.73*j+3*r):0), bottom, z);
               const hit = new THREE.Mesh(hitGeo, hitMat);
-              const height = Math.max(spec.h, 0.15);
+              const height = Math.max(spec.h, produce ? .065 : .15);
               hit.scale.set(spec.w + gap * 0.8, height, spec.d + gap * 0.8);
               k.add(hit, x, bottom + height / 2, z, targets);
               hit.userData.index = items.length;
@@ -229,11 +290,38 @@ export function buildShelves(k: Kit, faces: readonly ShelfFace[], hooks: Hooks) 
         });
       }
     });
+    // Keep full label resolution but submit all printed prices on a face in one draw.
+    if (printed.length) {
+      const labels = [...new Set(printed.map((p) => p.label))];
+      const w = labels[0].width, h = labels[0].height;
+      const cols = Math.min(4, labels.length), rows = Math.ceil(labels.length / cols);
+      const pad = 4, sx = w + 2 * pad, sy = h + 2 * pad;
+      const atlas = k.canvasTex(cols * sx, rows * sy, (ctx) => {
+        ctx.fillStyle = '#fffdf2';
+        ctx.fillRect(0, 0, cols * sx, rows * sy);
+        labels.forEach((label, index) => {
+          ctx.drawImage(label, (index % cols) * sx + pad, Math.floor(index / cols) * sy + pad);
+        });
+      });
+      for (const { label, geo } of printed) {
+        const i = labels.indexOf(label);
+        const uv = geo.attributes.uv;
+        for (let v = 0; v < uv.count; v++) {
+          const u = ((i % cols) * sx + pad + uv.getX(v) * w) / (cols * sx);
+          const top = (Math.floor(i / cols) * sy + pad + (1 - uv.getY(v)) * h) / (rows * sy);
+          uv.setXY(v, u, 1 - top);
+        }
+      }
+      const batch = BufferGeometryUtils.mergeBufferGeometries(printed.map((p) => p.geo));
+      for (const { geo } of printed) geo.dispose();
+      prices.add(new THREE.Mesh(batch, new THREE.MeshBasicMaterial({ map: atlas, toneMapped: false })));
+    }
     f.updateMatrixWorld(true);
     k.flush();
     targets.updateMatrixWorld(true);
-    return { face, group: targets, placed, hits };
+    return { face, group: targets, placed, hits, prices };
   }
   const chunks = faces.map(buildFace);
+  for(const a of additions){a.hit.userData.index=items.length;items.push(a)}
   return { items, chunks };
 }

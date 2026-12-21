@@ -79,7 +79,7 @@ export function floorTiles(k: Kit, w: number, d: number) {
 
 /** Döşəmənin üstünə çəkilən "bişmiş" kölgə: rəflərin dibi, divar kənarları, müştəri keçidləri */
 export function floorShade(k: Kit, area: Rect, solids: Rect[], lamps: Rect[]) {
-  const ppm = k.lite ? 24 : 40;
+  const ppm = k.lite ? 16 : 24;
   const W = Math.round((area.x1 - area.x0) * ppm), H = Math.round((area.z1 - area.z0) * ppm);
   const X = (x: number) => (x - area.x0) * ppm, Z = (z: number) => (z - area.z0) * ppm;
   // kölgə: ofset hiylası ilə (bütün brauzerlərdə işləyir) yumşaq kölgəli düzbucaqlılar

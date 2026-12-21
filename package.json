@@ -11,7 +11,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/market.test.ts"
   },
   "dependencies": {
     "next": "^16.5.0",
@@ -28,6 +29,7 @@
     "@types/three": "0.128.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.0",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
 }

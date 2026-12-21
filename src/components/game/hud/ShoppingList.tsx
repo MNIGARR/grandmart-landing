@@ -1,5 +1,5 @@
 import { ProductImage } from '@/components/ui/ProductImage';
-import { PRODUCT_BY_ID } from '@/data/products';
+import { PRODUCT_BY_ID } from '@/data/market';
 import { Glyph } from './Glyph';
 import { countOf, name, type Picked } from './util';
 

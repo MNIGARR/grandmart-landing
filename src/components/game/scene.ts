@@ -1,744 +1,1418 @@
-/**
- * Oyunun 3D mağazası (three.js): birinci şəxsdən gəzinti, rəflərdən məhsul götürmək.
- * React tərəfi yalnız HUD-u idarə edir; səhnə `onPick`, `onHover`, `onZone` ilə xəbər verir.
- *
- * Bu fayl oyun məntiqidir (hərəkət, götürmək, araba, kassa). Görünüşün hissələri `gfx/` qovluğundadır:
- * kit (alətlər), environment (otaq və işıq), shelves + products (rəflər və qablaşdırma), cart (araba),
- * checkout + characters (kassa və personajlar), decor (bəzək), sfx (səslər).
- */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createKit } from './gfx/kit';
-import { buildEnvironment, buildLobby } from './gfx/environment';
+import { PRODUCT_BY_ID, isBake } from '@/data/market';
 import { SHELF_FACES } from '@/data/game';
-import { buildShelves } from './gfx/shelves';
-import { displayStock } from './gfx/stock';
+import { fitWalls, oak } from './gfx/walls';
+import { buildInformation } from './gfx/information';
+import { aisle } from './hud/util';
+import { createKit } from './gfx/kit';
+import { buildStreet } from './gfx/street';
+import { buildEnvironment, buildLobby } from './gfx/environment';
+import { grip } from './gfx/grip';
+import { buildCart, CART_HANDLE } from './gfx/cart';
 import { buildTill, BELT } from './gfx/checkout';
 import { createProducts, specOf } from './gfx/products';
-import { BOUNDS, SOLIDS, SPAWN, PAD, PLAYER_RADIUS, LANES, TILL_X } from './gfx/layout';
+import { displayStock } from './gfx/stock';
+import { buildShelves } from './gfx/shelves';
 import { buildWayfinding } from './gfx/wayfinding';
-import { buildCart, CartPack, type CartItem } from './gfx/cart';
 import { createSfx } from './gfx/sfx';
-import { softGlow } from './gfx/textures';
-
-const EYE = 1.6;
-const REACH = 3.4;
-/** Siçanla baxış (brauzer FPS oyunlarındakı kimi): 1 piksel hərəkət = bu qədər radian, gecikməsiz */
-const MOUSE = 0.0022;
-const PITCH = 1.2;
-const WALK = 4.4;
-const clampPitch = (v: number) => Math.max(-PITCH, Math.min(PITCH, v));
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-
-export type Move = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight';
-
-interface GameOptions {
+import { SPAWN, LANES, INNER, LANE_OUT } from './gfx/layout';
+import { customers } from './gfx/customers';
+import { attendant, loadPeople } from './gfx/staff';
+import { detailKit, fixtures } from './gfx/market';
+import { STOPS, nearby, planner, acrossThreshold, blocked, steerCart, type Point, type Destination, type Stop } from './navigation';
+import { emptySale, azn, price, value, valid, loose, weighted, grams, kg, type Sale, type Carrier } from './shopping';
+import { createDetailLevels } from './gfx/detail';
+import { frameBudget, monitor } from './timing';
+import { localVector, pickPoint, type Turn } from './orientation';
+export { loadPeople };
+export type Pose = { x: number; z: number; yaw: number; pitch: number };
+export type Stage = 'idle' | 'settle' | 'select' | 'price' | 'print' | 'stick';
+export type Focus = { id: string; key: number; close: boolean } | null;
+export type View = {
+  turn: Turn;
+  sale: Sale;
+  carrier: Carrier;
+  held: number | null;
+  station: 1 | 2 | null;
+  scaleLine: number | null;
+  stage: Stage;
+  leaving: boolean;
+  paused: boolean;
+  panel: boolean;
+  sidePanel: boolean;
+  guide: boolean;
+  guideItem: string | null;
+  reduce: boolean;
+  music: boolean;
+  quality: 'fast' | 'auto' | 'high' | 'eco';
+};
+export type GameController = ReturnType<typeof createGame>;
+interface Options {
   canvas: HTMLCanvasElement;
-  info: (id: string) => { name: string; price: string };
-  /** Məhsul götürüldü. `key` – rəfdəki konkret ədəd (geri qaytarmaq üçün) */
-  onPick: (id: string, key: number) => void;
-  onTooFar: () => void;
-  onHover: (id: string | null, x: number, y: number) => void;
-  onZone: (atCheckout: boolean) => void;
-  onCheckoutClick: () => void;
-  /** siçan oyuna kilidləndi / buraxıldı (Esc) */
-  onLock: (locked: boolean) => void;
-  /** siçan kilidini oyunçu özü açdı (Esc, başqa pəncərəyə keçid): oyun dayandırılmalıdır */
-  onEscape: () => void;
-  /** məhsul rəfdən çıxıb gözün qarşısına gəldi (baxış kartı); null – baxış bitdi */
-  onInspect: (id: string | null, key: number) => void;
-  /** Backspace / sağ klik: arabadakı sonuncu məhsulu rəfə qaytarmaq istəyi */
-  onUndo: () => void;
+  focus: (v: Focus) => void;
+  pick: (id: string, key: number) => void;
+  stop: (s: Stop | null) => void;
+  action: () => void;
+  cross: () => void;
+  home: () => void;
+  message: (s: string) => void;
+  pause: () => void;
+  locked: (l: boolean) => void;
+  walk: (b: boolean, target?: string) => void;
+  distance: (metres: number) => void;
+  parked: (b: boolean) => void;
 }
-
-export interface GameController {
-  /** siçanı oyuna kilidləyir – yalnız istifadəçinin klikindən çağırılmalıdır */
-  lock: () => void;
-  setMove: (m: Move, on: boolean) => void;
-  /** ekran cövstikası: x – sağa/sola, y – irəli/geri, hər biri -1..1 */
-  setStick: (x: number, y: number) => void;
-  putBack: (key: number) => void;
-  /** baxılan məhsulu arabaya atır / rəfə qaytarır */
-  confirm: () => void;
-  release: () => void;
-  /** arabadakı məhsulları lentə qoyur, kassir barkodlarını oxudur; bitəndə onDone */
-  checkout: (onScan: (id: string) => void, onDone: () => void) => void;
-  /** oxunmuş məhsulları arabaya qaytarır (siyahı düz olmayanda) */
-  unscan: () => void;
-  /** ödəniş nəticəsi: kassir cavab verir, səs çalınır */
-  celebrate: (ok: boolean) => void;
-  reset: () => void;
-  /** yoxlama üçün: oyunçunu verilmiş yerə qoyur (x, z, baxış bucağı, əyilmə) */
-  teleport: (x: number, z: number, yaw?: number, pitch?: number) => void;
-  /** keepHeld – fasilədə gözün qarşısındakı məhsul rəfə qaytarılmır */
-  setPaused: (paused: boolean, keepHeld?: boolean) => void;
-  dispose: () => void;
-}
-
-export function createGame(o: GameOptions): GameController {
+const clamp = THREE.MathUtils.clamp;
+const V = THREE.Vector3;
+const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const eye = 1.6;
+export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeople>>) {
   const { canvas } = o;
-  // telefonda yüngül rejim: kölgəsiz, hamarlamasız və daha az piksellə
-  const lite = window.matchMedia('(pointer: coarse)').matches;
-  const R = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1.15 : 1.6));
-  // düzgün rəng: teksturalar sRGB, çıxış sRGB, kinematik ton xəritəsi (ACES)
+  const lite = matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency <= 4;
+  const R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   R.outputEncoding = THREE.sRGBEncoding;
   R.toneMapping = THREE.ACESFilmicToneMapping;
-  R.toneMappingExposure = 0.95;
+  R.toneMappingExposure = 0.89;
   R.shadowMap.enabled = !lite;
   R.shadowMap.type = THREE.PCFSoftShadowMap;
-  R.shadowMap.autoUpdate = false; // Kölgə xəritəsi ilk kadrda hazırlanır.
-  R.autoClear = false; // iki keçid: dünya, sonra əldəki araba və məhsul
-  const S = new THREE.Scene();
-  S.background = new THREE.Color(0x1b1c1e);
-  /** "əl" qatı: araba və əldəki məhsul ayrıca çəkilir (divara/rəfə girib kəsilmir) */
-  const O = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(66, 1, 0.05, 80);
+  R.shadowMap.autoUpdate = false;
+  R.autoClear = false;
+  R.info.autoReset = false;
+  const S = new THREE.Scene(),
+    cam = new THREE.PerspectiveCamera(65, 1, 0.032, 75);
   cam.rotation.order = 'YXZ';
-
-  // yumşaq otaq işığı: parlaq səthlərdə real əksolunma
+  S.background = new THREE.Color('#c0c7c9');
   const pmrem = new THREE.PMREMGenerator(R);
-  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  const environment = pmrem.fromScene(new RoomEnvironment(), 0.035);
   pmrem.dispose();
-  const kit = createKit(R, S, environment.texture, lite);
-  const sfx = createSfx();
-  const world = buildEnvironment(kit);
+  const k = createKit(R, S, environment.texture, lite);
+  const sfx = createSfx(),
+    world = buildEnvironment(k);
+  const street = buildStreet(k,models.street);
   world.onDoor((open) => sfx.door(open));
-
-  /* ---------- məhsul modelləri və rəflər ---------- */
-  const P = createProducts(kit, (id) => o.info(id).name);
-  const prototype = (id: string) => P.prototype(id).group;
-  const { items, chunks } = buildShelves(kit, SHELF_FACES, {
-    info: o.info, jitter: P.jitter, onProducePhoto: P.onProducePhoto
+  if (models.cucumber) {
+    const m = models.cucumber.material as THREE.MeshStandardMaterial;
+    m.envMap = k.env;
+    m.envMapIntensity = 0.32;
+    m.normalScale.setScalar(0.76);
+  }
+  const P = createProducts(k, (id) => PRODUCT_BY_ID[id].name, models.cucumber, models.fruit);
+  const { items, chunks } = buildShelves(k, SHELF_FACES, {
+    info: (id) => ({ name: PRODUCT_BY_ID[id].name, price: azn(price(id)) }),
+    jitter: P.jitter,
+    onProducePhoto: P.onProducePhoto,
   });
-  const stock = displayStock(kit, chunks, P);
-  const hits = stock.hits;
-  const setVisible = (index: number, on: boolean) => {
-    if (items[index]) stock.setVisible(items[index], on);
+  const detail = createDetailLevels(models.levels);
+  const stock = displayStock(k, chunks, P, detail, models.fruit);
+  const empty = { group: new THREE.Group(), update() {}, say() {}, wave() {} };
+  const tills = LANES.map((x, i) =>
+    buildTill(k, {
+      x,
+      n: i + 1,
+      playable: i < 2,
+      cashier:
+        i === 2
+          ? empty
+          : attendant(k, i ? (models.leyla ?? models.woman) : (models.woman ?? models.leyla), i ? 2 : 1, models.marks),
+    }),
+  );
+  const clerk = attendant(k, models.woman, 3, models.marks);
+  const { rolls, scales } = fixtures(k, clerk);
+  const cart = buildCart(k),
+    details = detailKit(k);
+  const bay = buildLobby(k, cart);
+  const timber = oak(k);
+  fitWalls(k, models.marks.sign, timber);
+  const info = buildInformation(k, timber, models.marks.sign, models.flash);
+  function screenText(open: boolean, id: string | null) {
+    if (open && id && PRODUCT_BY_ID[id]) {
+      info.readout(PRODUCT_BY_ID[id].name, aisle(id), azn(price(id)) + (loose(id) ? ' / kq' : ''));
+    } else if (open) {
+      info.readout('Nə axtarırsınız?', 'Məhsulu və ya şöbəni seçin', 'Axtarış açıqdır');
+    } else info.readout('Salam!', 'Məhsulun yerini öyrənin', 'Ekrana toxunun   →');
+  }
+  screenText(false, null);
+  const bayBox = new THREE.Box3(new V(13.4, 0, 15.57), new V(19.6, 1.26, 17.45));
+  buildWayfinding(k);
+  k.flush();
+  k.shadowDirty();
+  S.add(cart, cam);
+  const wheels = cart.children.filter((c) => c.name === 'wheel');
+  details.shadow(cart, 0, -0.421, 0, 1.1, 1.6);
+  for (const t of tills.slice(0, 2)) details.shadow(t.group, 0.1, 0.009, -0.86, 0.95, 0.8);
+  cart.traverse((o) => (o.castShadow = false));
+  const visitors = customers(k, models, detail, details, stock.occluded);
+  const basket = details.basket;
+  cam.add(basket);
+  basket.position.set(-0.26, -0.64, -0.62);
+  const emptyBag = details.bag(true, 0);
+  cam.add(emptyBag);
+  const heldRoot = new THREE.Group();
+  cam.add(heldRoot);
+  const route = planner();
+  const stats = monitor();
+  const budget = frameBudget();
+  const keys = new Set<string>(),
+    stick = { x: 0, y: 0 };
+  const pos = new V(SPAWN.x, eye, SPAWN.z);
+  let yaw: number = SPAWN.yaw,
+    pitch = -0.09,
+    cartYaw = 0,
+    parked = false;
+  let state: View = {
+    turn: 0,
+    sale: emptySale(),
+    carrier: 'hands',
+    held: null,
+    station: null,
+    scaleLine: null,
+    stage: 'idle',
+    leaving: false,
+    paused: true,
+    panel: false,
+    sidePanel: false,
+    guide: false,
+    guideItem: null,
+    quality: 'high',
+    reduce: false,
+    music: true,
   };
-  // 3 kassa: ortadakı (2) oynanır, qalan ikisi kassirli bəzəkdir
-  const till = buildTill(kit, { x: TILL_X, n: LANES.indexOf(TILL_X) + 1 });
-  const sideTills = LANES.filter((x) => x !== TILL_X).map((x) => buildTill(kit, { x, n: LANES.indexOf(x) + 1, playable: false }));
-  buildWayfinding(kit);
-  kit.flush();
-  kit.shadowDirty();
-
-  /* ---------- əl qatı: işıq, araba ---------- */
-  O.add(new THREE.HemisphereLight(kit.srgb('#fffaf2'), kit.srgb('#8f8a80'), 0.5));
-  const handKey = new THREE.DirectionalLight(kit.srgb('#fff2dc'), 0.6);
-  handKey.position.set(0.5, 2, 1);
-  O.add(handKey, handKey.target);
-  const handFill = new THREE.DirectionalLight(kit.srgb('#dfe8ff'), 0.25);
-  handFill.position.set(-1, 0.3, 0.5);
-  O.add(handFill);
-  const rig = new THREE.Group();
-  O.add(rig);
-  const cartG = new THREE.Group();
-  rig.add(cartG);
-  const cart = buildCart(kit);
-  cartG.add(cart);
-  const lobby = buildLobby(kit, cart);
-  const cartBase = { s: 0.9, y: -0.64, z: -1.0, tilt: 0.42 };
-  let cartBump = 0; // məhsul düşəndə araba azca yırğalanır
-  const pack = new CartPack();
-
-  // əl qatının məhsul modelləri: ayrıca (klon) materiallar, yalnız bu qatda işləyir
-  const overlayCache = new Map<string, THREE.Group>();
-  const overlayProto = (id: string) => {
-    let g = overlayCache.get(id);
-    if (!g) {
-      g = prototype(id).clone();
-      g.traverse((n) => {
-        const m = n as THREE.Mesh;
-        if (!m.isMesh) return;
-        const one = (x: THREE.Material) => x.clone();
-        m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
-        m.castShadow = false;
-      });
-      overlayCache.set(id, g);
-    }
+  let active: Stop | null = null,
+    hover: Focus = null;
+  let lastMetres = 0;
+  let path: Point[] = [],
+    dest: Destination | null = null,
+    stuck = 0;
+  let spin = 0,
+    zoom = 1,
+    pickTime = 0,
+    rollTime = 0;
+  let warming = true;
+  let disposeFlag = false,
+    dirty = true,
+    inactive = false;
+  const objects = new Map<number, THREE.Group>();
+  const flat = items.map((item, key) => {
+    const p = new V().setFromMatrixPosition(item.matrix);
+    const dir = new V(0, 0, 1).transformDirection(item.hit.parent!.matrixWorld);
+    return { id: item.id, key, p, dir };
+  });
+  const targets = new Map<string, typeof flat>();
+  flat.forEach((a) => {
+    const prev = targets.get(a.id);
+    if (prev) prev.push(a);
+    else targets.set(a.id, [a]);
+  });
+  const visibleKeys = new Set<number>();
+  const model = (key: number) => {
+    const item = items[key],
+      g = P.prototype(item.id).group.clone();
+    item.matrix.decompose(g.position, g.quaternion, g.scale);
+    g.position.set(0, 0, 0);
+    g.rotation.set(0, 0, 0);
+    if (item.id === 'cucumber' && item.slot % 2) g.rotation.y = Math.PI;
+    g.traverse((a) => (a.castShadow = false));
     return g;
   };
-
-  /* ---------- sparklar: məhsul arabaya düşəndə ---------- */
-  const SP = 28;
-  const sparkTex = softGlow(kit, 'rgba(255,235,150,1)');
-  const sparks = Array.from({ length: SP }, () => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
-    s.scale.setScalar(0.06);
-    O.add(s);
-    return { s, v: new THREE.Vector3(), life: 0 };
-  });
-  let sparkAt = 0;
-  const burst = (at: THREE.Vector3, n = 10) => {
-    for (let i = 0; i < n; i++) {
-      const p = sparks[sparkAt++ % SP];
-      p.s.position.copy(at);
-      p.v.set((Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 0.9);
-      p.life = 0.55;
+  function hideUsed() {
+    const taken = new Set(state.sale.lines.flatMap((l) => l.items.map((p) => p.key)));
+    if (state.held !== null) taken.add(state.held);
+    for (const key of visibleKeys)
+      if (!taken.has(key)) {
+        stock.setVisible(items[key], true);
+        visibleKeys.delete(key);
+      }
+    for (const key of taken)
+      if (!visibleKeys.has(key) && items[key]) {
+        stock.setVisible(items[key], false);
+        visibleKeys.add(key);
+      }
+  }
+  const hands = grip(k, models.grips);
+  const { left, right } = hands;
+  cam.add(hands.group);
+  const handleRotation = new THREE.Quaternion();
+  const handlePoint = new V();
+  let previousScans = 0;
+  // Object transfer takes place in the destination parent's coordinate system.
+  const from = new V(),
+    to = new V(),
+    lift = new V();
+  let transfer: { mesh: THREE.Object3D; elapsed: number } | null = null;
+  function place(mesh: THREE.Object3D, start: THREE.Vector3) {
+    if (!mesh.parent || state.reduce) return;
+    mesh.parent.worldToLocal(from.copy(start));
+    to.copy(mesh.position);
+    mesh.position.copy(from);
+    transfer = { mesh, elapsed: 0 };
+  }
+  // Keep the load and supporting hand inside the narrower portrait frustum.
+  function handLoadPosition(id: string, target: THREE.Vector3) {
+    const narrow = THREE.MathUtils.smoothstep(1 - cam.aspect, 0.12, 0.56);
+    if (loose(id)) return target.set(-0.186 + 0.13 * narrow, -0.4, -0.545 - narrow * 0.13);
+    const size = specOf(id);
+    const offset = clamp(0.24 - size.w * 0.82, 0.025, 0.1);
+    target.set(0.1 + narrow * (offset - 0.1), -0.187 - size.h * 0.44 - narrow * 0.06, -0.605 - narrow * 0.14);
+  }
+  const currentLabel = (uid: number) => state.sale.lines.find((l) => l.uid === uid);
+  function refreshCargo() {
+    transfer = null;
+    for (const child of objects.values()) child.parent?.remove(child);
+    objects.clear();
+    const { sale, carrier } = state;
+    let slot = 0;
+    for (const l of sale.lines) {
+      const g = details.parcel(l, model, l.uid === sale.filling);
+      objects.set(l.uid, g);
+      const scanning = sale.scanned.indexOf(l.uid);
+      if (sale.packed) {
+        g.visible = false;
+      } else if (scanning >= 0 && sale.lane) {
+        const index = scanning;
+        const parent = tills[sale.lane - 1].group;
+        parent.add(g);
+        g.position.set(
+          0.33 + (index % 3) * 0.24,
+          1.02 + Math.floor(index / 6) * 0.2,
+          (Math.floor(index / 3) % 2) * 0.26,
+        );
+      } else if (l.uid === state.scaleLine && state.station) {
+        scales[state.station - 1].root.add(g);
+        g.position.set(0, 0.998, 0.06);
+      } else if (l.uid === sale.filling || carrier === 'hands') {
+        cam.add(g);
+        if (l.uid === sale.filling) g.position.set(-0.147, -0.416, -0.552);
+        else handLoadPosition(l.id, g.position);
+      } else {
+        const useCart = carrier === 'cart',
+          cols = useCart ? 3 : 2;
+        const parent = useCart ? cart : basket;
+        parent.add(g);
+        g.position.set(
+          ((slot % cols) - (cols - 1) / 2) * (useCart ? 0.166 : 0.193),
+          0.022 + Math.floor(slot / (useCart ? 12 : 4)) * 0.18,
+          (Math.floor(slot / cols) % (useCart ? 4 : 2)) * (useCart ? 0.19 : 0.14) - (useCart ? 0.27 : 0.075),
+        );
+        slot++;
+      }
     }
-  };
-
-  /* ---------- baxılan məhsulun çərçivəsi ---------- */
-  const unit = new THREE.BoxGeometry(1, 1, 1);
-  const glowLine = new THREE.LineBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false, toneMapped: false });
-  const glowFill = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false });
-  const glow = new THREE.LineSegments(new THREE.EdgesGeometry(unit), glowLine);
-  glow.add(new THREE.Mesh(unit, glowFill));
-  glow.visible = false;
-  S.add(glow);
-  const mark = (index: number) => {
-    const hit = index >= 0 ? items[index].hit : null;
-    glow.visible = !!hit;
-    if (!hit) return;
-    hit.matrixWorld.decompose(glow.position, glow.quaternion, glow.scale);
-  };
-
-  /* ---------- hərəkət ---------- */
-  const solids = SOLIDS;
-  const blocked = (x: number, z: number) => solids.some((b) => x > b.x0 - PLAYER_RADIUS && x < b.x1 + PLAYER_RADIUS && z > b.z0 - PLAYER_RADIUS && z < b.z1 + PLAYER_RADIUS);
-  const pos = new THREE.Vector3(SPAWN.x, EYE, SPAWN.z);
-  let yaw: number = SPAWN.yaw, pitch = -0.08;
-  const moves = new Set<Move>();
-  const stick = { x: 0, y: 0 };
-  const KEYS: Record<string, Move> = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight', KeyQ: 'turnLeft', KeyE: 'turnRight' };
-  let paused = true;
-  const onKey = (down: boolean) => (e: KeyboardEvent) => {
-    if (scan) return;
-    // baxılan məhsul: Enter / Boşluq – arabaya, Backspace – rəfə qaytar
-    if (down && !held && !paused && e.code === 'Backspace') { e.preventDefault(); o.onUndo(); return; }
-    if (down && held && !paused && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Backspace')) {
-      e.preventDefault();
-      if (e.code === 'Backspace') release(); else confirm();
+    basket.visible = carrier === 'basket' && !sale.packed;
+    cart.visible = carrier === 'cart';
+    emptyBag.visible = !!sale.roll;
+    emptyBag.position.set(-0.147, -0.411, -0.51);
+    emptyBag.scale.set(0.78, 0.92, sale.roll === 'flat' ? 0.035 : 0.59);
+    hideUsed();
+  }
+  const packed = k.box(0.32, 0.314, 0.2, k.mat('#bc8c5e', { roughness: 0.88 }), 0, 0.03, 0, cart, false);
+  const top = k.box(0.307, 0.009, 0.19, k.mat('#78543b'), 0, 0.16, 0, packed, false);
+  top.name = 'package';
+  const scanV = new V();
+  let scanRun: { id: number; lane: 1 | 2; t: number; done: () => void } | null = null;
+  function runScan(uid: number, lane: 1 | 2, done: () => void) {
+    const obj = objects.get(uid),
+      l = currentLabel(uid);
+    if (!l || !obj || !valid(l) || scanRun) return false;
+    stats.mark('Kassa ' + lane);
+    const till = tills[lane - 1];
+    till.group.attach(obj);
+    scanV.copy(obj.position);
+    scanRun = { id: uid, lane, t: 0, done };
+    till.belt(true);
+    return true;
+  }
+  function animateScan(dt: number) {
+    if (!scanRun) return;
+    const run = scanRun,
+      obj = objects.get(run.id);
+    if (!obj) {
+      scanRun = null;
       return;
     }
-    const m = KEYS[e.code];
-    if (!m || (down && paused)) return;
-    e.preventDefault();
-    if (down) moves.add(m); else moves.delete(m);
-  };
-  const keyDown = onKey(true), keyUp = onKey(false);
-  const clearMoves = () => moves.clear();
-
-  const ray = new THREE.Raycaster();
-  const mouse = new THREE.Vector2();
-  let drag: { x: number; y: number; moved: boolean; id: number } | null = null;
-  let hover: { cx: number; cy: number } | null = null;
-  /** siçan kilidi dəstəklənmirsə siçan da barmaq kimi sürüşdürür */
-  const noLock = !canvas.requestPointerLock || !window.matchMedia('(pointer: fine)').matches;
-  const locked = () => document.pointerLockElement === canvas;
-  /** kilidi oyun özü açır (kassa, fasilə): bu, Esc sayılmır */
-  let ownExit = false;
-  const unlock = () => { if (!locked()) return; ownExit = true; document.exitPointerLock(); };
-  const lock = () => {
-    sfx.resume();
-    if (noLock || locked()) return;
-    // xam hərəkət (sistemin sürətləndirməsi olmadan); dəstəklənmirsə adi kilid
-    const plain = () => Promise.resolve(canvas.requestPointerLock()).catch(() => {});
-    try {
-      const raw = canvas.requestPointerLock({ unadjustedMovement: true }) as unknown as Promise<void> | undefined;
-      raw?.catch((e: DOMException) => { if (e.name === 'NotSupportedError') plain(); });
-    } catch { plain(); }
-  };
-  const lockChange = () => {
-    drag = null;
-    if (!locked()) { moves.clear(); mark(-1); o.onHover(null, 0, 0); }
-    o.onLock(locked());
-    if (!locked()) {
-      if (!ownExit && !paused) o.onEscape();
-      ownExit = false;
-    }
-  };
-  const lockError = () => { if (!document.hasFocus()) return; o.onLock(false); };
-  const look = (e: MouseEvent) => {
-    if (paused || scan || !locked()) return;
-    // bəzi brauzerlərdə nadir hallarda çox böyük sıçrayış gəlir – kəsilir
-    const dx = Math.max(-300, Math.min(300, e.movementX)), dy = Math.max(-300, Math.min(300, e.movementY));
-    yaw -= dx * MOUSE;
-    pitch = clampPitch(pitch - dy * MOUSE);
-  };
-  /** klik/toxunuş: göstərilən nöqtədəki məhsulu götürür */
-  const take = (clientX: number, clientY: number) => {
-    // məhsul gözün qarşısındadırsa, klik onu arabaya atır
-    if (held) { confirm(); return; }
-    const hit = cast(clientX, clientY);
-    if (!hit) return;
-    const index = hit.object.userData.index as number;
-    if (hit.distance > (index < 0 ? 5 : REACH)) { o.onTooFar(); return; }
-    if (index < 0) { unlock(); o.onCheckoutClick(); return; }
-    beginHold(index);
-  };
-  const center = () => {
-    const r = canvas.getBoundingClientRect();
-    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
-  };
-  const cast = (clientX: number, clientY: number) => {
-    const r = canvas.getBoundingClientRect();
-    mouse.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(mouse, cam);
-    ray.far = REACH + 2;
-    return ray.intersectObjects(hits.filter(h => h.visible), false)[0];
-  };
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  const detach = (x?: THREE.Object3D) => x?.parent?.remove(x);
-  interface Fly {
-    arc?: number;
-    obj: THREE.Object3D;
-    from: THREE.Vector3;
-    to: () => THREE.Vector3;
-    s0: number;
-    s1: number | (() => number);
-    q0: THREE.Quaternion;
-    q1?: THREE.Quaternion | (() => THREE.Quaternion);
-    t: number;
-    dur: number;
-    done: () => void;
-  }
-  const flying: Fly[] = [];
-  interface Held { index: number; id: string; holder: THREE.Group; t: number; spin: number; base: number }
-  let held: Held | null = null;
-  const HOLD_AT = new THREE.Vector3(-0.12, -0.02, -0.95);
-  /** arabadakı məhsullar: açar – rəfdəki ədədin nömrəsi (həndəsə: yerləşdirmə CartPack-dadır) */
-  const inCart = new Set<number>();
-  const tmpQ2 = new THREE.Quaternion();
-  /** məhsul modelinin sahibi: mərkəzdə dayanan qrup (fırlanma/miqyas oradan) */
-  const makeHolder = (id: string, parent: THREE.Object3D) => {
-    const spec = specOf(id);
-    const holder = new THREE.Group();
-    const model = overlayProto(id).clone();
-    model.position.y = -spec.h / 2;
-    holder.add(model);
-    parent.add(holder);
-    return holder;
-  };
-
-  // Bir dəfə yalnız bir məhsul lentdədir. Rəfdəki nüsxənin açarı skan boyu saxlanılır.
-  interface Scan {
-    keys: number[];
-    next: number;
-    elapsed: number;
-    object?: THREE.Group;
-    onScan: (id: string) => void;
-    done: () => void;
-  }
-  let scan: Scan | null = null;
-  let atTill = false;
-  const beltStart = new THREE.Vector3(BELT.start, BELT.y, BELT.lane);
-  const scanner = new THREE.Vector3(BELT.scanner, BELT.y, BELT.lane);
-  const bag = new THREE.Vector3(0.95, 1.32, BELT.lane);
-  const scanTarget = till.group.localToWorld(scanner.clone());
-
-  function advanceScan(state: Scan, dt: number) {
-    const id = items[state.keys[state.next]].id;
-    if (!state.object) {
-      state.object = makeHolder(id, till.group);
-      state.object.scale.setScalar(pack.scale);
-    }
-    const h = state.object;
-    const prev = state.elapsed;
-    state.elapsed += dt;
-    const elapsed = state.elapsed;
-    if (elapsed < 0.4) {
-      const u = elapsed / 0.4;
-      till.group.worldToLocal(cartG.getWorldPosition(h.position));
-      h.position.lerp(beltStart, ease(u));
-      h.position.y += Math.sin(Math.PI * u) * 0.36;
-      h.scale.setScalar(pack.scale + (1 - pack.scale) * u);
-    } else if (elapsed < 0.4 + BELT.seconds) {
-      h.position.lerpVectors(beltStart, scanner, (elapsed - 0.4) / BELT.seconds);
-      h.scale.setScalar(1);
+    const t = (run.t += dt);
+    if (t < 0.43) {
+      obj.position.lerpVectors(scanV, v.set(BELT.start, BELT.y, BELT.lane), t / 0.43);
+      obj.position.y += Math.sin((Math.PI * t) / 0.43) * 0.23;
+      obj.rotation.y *= 0.8;
     } else {
-      if (prev < 0.4 + BELT.seconds) {
-        const info = o.info(id);
-        till.scanned(info.name, info.price);
+      const u = clamp((t - 0.43) / 0.6, 0, 1);
+      obj.position.set(BELT.start + (BELT.scanner - BELT.start) * u, BELT.y + 0.05 * u, BELT.lane - 0.22 * u);
+      obj.rotation.set(0.12 * u, -u * 1.08, 0.09 * u);
+    }
+    if (t > 1.04) {
+      scanRun = null;
+      tills[run.lane - 1].belt(false);
+      run.done();
+    }
+  }
+  const origin = new V(),
+    v = new V();
+  const clear = () => {
+    keys.clear();
+    stick.x = stick.y = 0;
+  };
+  function cancelWalk() {
+    if (dest) o.walk(false);
+    dest = null;
+    path = [];
+    stuck = 0;
+  }
+  function unlock() {
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+  }
+  function setPark(p: boolean) {
+    parked = p;
+    o.parked(p);
+  }
+  // From the sensor to the pavement the camera is still in the shop's world.
+  // Do not let navigation, saved poses or pointer lock keep moving the player.
+  let departure: (Pose & { elapsed: number; done: boolean; trolley: number }) | null = null;
+  function walkOutside(dt: number) {
+    const start = departure;
+    if (!start || start.done) return;
+    const elapsed = (start.elapsed += dt);
+    const smooth = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
+    const align = state.reduce ? 1 : smooth(elapsed / 0.75);
+    const u = state.reduce ? 1 : smooth((elapsed - 0.26) / 3.4);
+    const distance = INNER.z1 + 2.18 - start.z;
+    const previous = pos.z;
+    pos.x = THREE.MathUtils.lerp(start.x, LANE_OUT, align);
+    pos.z = start.z + distance * u;
+    const moved = pos.z - previous;
+    yaw = start.yaw + turn(start.yaw, Math.PI) * align + 0.15 * u;
+    pitch = THREE.MathUtils.lerp(start.pitch, -0.035, align) + 0.073 * u;
+    travel += moved;
+    if (!state.reduce && travel >= 0.69) {
+      sfx.step(0.63);
+      travel -= 0.69;
+    }
+    const rolling = cart.visible && !parked;
+    if (rolling) {
+      cartYaw = start.trolley + turn(start.trolley, Math.PI) * align;
+      cart.rotation.y = cartYaw;
+      cart.position.set(pos.x - Math.sin(cartYaw) * 0.98, 0.43, pos.z - Math.cos(cartYaw) * 0.98);
+      for (const wheel of wheels) wheel.rotation.x -= moved / 0.06;
+    }
+    sfx.roll(rolling && !state.reduce ? moved / dt * 0.38 : 0);
+    cam.position.set(pos.x, eye + (state.reduce ? 0 : 0.008 * Math.sin(u * distance * 9.1) * Math.sin(u * Math.PI)), pos.z);
+    cam.rotation.set(pitch, yaw, 0);
+    cam.updateMatrixWorld(true);
+    if (elapsed >= (state.reduce ? 1.8 : 4.25)) {
+      start.done = true;
+      o.home();
+    }
+  }
+  function update(next: View) {
+    const last = state;
+    state = next;
+    if (next.turn !== last.turn) {
+      resetPointer();
+      unlock();
+    }
+    if (next.leaving && !last.leaving)
+      departure = { x: pos.x, z: pos.z, yaw, pitch, elapsed: 0, done: false, trolley: cartYaw };
+    if (next.paused || next.panel) {
+      clear();
+      unlock();
+      cancelWalk();
+    }
+    const sale = state.sale;
+    const depositing =
+      last.held !== null && next.held === null
+        ? sale.lines.find((l) => l.items.some((p) => p.key === last.held))
+        : undefined;
+    const weighing =
+      next.station && next.scaleLine !== null && last.scaleLine !== next.scaleLine ? objects.get(next.scaleLine) : null;
+    if (depositing) heldRoot.getWorldPosition(lift);
+    else if (weighing) weighing.getWorldPosition(lift);
+    if (next.held !== last.held) {
+      heldRoot.visible = next.held !== null;
+      heldRoot.clear();
+      spin = 0;
+      zoom = 1;
+      if (next.held !== null) {
+        unlock();
+        cancelWalk();
+        const key = next.held,
+          item = items[key];
+        P.requestPhoto(item.id);
+        const g = model(key);
+        const product = specOf(item.id);
+        const height = product.h * g.scale.y;
+        g.position.y = -height / 2;
+        if (isBake(item.id)) {
+          const wrap = details.bakeryWrap(item.id);
+          wrap.position.y = -0.004;
+          g.add(wrap);
+        }
+        heldRoot.add(g);
+        pickTime = 0.28;
+        stats.mark('Məhsul');
+        sfx.pick();
+        cam.worldToLocal(origin.copy(flat[key].p));
+      } else sfx.put();
+    }
+    if (next.carrier !== last.carrier) {
+      setPark(false);
+      if (next.carrier === 'cart' && active === 'bay') {
+        yaw = 0;
+        pitch = -0.29;
+      }
+      cartYaw = yaw;
+    }
+    if (
+      sale !== last.sale ||
+      next.carrier !== last.carrier ||
+      next.held !== last.held ||
+      next.scaleLine !== last.scaleLine ||
+      next.station !== last.station
+    ) {
+      refreshCargo();
+      if (depositing) {
+        const contents = objects.get(depositing.uid);
+        const index = depositing.items.findIndex((p) => p.key === last.held);
+        if (contents) place(contents.children[index], lift);
+      } else if (weighing && next.scaleLine !== null) {
+        const target = objects.get(next.scaleLine);
+        if (target) place(target, lift);
+      }
+      if (sale.roll !== last.sale.roll && sale.roll) {
+        rollTime = 0.46;
+        sfx.rustle();
+        stats.mark('Torba');
+      }
+      if (sale.lines.length > last.sale.lines.length) sfx.drop();
+      if (sale.scanned.length < previousScans || !sale.lane) tills.forEach((t) => t.resetPos());
+      if (sale.lane && sale.scanned.length > previousScans) {
+        const till = tills[sale.lane - 1];
+        for (const uid of sale.scanned.slice(previousScans)) {
+          const l = currentLabel(uid);
+          if (l) till.scanned(PRODUCT_BY_ID[l.id].name + (loose(l.id) ? ' ' + kg(grams(l)) : ''), value(l));
+        }
         sfx.beep();
-        state.onScan(id);
       }
-      const u = clamp((elapsed - (0.52 + BELT.seconds)) / 0.48, 0, 1);
-      h.position.lerpVectors(scanner, bag, ease(u));
-      h.position.y += Math.sin(Math.PI * u) * 0.24;
-      h.scale.setScalar(1 - u * 0.8);
-    }
-    h.position.y += specOf(id).h * h.scale.y / 2;
-    if (elapsed < 1 + BELT.seconds) return;
-    detach(h);
-    state.object = undefined;
-    state.elapsed = 0;
-    state.next++;
-    if (state.next === state.keys.length) {
-      scan = null;
-      till.belt(false);
-      state.done();
-    }
-  }
-
-  function beginHold(index: number) {
-    const item = items[index], spec = specOf(item.id);
-    setVisible(index, false);
-    sfx.pick();
-    const holder = makeHolder(item.id, O);
-    item.matrix.decompose(holder.position, holder.quaternion, holder.scale);
-    holder.position.y += spec.h / 2;
-    holder.scale.setScalar(1);
-    held = { index, id: item.id, holder, t: 0, spin: 0, base: Math.max(1, Math.min(3, 0.4 / Math.max(spec.w, spec.h, spec.d))) };
-    o.onInspect(item.id, index);
-  }
-  function confirm() {
-    if (!held) return;
-    const h = held;
-    held = null;
-    o.onInspect(null, -1);
-    inCart.add(h.index);
-    o.onPick(h.id, h.index);
-    const spec = specOf(h.id);
-    const ci: CartItem = { key: h.index, obj: h.holder, w: spec.w, h: spec.h, d: spec.d, lying: !!spec.flat, pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
-    pack.add(ci);
-    flying.push({
-      obj: h.holder, from: h.holder.position.clone(),
-      to: () => cartG.localToWorld(ci.pos.clone()),
-      s0: h.holder.scale.x, s1: pack.scale, q0: h.holder.quaternion.clone(),
-      q1: () => cartG.getWorldQuaternion(tmpQ2).multiply(ci.quat).clone(),
-      t: 0, dur: 0.5,
-      done: () => {
-        if (!inCart.has(h.index)) { detach(h.holder); return; } // uçuş zamanı geri qaytarılıbsa, arabaya düşmür
-        cartG.attach(h.holder);
-        h.holder.position.copy(ci.pos);
-        h.holder.quaternion.copy(ci.quat);
-        h.holder.scale.setScalar(pack.scale);
-        cartBump = 1;
-        sfx.drop();
-        burst(cartG.localToWorld(ci.pos.clone()), 12);
+      previousScans = sale.scanned.length;
+      if (sale.payment && !last.sale.payment) {
+        sfx.win();
+        tills[sale.lane! - 1].cashier.wave();
       }
-    });
+      packed.visible = sale.packed;
+      if (sale.packed) {
+        const onCart = next.carrier === 'cart';
+        (onCart ? cart : cam).add(packed);
+        packed.position.set(0, onCart ? 0.18 : -0.395, onCart ? 0 : -0.57);
+      }
+    }
+    if (next.station !== last.station || next.stage !== last.stage || next.scaleLine !== last.scaleLine) {
+      scales.forEach(({ slip, draw }, i) => {
+        if (state.station !== i + 1 && last.station !== i + 1) return;
+        const l = state.station === i + 1 && state.scaleLine !== null ? currentLabel(state.scaleLine) : null;
+        draw(l ?? null, state.stage !== 'settle', ['price', 'print', 'stick'].includes(state.stage));
+        slip.visible = !!l && ['print', 'stick'].includes(state.stage);
+      });
+      if (next.stage === 'print' && next.station) {
+        scales[next.station - 1].slip.scale.z = 0.01;
+        sfx.print();
+        stats.mark('Etiket');
+      }
+    }
+    if (next.station && next.station !== last.station) stats.mark('T' + next.station + ' · çəki');
+    if (next.paused !== last.paused || next.music !== last.music) sfx.ambience(next.paused, next.music);
+    if (next.paused !== last.paused) {
+      lastTime = 0;
+      if (next.paused) sfx.roll(0);
+      else {
+        sfx.resume();
+        stats.mark('Giriş');
+      }
+    }
+    if (next.guide !== last.guide || next.guideItem !== last.guideItem) screenText(next.guide, next.guideItem);
+    if (next.sidePanel !== last.sidePanel || next.guide !== last.guide) compose();
+    if (next.quality !== last.quality) {
+      budget.reset();
+      world.fastFloor(next.quality === 'fast' || next.quality === 'eco');
+      ratio = next.quality === 'eco' ? 0.69 : 1;
+      resize();
+    }
+    dirty = true;
   }
-  function release() {
-    if (!held) return;
-    const h = held, item = items[h.index];
-    held = null;
-    o.onInspect(null, -1);
-    sfx.put();
-    const to = new THREE.Vector3(), q1 = new THREE.Quaternion();
-    item.matrix.decompose(to, q1, new THREE.Vector3());
-    to.y += specOf(h.id).h / 2;
-    flying.push({ obj: h.holder, from: h.holder.position.clone(), to: () => to, s0: h.holder.scale.x, s1: 1, q0: h.holder.quaternion.clone(), q1, t: 0, dur: 0.4, done: () => { detach(h.holder); setVisible(h.index, true); } });
+  const mouse = new THREE.Vector2(),
+    ray = new THREE.Raycaster();
+  const hits: THREE.Intersection[] = [];
+  const reach = 1.04;
+  let drag: { id: number; x: number; y: number; start: number; dist: number } | null = null;
+  let mx = 0,
+    my = 0,
+    locked = false;
+  function cast(x: number, y: number): Focus {
+    if (state.panel || state.paused || state.held !== null || state.sale.payment || dest) return null;
+    pointRay(x, y);
+    ray.far = 2.53;
+    hits.length = 0;
+    ray.intersectObjects(stock.hits, false, hits);
+    const hit = hits.find((a) => a.object.visible);
+    if (!hit && !x && !y && !dest) {
+      // A picked piece leaves an empty spot. Snap only to a visible neighbour on the same tray.
+      const id = state.sale.lines.find((l) => l.uid === state.sale.filling)?.id ?? hover?.id;
+      if (!id) return null;
+      let distance = 0.224 ** 2,
+        choice: Focus = null;
+      for (const m of stock.hits) {
+        const key = m.userData.index as number;
+        const a = flat[key];
+        if (!m.visible || id !== a.id || Math.hypot(pos.x - a.p.x, pos.z - a.p.z) > reach) continue;
+        const d = ray.ray.distanceSqToPoint(a.p);
+        if (d < distance) {
+          choice = { key, id, close: true };
+          distance = d;
+        }
+      }
+      return choice;
+    }
+    if (!hit) return null;
+    const key = hit.object.userData.index as number;
+    const { p, id } = flat[key];
+    const dist = Math.hypot(pos.x - p.x, pos.z - p.z);
+    return { key, id, close: dist <= reach };
   }
-
-  const down = (e: PointerEvent) => {
-    if (paused || scan) return;
-    if (e.button === 2) { if (held) release(); else o.onUndo(); return; }
-    if (e.button !== 0) return;
-    if (e.pointerType === 'mouse' && !noLock) {
-      // kilidli halda nişangahdakı götürülür; kilid yoxdursa ilk klik oyuna qaytarır
-      if (locked()) { const c = center(); take(c.cx, c.cy); } else lock();
+  function pointRay(x: number, y: number) {
+    const point = pickPoint(x, y, canvas.getBoundingClientRect(), state.turn);
+    mouse.set(point.x, point.y);
+    ray.setFromCamera(mouse, cam);
+  }
+  function act(x = 0, y = 0) {
+    if (state.panel || state.paused || dest) return;
+    if (state.held === null && !state.sale.payment) {
+      pointRay(x, y);
+      if (info.selected(ray.ray)) {
+        if (active === 'info') o.action();
+        else go('info');
+        return;
+      }
+    }
+    const h = cast(x, y);
+    if (h) {
+      if (!h.close) {
+        o.message('Məhsula bir az yaxınlaşın');
+        return;
+      }
+      o.pick(h.id, h.key);
+    } else if (!x && !y) o.action();
+  }
+  function resetPointer() {
+    drag = null;
+    mx = my = 0;
+    stick.x = stick.y = 0;
+  }
+  function look(screenX: number, screenY: number) {
+    if (state.paused || state.panel) return;
+    const { x: dx, y: dy } = localVector(screenX, screenY, state.turn);
+    if (state.held !== null) {
+      spin += dx * 0.012;
       return;
     }
-    drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+    if (dest && Math.abs(dx) + Math.abs(dy) > 3) cancelWalk();
+    const touchSpeed = clamp(2.45 / canvas.clientWidth, 0.005, 0.008);
+    yaw -= dx * (lite ? touchSpeed : 0.0026);
+    pitch = clamp(pitch - dy * (lite ? 0.005 : 0.0026), -1.31, 1.06);
+  }
+  const input = new AbortController();
+  const signal = input.signal;
+  function down(e: PointerEvent) {
+    if (state.paused || state.panel || e.button !== 0) return;
+    sfx.resume();
     canvas.setPointerCapture(e.pointerId);
-  };
-  const move = (e: PointerEvent) => {
-    hover = e.pointerType === 'mouse' && noLock ? { cx: e.clientX, cy: e.clientY } : null;
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 7) return;
-    drag.moved = true;
-    yaw += dx * 0.0045;
-    pitch = clampPitch(pitch + dy * 0.0035);
-    drag.x = e.clientX; drag.y = e.clientY;
-  };
-  const up = (e: PointerEvent) => {
-    const d = drag;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, start: performance.now(), dist: 0 };
+  }
+  function move(e: PointerEvent) {
+    if (!locked) {
+      mx = e.clientX;
+      my = e.clientY;
+    }
+    if (drag && drag.id === e.pointerId) {
+      const dx = e.clientX - drag.x,
+        dy = e.clientY - drag.y;
+      drag.dist += Math.abs(dx) + Math.abs(dy);
+      if (!locked) look(dx, dy);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    }
+  }
+  function up(e: PointerEvent) {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (drag.dist < 8 && performance.now() - drag.start < 620) act(locked ? 0 : e.clientX, locked ? 0 : e.clientY);
     drag = null;
-    if (d && !d.moved && !paused && !scan) take(e.clientX, e.clientY);
-  };
-  const leave = () => { hover = null; mark(-1); o.onHover(null, 0, 0); };
-  canvas.addEventListener('pointerdown', down);
-  canvas.addEventListener('pointermove', move);
-  canvas.addEventListener('pointerup', up);
-  const cancelDrag = () => { drag = null; };
-  canvas.addEventListener('pointercancel', cancelDrag);
-  canvas.addEventListener('pointerleave', leave);
-  // ekran kənarından sürüşdürmə brauzerin "geri" jestinə çevrilməsin
-  const hold = (e: TouchEvent) => e.preventDefault();
-  canvas.addEventListener('touchstart', hold, { passive: false });
-  const noMenu = (e: Event) => e.preventDefault();
-  canvas.addEventListener('contextmenu', noMenu);
-  document.addEventListener('pointerlockchange', lockChange);
-  document.addEventListener('pointerlockerror', lockError);
-  document.addEventListener('mousemove', look);
-  window.addEventListener('keydown', keyDown);
-  window.addEventListener('keyup', keyUp);
-  window.addEventListener('blur', clearMoves);
+    if (e.pointerType === 'touch') mx = my = 0;
+  }
+  canvas.addEventListener('pointerdown', down, { signal });
+  canvas.addEventListener('pointermove', move, { signal });
+  canvas.addEventListener('pointerup', up, { signal });
+  canvas.addEventListener('pointercancel', () => (drag = null), { signal });
+  canvas.addEventListener(
+    'pointerleave',
+    () => {
+      mx = my = 0;
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'contextmenu',
+    (e) => {
+      e.preventDefault();
+      if (!state.paused) o.pause();
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (state.held !== null) {
+        e.preventDefault();
+        zoom = clamp(zoom - e.deltaY * 0.001, 0.7, 1.45);
+      }
+    },
+    { passive: false, signal },
+  );
+  document.addEventListener(
+    'pointerlockchange',
+    () => {
+      locked = document.pointerLockElement === canvas;
+      mx = my = 0;
+      o.locked(locked);
+    },
+    { signal },
+  );
+  document.addEventListener(
+    'mousemove',
+    (e) => {
+      if (locked) look(e.movementX, e.movementY);
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || state.paused || state.panel || e.target instanceof HTMLInputElement)
+        return;
+      if (e.code === 'KeyF') {
+        e.preventDefault();
+        if (!e.repeat) act();
+        return;
+      }
+      if (
+        ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'KeyQ', 'KeyE'].includes(
+          e.code,
+        )
+      ) {
+        e.preventDefault();
+        cancelWalk();
+        keys.add(e.code);
+      }
+    },
+    { signal },
+  );
+  window.addEventListener('keyup', (e) => keys.delete(e.code), { signal });
+  window.addEventListener(
+    'blur',
+    () => {
+      clear();
+      drag = null;
+    },
+    { signal },
+  );
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      clear();
+      lastTime = 0;
+      if (document.hidden) {
+        sfx.ambience(true, state.music);
+        sfx.roll(0);
+      }
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'webglcontextlost',
+    (e) => {
+      e.preventDefault();
+      inactive = true;
+      clear();
+      o.pause();
+      o.message('Qrafika dayanıb. Alışınız saxlanılır.');
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      inactive = false;
+      k.shadowDirty();
+      dirty = true;
+      lastTime = 0;
+      o.message('Görüntü bərpa olundu');
+    },
+    { signal },
+  );
 
-  let baseFov = 66;
-  const resize = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
-    R.setSize(w, h, false);
+  function go(target: string | number) {
+    const source =
+      typeof target === 'number' ? flat[target] : targets.get(target)?.find((a) => !visibleKeys.has(a.key));
+    let goal: Destination | undefined;
+    if (source) {
+      const { p, dir } = source;
+      goal = {
+        look: { x: p.x, y: p.y + specOf(source.id).h * 0.54, z: p.z },
+        x: p.x + dir.x * 0.78,
+        z: p.z + dir.z * 0.78,
+      };
+    } else if (typeof target === 'string' && Object.hasOwn(STOPS, target)) goal = STOPS[target as Stop];
+    if (!goal) {
+      o.message('Bu mövqedə boş yer yoxdur');
+      return;
+    }
+    if (goal === STOPS.info && cam.aspect < 0.88) {
+      // Keep the robot in frame when there isn't room to show both sides of the counter.
+      goal = { ...goal, look: { ...goal.look, z: 13.57 } };
+    }
+    if (goal === STOPS.oven && cam.aspect < 1.25) {
+      goal = { ...goal, z: Math.min(-7.6, -14 + 4.1 / cam.aspect) };
+    }
+    const points = route(pos, goal);
+    if (!points.length && Math.hypot(pos.x - goal.x, pos.z - goal.z) > 1) {
+      o.message('Keçid bağlıdır. Bir addım geri çəkilin.');
+      return;
+    }
+    if (state.carrier === 'cart' && parked && nearCart()) toggleCart();
+    mx = my = 0;
+    stats.mark(source ? 'Rəf' : String(target).toUpperCase());
+    path = points;
+    dest = goal;
+    stuck = 0;
+    clear();
+    lastMetres = -1;
+    o.walk(true, source?.id ?? String(target));
+  }
+  function nearCart() {
+    return !parked || Math.hypot(pos.x - cart.position.x, pos.z - cart.position.z) < 1.92;
+  }
+  function toggleCart() {
+    if (state.carrier !== 'cart') return;
+    if (!nearCart()) {
+      const goal = {
+        x: cart.position.x + Math.sin(cartYaw) * 0.98,
+        z: cart.position.z + Math.cos(cartYaw) * 0.98,
+        look: { x: cart.position.x, y: 1, z: cart.position.z },
+      };
+      const points = route(pos, goal);
+      if (!points.length) {
+        o.message('Arabanıza yaxınlaşın');
+        return;
+      }
+      path = points;
+      dest = goal;
+      stuck = 0;
+      clear();
+      o.walk(true);
+      return;
+    }
+    if (parked) cartYaw = cart.rotation.y;
+    setPark(!parked);
+  }
+  let bob = 0,
+    dx = 0,
+    dz = 0,
+    travel = 0;
+  function step(dt: number) {
+    const push = state.carrier === 'cart' && !parked;
+    const speed = push ? 1.28 : state.carrier === 'basket' ? 1.39 : 1.55;
+    const key = (a: string, b?: string) => +(keys.has(a) || (!!b && keys.has(b)));
+    const held = state.held !== null;
+    let ahead = held ? 0 : key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown') + stick.y;
+    let side = held ? 0 : key('KeyD') - key('KeyA') + stick.x;
+    let targetYaw = yaw;
+    yaw += dt * 1.83 * (key('KeyQ', 'ArrowLeft') - key('KeyE', 'ArrowRight'));
+    if (dest) {
+      const pt = path[0] ?? dest.look;
+      // Count the length of the actual bends, not a line through the shelves.
+      let remaining = 0;
+      for (let i = 0; i < path.length; i++) {
+        const start = i > 0 ? path[i - 1] : pos;
+        remaining += Math.hypot(path[i].x - start.x, path[i].z - start.z);
+      }
+      const metres = Math.ceil(remaining);
+      if (metres !== lastMetres) {
+        o.distance(metres);
+        lastMetres = metres;
+      }
+      targetYaw = Math.atan2(pos.x - pt.x, pos.z - pt.z);
+      yaw += turn(yaw, targetYaw) * Math.min(1, dt * 9);
+      const d = Math.hypot(pos.x - pt.x, pos.z - pt.z);
+      pitch +=
+        (path.length ? (push ? -0.233 : -0.115) - pitch : Math.atan2(dest.look.y - eye, d) - pitch) *
+        Math.min(1, dt * 8);
+      if (!path.length) {
+        dx = dz = 0;
+        if (Math.abs(turn(yaw, targetYaw)) < 0.016 && Math.abs(Math.atan2(dest.look.y - eye, d) - pitch) < 0.03)
+          cancelWalk();
+      } else if (d < 0.076) {
+        path.shift();
+        dx = dz = 0;
+      } else {
+        const s = Math.min(speed, d / dt);
+        dx = ((pt.x - pos.x) / d) * s;
+        dz = ((pt.z - pos.z) / d) * s;
+      }
+    } else {
+      const len = Math.max(1, Math.hypot(ahead, side));
+      ahead /= len;
+      side /= len;
+      const sy = Math.sin(yaw),
+        cy = Math.cos(yaw);
+      const ease = 1 - Math.exp(-dt * 14);
+      dx += ((side * cy - ahead * sy) * (ahead < 0 ? 0.84 : speed) - dx) * ease;
+      dz += ((-side * sy - ahead * cy) * (ahead < 0 ? 0.84 : speed) - dz) * ease;
+    }
+    const ox = pos.x,
+      oz = pos.z;
+    if (!blocked(pos.x + dx * dt, pos.z)) pos.x += dx * dt;
+    if (!blocked(pos.x, pos.z + dz * dt)) pos.z += dz * dt;
+    if (push) {
+      const steer = dest && path.length ? targetYaw : yaw;
+      const a = steerCart(pos, cartYaw, steer, dt);
+      if (a === null) {
+        pos.x = ox;
+        pos.z = oz;
+      } else cartYaw = a;
+      cart.rotation.y = cartYaw;
+      cart.position.set(pos.x - Math.sin(cartYaw) * 0.98, 0.43, pos.z - Math.cos(cartYaw) * 0.98);
+      cart.updateMatrixWorld(true);
+    }
+    if (!dest && !held && acrossThreshold(pos.x, pos.z, yaw, ahead) && oz < INNER.z1 - 0.36)
+      o.cross();
+    const dist = Math.hypot(pos.x - ox, pos.z - oz);
+    if (dest && path.length && dist < 0.00005) {
+      stuck += dt;
+      if (stuck > 0.63) {
+        cancelWalk();
+        o.message('Keçid dardır. Arabanı saxlayıb davam edin.');
+      }
+    } else stuck = 0;
+    const moved = dist;
+    if (push) for (const wheel of wheels) wheel.rotation.x -= moved / 0.06;
+    travel += moved;
+    bob += moved * 5;
+    if (travel > 0.68) {
+      sfx.step(0.72);
+      travel -= 0.68;
+    }
+    sfx.roll(push ? (moved / dt) * 0.44 : 0);
+    cam.position.set(pos.x, eye + (state.reduce ? 0 : Math.sin(bob * 2) * 0.007 * clamp(moved / dt, 0, 1)), pos.z);
+    cam.rotation.set(pitch, yaw, 0);
+    cam.updateMatrixWorld(true);
+  }
+  function orient(target: Point & { y: number }) {
+    yaw = Math.atan2(pos.x - target.x, pos.z - target.z);
+    pitch = Math.atan2(target.y - eye, Math.hypot(pos.x - target.x, pos.z - target.z));
+  }
+  let ratio = 1,
+    raf = 0,
+    lastTime = 0,
+    t = 0,
+    tick = 0,
+    cpuMs = 0;
+  function resize() {
+    const w = canvas.clientWidth || innerWidth,
+      h = canvas.clientHeight || innerHeight;
+    const fast = state.quality === 'fast';
+    const high = state.quality === 'high';
+    const maxPixels = fast ? (lite ? 620000 : 930000) : lite ? 850000 : high ? 2450000 : 1200000;
+    const base = Math.min(devicePixelRatio || 1, lite ? 1.24 : high ? 1.5 : 1, Math.sqrt(maxPixels / (w * h)));
+    const pixels = base * ratio;
+    // In r128 setting pixel ratio and size separately can reallocate the buffer twice.
+    if (canvas.width !== Math.floor(w * pixels) || canvas.height !== Math.floor(h * pixels))
+      R.setDrawingBufferSize(w, h, pixels);
+    compose();
+    dirty = true;
+  }
+  function compose() {
+    const w = canvas.clientWidth || innerWidth,
+      h = canvas.clientHeight || innerHeight;
+    cam.clearViewOffset();
     cam.aspect = w / h;
-    baseFov = cam.aspect < 1 ? 84 : 66;
-    // dar ekranda görüş bucağı geniş olur: araba da kiçik çəkilir
-    Object.assign(cartBase, cam.aspect < 1 ? { s: 0.64, y: -0.62, z: -1.0, tilt: 0.45 } : { s: 0.9, y: -0.64, z: -1.0, tilt: 0.42 });
-    cam.fov = baseFov;
+    cam.fov = w < h ? 80 : 65;
+    if (state.carrier === 'hands' && !state.sale.packed) {
+      for (const line of state.sale.lines) {
+        const parcel = objects.get(line.uid);
+        if (parcel?.parent !== cam || state.sale.filling === line.uid) continue;
+        handLoadPosition(line.id, transfer?.mesh === parcel ? to : parcel.position);
+      }
+    }
+    if (state.sidePanel) {
+      if (w > 560 || h <= 520) cam.setViewOffset(w, h, Math.min(202, w * 0.2), 0, w, h);
+      else cam.setViewOffset(w, h, 0, h * 0.226, w, h);
+    }
     cam.updateProjectionMatrix();
-  };
-  const ro = new ResizeObserver(resize);
+    dirty = true;
+  }
+  let sizeTimer: number | undefined;
+  let lastWidth = canvas.clientWidth,
+    lastHeight = canvas.clientHeight;
+  const ro = new ResizeObserver(() => {
+    if (lastWidth === canvas.clientWidth && lastHeight === canvas.clientHeight) return;
+    if ((lastWidth > lastHeight) !== (canvas.clientWidth > canvas.clientHeight)) resetPointer();
+    lastWidth = canvas.clientWidth;
+    lastHeight = canvas.clientHeight;
+    // The browser can send a whole burst while its side pane is being dragged.
+    // Keep the view aligned, then allocate one new framebuffer at the final size.
+    compose();
+    window.clearTimeout(sizeTimer);
+    sizeTimer = window.setTimeout(resize, 90);
+  });
   ro.observe(canvas);
   resize();
-
-  const pace = { f: 0, s: 0 };
-  const clock = new THREE.Clock();
-  let raf = 0, frames = 0;
-  // baxış və hərəkətin hamar təsiri: addım yellənməsi, arabanın ətalətli yırğalanması
-  let bobPhase = 0, moveF = 0, lastStep = 0, lagYaw = 0, lagPitch = 0, prevYaw = yaw, prevPitch = pitch;
-  const sparkV = new THREE.Vector3();
-  function frame() {
+  // r128 does not cull deformed characters against the animated skeleton.
+  const staff = [clerk.group, tills[0].cashier.group, tills[1].cashier.group];
+  const staffDetail = staff.map((g, index) =>
+    detail.person(g, (index === 2 ? models.leyla : index === 1 && !models.woman) ? 'business-woman' : 'casual-woman'),
+  );
+  const uniformBox = new THREE.Box3();
+  const sphere = new THREE.Sphere(new V(), 1.14),
+    planes = new THREE.Frustum(),
+    clip = new THREE.Matrix4();
+  S.updateMatrixWorld(true);
+  S.matrixAutoUpdate = false;
+  for (const chunk of chunks) {
+    chunk.prices.parent!.matrixAutoUpdate = false;
+    chunk.prices.traverse((m) => (m.matrixAutoUpdate = false));
+  }
+  S.traverse((m) => {
+    if (m instanceof THREE.InstancedMesh) m.matrixAutoUpdate = false;
+  });
+  function updateVisibility(dt = 0) {
+    const economy =
+      state.quality !== 'high' && (lite || state.quality === 'eco' || state.quality === 'fast' || ratio < 0.8);
+    planes.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const road = street(planes,cam.position,t);
+    if (!warming && tick % 4 === 0) {
+      const openness = THREE.MathUtils.smoothstep(cam.position.z,INNER.z1-4,INNER.z1)
+        * (1 - THREE.MathUtils.smoothstep(Math.abs(cam.position.x - LANE_OUT),2.25,5));
+      sfx.traffic((road?.level ?? 0) * openness,road?.pan ?? 0, state.leaving);
+    }
+    k.cullStatic(planes, cam.position, stock.occluded);
+    bay.visible = planes.intersectsBox(bayBox) && bayBox.distanceToPoint(cam.position) < 20;
+    for (let i = 0; i < staff.length; i++) {
+      const g = staff[i];
+      sphere.center.setFromMatrixPosition(g.matrixWorld);
+      sphere.center.y += 0.95;
+      g.visible = planes.intersectsSphere(sphere);
+      if (g.visible) {
+        const { x, z } = sphere.center;
+        uniformBox.min.set(x - 0.84, 0, z - 0.84);
+        uniformBox.max.set(x + 0.84, 1.84, z + 0.84);
+        g.visible = !stock.occluded(cam.position, uniformBox);
+      }
+      if (g.visible) staffDetail[i](sphere.center.distanceToSquared(cam.position));
+    }
+    visitors(dt, planes, cam.position, pos, cart.visible ? cart.position : undefined);
+    stock.update(cam, 1.7, economy);
+  }
+  let nextPhoto = 0;
+  const trayPoint = new V();
+  function supportTray(id: string, point: THREE.Vector3, tilt: number, bottom: number, twoHands: boolean) {
+    // The outer thumb clears the rim. The highest fingertips of the flat grip
+    // are 31 mm above its reference point. Tilt the whole contact plane together.
+    const offset = specOf(id).w * 0.5 - 0.024;
+    const y = bottom - 0.032;
+    trayPoint.set(point.x, point.y + y * Math.cos(tilt), point.z + y * Math.sin(tilt));
+    right.at('flat', trayPoint.x + offset, trayPoint.y, trayPoint.z, 0.08, 0.28, Math.PI);
+    right.anchor.rotation.x = tilt;
+    if (twoHands && id === 'tendir') {
+      left.at('flat', trayPoint.x - offset, trayPoint.y, trayPoint.z, 0.08, 0.28, Math.PI);
+      left.anchor.rotation.x = tilt;
+    }
+  }
+  function frame(time: number) {
+    if (disposeFlag) return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const t = clock.elapsedTime;
-    if (scan) {
-      const target = Math.atan2(pos.x - scanTarget.x, pos.z - scanTarget.z);
-      const d = target - yaw;
-      const k = 1 - Math.exp(-dt * 7);
-      yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k;
-      pitch += (-0.23 - pitch) * k;
-      advanceScan(scan, dt);
-    } else if (!paused) {
-      yaw += ((moves.has('turnLeft') ? 1 : 0) - (moves.has('turnRight') ? 1 : 0)) * 1.9 * dt;
-      let f = (moves.has('forward') ? 1 : 0) - (moves.has('back') ? 1 : 0);
-      let s = (moves.has('right') ? 1 : 0) - (moves.has('left') ? 1 : 0);
-      let speed = f || s ? WALK / Math.hypot(f, s) : 0;
-      if (stick.x || stick.y) { f = stick.y; s = stick.x; speed = WALK; } // analoq: əyilmə qədər sürət
-      const k = 1 - Math.exp(-dt * 14);
-      pace.f += (f * speed - pace.f) * k;
-      pace.s += (s * speed - pace.s) * k;
-      if (Math.abs(pace.f) + Math.abs(pace.s) > 0.01) {
-        const nx = pos.x + (-Math.sin(yaw) * pace.f + Math.cos(yaw) * pace.s) * dt;
-        const nz = pos.z + (-Math.cos(yaw) * pace.f - Math.sin(yaw) * pace.s) * dt;
-        const cx = Math.max(-BOUNDS.x, Math.min(BOUNDS.x, nx));
-        const cz = Math.max(BOUNDS.zMin, Math.min(BOUNDS.zMax, nz));
-        if (!blocked(cx, pos.z)) pos.x = cx;
-        if (!blocked(pos.x, cz)) pos.z = cz;
+    if (warming || inactive || document.hidden || (state.paused && !dirty)) return;
+    const delta = lastTime ? time - lastTime : 0;
+    if (!dirty && state.quality === 'eco' && delta > 0 && delta < 31) return;
+    const begin = performance.now();
+    const dt = Math.min(0.12, Math.max(0.001, delta * 0.001));
+    if (!state.paused && delta > 0) {
+      stats.add(delta, R.info.render.calls, R.info.render.triangles, cpuMs);
+      if (state.quality === 'auto' || state.quality === 'fast') {
+        const scale = budget.sample(delta, !dest && !state.panel && state.held === null, state.quality === 'fast');
+        if (scale !== undefined) {
+          ratio = scale;
+          resize();
+        }
       }
     }
-    // addım yellənməsi: yalnız yeriyəndə, yumşaq və kiçik (başgicəllənməyə yol vermir)
-    const sp = Math.hypot(pace.f, pace.s);
-    moveF += (clamp(sp / WALK, 0, 1) - moveF) * (1 - Math.exp(-dt * 6));
-    bobPhase += sp * dt * 2.4;
-    const bobY = Math.sin(bobPhase * 2) * 0.016 * moveF;
-    const bobX = Math.sin(bobPhase) * 0.011 * moveF;
-    const stepIndex = Math.floor(bobPhase / Math.PI);
-    if (stepIndex !== lastStep) { lastStep = stepIndex; if (moveF > 0.25) sfx.step(moveF); }
-    sfx.roll(paused ? 0 : moveF);
-    sfx.tick(dt);
-    cam.position.set(pos.x + Math.cos(yaw) * bobX, pos.y + bobY, pos.z - Math.sin(yaw) * bobX);
-    cam.rotation.set(pitch + Math.sin(bobPhase * 2 + 0.6) * 0.0032 * moveF, yaw, Math.sin(bobPhase) * 0.0035 * moveF);
-    cam.fov = baseFov + moveF * 1.4;
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld(true);
-    rig.position.copy(cam.position);
-    rig.quaternion.copy(cam.quaternion);
-    rig.updateMatrixWorld(true);
-
-    // araba ətalətlə yırğalanır: baxışı çevirəndə bir az geridə qalır
-    const dY = Math.atan2(Math.sin(yaw - prevYaw), Math.cos(yaw - prevYaw)), dP = pitch - prevPitch;
-    prevYaw = yaw; prevPitch = pitch;
-    lagYaw = clamp(lagYaw + dY * 0.5, -0.16, 0.16);
-    lagPitch = clamp(lagPitch + dP * 0.4, -0.1, 0.1);
-    const decay = Math.exp(-dt * 7);
-    lagYaw *= decay; lagPitch *= decay;
-
-    // nişangahın (kilid yoxdursa kursorun) altındakı məhsul işıqlanır
-    stock.update(cam, REACH);
-    hits.push(till.hit);
-    const near = pos.x >= PAD.x0 && pos.x <= PAD.x1 && pos.z >= PAD.z0 && pos.z <= PAD.z1;
-    if (near !== atTill) {
-      atTill = near;
-      o.onZone(near);
-      if (near) till.cashier.wave();
+    lastTime = time;
+    dirty = false;
+    if (!state.paused) {
+      t += dt;
+      if (state.leaving) walkOutside(dt);
+      else if (state.panel) {
+        dx = dz = 0;
+        sfx.roll(0);
+        cam.position.copy(pos);
+        cam.rotation.set(pitch, yaw, 0);
+        cam.updateMatrixWorld(true);
+      } else {
+        // Move in small increments on slower devices so the cart can't cross a collision boundary.
+        const steps = Math.ceil(dt / 0.05);
+        for (let i = 0; i < steps; i++) step(dt / steps);
+      }
+      if (transfer) {
+        const u = Math.min(1, (transfer.elapsed += dt) / 0.345);
+        const q = u * u * (3 - 2 * u);
+        transfer.mesh.position.lerpVectors(from, to, q);
+        transfer.mesh.position.y += Math.sin(q * Math.PI) * 0.122;
+        if (u >= 1) transfer = null;
+      }
+      animateScan(dt);
+      world.update(dt, t, pos);
+      info.update(dt, t, pos, state.reduce);
+      const now = nearby(pos.x, pos.z);
+      if (now !== active) {
+        active = now;
+        o.stop(now);
+      }
+      if (rollTime > 0) {
+        rollTime -= dt;
+        for (const r of rolls) {
+          if (Math.abs(pos.z - r.tail.parent!.position.z) < 1.4) {
+            r.tube.rotation.y += dt * 6;
+            r.tail.scale.y = 1 + Math.sin(Math.max(0, rollTime) * 6) * 0.7;
+          }
+        }
+      }
+      const printing = state.stage === 'print';
+      if (state.station)
+        scales[state.station - 1].slip.scale.z = printing
+          ? Math.min(1, scales[state.station - 1].slip.scale.z + dt)
+          : 1;
+      clerk.update(dt, t, pos, state.station === 1 ? 0.5 + Math.sin(t * 3) * 0.22 : 0);
+      tills.forEach((a) => a.update(dt, t, pos));
+      sfx.tick(dt);
     }
-    const aim = scan ? null : locked() ? center() : hover;
-    if (held) {
-      // məhsul gözün qarşısına gəlir, böyüyür və yavaş fırlanır
-      held.t = Math.min(1, held.t + dt / 0.5);
-      held.spin += dt * 1.1;
-      const k = 1 - Math.exp(-dt * 9);
-      held.holder.position.lerp(HOLD_AT.clone().applyMatrix4(cam.matrixWorld), k);
-      held.holder.scale.setScalar(1 + (held.base - 1) * ease(held.t));
-      held.holder.quaternion.slerp(cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.18, held.spin, 0))), k);
-      if (frames % 2 === 0) { mark(-1); o.onHover(null, 0, 0); }
-    } else if (aim && !drag?.moved && !paused && frames % 2 === 0) {
-      const hit = cast(aim.cx, aim.cy);
-      const index = hit && hit.distance <= REACH ? (hit.object.userData.index as number) : -1;
-      mark(index);
-      const r = canvas.getBoundingClientRect();
-      o.onHover(index >= 0 ? items[index].id : null, aim.cx - r.left, aim.cy - r.top);
-      canvas.style.cursor = index >= 0 ? 'pointer' : 'default';
+    updateVisibility(state.paused ? 0 : dt);
+    // Reuse the shelf photo queue instead of fetching the whole PLU panel
+    // when the customer puts the first bag on the self-service scale.
+    if (
+      nextPhoto < weighted.length &&
+      tick % 6 === 0 &&
+      !state.panel &&
+      (dest === STOPS.t2 || (state.sale.lines.length > 0 && Math.hypot(pos.x - STOPS.t2.x, pos.z - STOPS.t2.z) < 3))
+    ) {
+      if (P.requestPhoto(weighted[nextPhoto])) nextPhoto++;
     }
-    // seçilmiş məhsulun çərçivəsi yavaşca nəbz vurur
-    if (glow.visible) { const pl = 0.55 + Math.sin(t * 7) * 0.25; glowLine.opacity = 0.8 + pl * 0.2; glowFill.opacity = 0.1 + pl * 0.14; }
 
-    cartBump = Math.max(0, cartBump - dt * 3.2);
-    const bump = Math.sin(cartBump * Math.PI);
-    cartG.scale.setScalar(cartBase.s * (1 + bump * 0.035));
-    cartG.position.set(-lagYaw * 0.55 + bobX * 0.6, cartBase.y - bump * 0.03 + bobY * 0.9 + lagPitch * 0.4, cartBase.z);
-    cartG.rotation.set(cartBase.tilt + lagPitch * 0.6 + bump * 0.04, lagYaw * 0.8, Math.sin(bobPhase) * 0.013 * moveF - lagYaw * 0.25);
-    cartG.updateMatrixWorld(true);
-    // səbətdəki məhsullar yeni yerinə yumşaq sürüşür (məhsul çıxarılanda qalanlar yenidən yığılır)
-    const kk = 1 - Math.exp(-dt * 12);
-    pack.items.forEach((it) => {
-      if (it.obj.parent !== cartG) return;
-      it.obj.position.lerp(it.pos, kk);
-      it.obj.quaternion.slerp(it.quat, kk);
-    });
-
-    for (let i = flying.length - 1; i >= 0; i--) {
-      const fl = flying[i];
-      fl.t += dt / fl.dur;
-      const tt = Math.min(fl.t, 1), e = ease(tt);
-      const s1 = typeof fl.s1 === 'function' ? fl.s1() : fl.s1;
-      fl.obj.position.lerpVectors(fl.from, fl.to(), e);
-      fl.obj.position.y += Math.sin(Math.PI * tt) * (fl.arc ?? 0.12);
-      fl.obj.scale.setScalar(fl.s0 + (s1 - fl.s0) * e);
-      if (fl.q1) fl.obj.quaternion.slerpQuaternions(fl.q0, typeof fl.q1 === 'function' ? fl.q1() : fl.q1, e);
-      if (tt >= 1) { flying.splice(i, 1); fl.done(); }
+    if (++tick % 4 === 0 && !state.paused) {
+      const f = cast(mx, my);
+      if (f?.key !== hover?.key || f?.close !== hover?.close) {
+        hover = f;
+        o.focus(f);
+      }
     }
-    // sparklar
-    sparks.forEach((p) => {
-      if (p.life <= 0) { p.s.material.opacity = 0; return; }
-      p.life -= dt;
-      p.v.y -= 1.6 * dt;
-      p.s.position.add(sparkV.copy(p.v).multiplyScalar(dt));
-      p.s.material.opacity = clamp(p.life / 0.55, 0, 1) * 0.9;
-    });
-
-    world.update(dt, t, pos);
-    till.update(dt, t, cam.position);
-    sideTills.forEach((s) => s.update(dt, t, cam.position));
-    lobby.update(dt, t, cam.position);
-
-    frames++;
+    if (state.held !== null) {
+      const s = specOf(items[state.held].id);
+      const distance = Math.max(0.402, s.h * 1.66, s.w * (cam.aspect < 1 ? 1.88 : 1.46));
+      const z = -Math.max(0.355, distance / zoom);
+      pickTime = Math.max(0, pickTime - dt);
+      heldRoot.position.lerpVectors(origin, v.set(0.018, -0.034, z), 1 - (pickTime / 0.28) ** 2);
+      if (isBake(items[state.held].id)) heldRoot.rotation.set(0.34, spin, 0);
+      else heldRoot.rotation.set(0.04, spin, s.shape === 'long' ? -0.116 : -0.018);
+    }
+    hands.clear();
+    const { sale, carrier, held } = state;
+    const carried =
+      carrier === 'hands' &&
+      !sale.packed &&
+      sale.lines.find((l) => l.uid !== sale.filling && !sale.scanned.includes(l.uid) && l.uid !== state.scaleLine);
+    const bag = sale.roll ? emptyBag : sale.filling !== null ? objects.get(sale.filling) : undefined;
+    const activeHands = (!state.panel || state.leaving) && !state.paused;
+    if (activeHands && bag) {
+      const flat = sale.roll === 'flat';
+      const halfWidth = sale.roll ? 0.12 : 0.155;
+      const reach = Math.min(0.16, Math.max(0.015, cam.aspect * 0.34 - 0.15));
+      const center = held !== null || sale.filling !== null ? -reach : -0.024;
+      const depth = sale.roll ? -0.545 : -0.575;
+      const lip = -0.139 + (state.reduce ? 0 : Math.sin(t * 2.35) * 0.002);
+      bag.position.set(center, lip - (sale.roll ? 0.288 : 0.276), depth);
+      left.at('pinch', center - halfWidth, lip, depth + (flat ? 0 : 0.01), 0.99, 0.42, 0.23);
+      if (held === null && sale.roll)
+        right.at('pinch', center + halfWidth, lip - 0.004, depth + (flat ? 0 : 0.014), 0.94, 0.38, 0.18);
+    } else if (activeHands && carried) {
+      const parcel = objects.get(carried.uid);
+      if (parcel) parcel.visible = held === null;
+      if (parcel?.visible) {
+        const p = parcel.position;
+        if (loose(carried.id) && !['red-cabbage', 'pumpkin-mini'].includes(carried.id)) {
+          left.at('pinch', p.x + 0.008, p.y + 0.227, p.z + 0.012, 1.03, 0.39, 0.12);
+        } else if (isBake(carried.id)) supportTray(carried.id, p, 0, 0, true);
+        else right.support(p, specOf(carried.id).h, specOf(carried.id).d, false);
+      }
+    } else if (activeHands && carrier === 'basket' && basket.visible) {
+      const p = basket.position;
+      left.at('rail', p.x, p.y + 0.41, p.z, 0.58, 0.2, 0.08);
+    } else if (activeHands && held === null && carrier === 'cart' && !parked && Math.abs(turn(yaw, cartYaw)) < 0.75) {
+      handleRotation.copy(cam.quaternion).invert().multiply(cart.quaternion);
+      for (let side = -1; side <= 1; side += 2) {
+        const hand = side < 0 ? left : right;
+        const p = handlePoint.set(side * 0.17, CART_HANDLE.y, CART_HANDLE.z);
+        cam.worldToLocal(cart.localToWorld(p));
+        hand.at('rail', p.x, p.y, p.z, 0.12, 0.055, 0);
+        hand.anchor.quaternion.copy(handleRotation);
+      }
+    }
+    if (activeHands && held !== null) {
+      const item = items[held],
+        s = specOf(item.id),
+        height = s.h * heldRoot.children[0].scale.y;
+      const bottom = v.copy(heldRoot.position);
+      bottom.y -= height * 0.5;
+      if (bottom.z > -0.83) {
+        if (isBake(item.id))
+          supportTray(item.id, heldRoot.position, heldRoot.rotation.x, -height * 0.5 - 0.004, !left.anchor.visible);
+        else right.support(bottom, height, s.d, item.id === 'cucumber');
+      }
+    }
+    R.info.reset();
     R.clear();
     R.render(S, cam);
-    R.clearDepth();
-    R.render(O, cam);
+    cpuMs = performance.now() - begin;
+    if (cpuMs < 12 || tick % 8 === 0) P.upload(time);
   }
-  frame();
-
-  const show = (index: number) => setVisible(index, true);
+  cam.position.copy(pos);
+  cam.rotation.set(pitch, yaw, 0);
+  cam.updateMatrixWorld(true);
+  raf = requestAnimationFrame(frame);
   return {
-    lock,
-    setStick(x, y) { stick.x = paused ? 0 : x; stick.y = paused ? 0 : y; },
-    setMove(m, on) { if (on && !paused) moves.add(m); else moves.delete(m); },
-    confirm,
-    release,
-    putBack(key) {
-      if (scan) return;
-      inCart.delete(key);
-      const it = pack.remove(key);
-      if (!it || it.obj.parent !== cartG) { show(key); return; } // hələ uçuşdadır
-      // arabadan rəfdəki öz yerinə geri uçur
-      const h = it.obj;
-      sfx.put();
-      const from = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3();
-      h.updateWorldMatrix(true, false);
-      h.matrixWorld.decompose(from, q0, sc);
-      O.attach(h);
-      h.position.copy(from);
-      h.quaternion.copy(q0);
-      h.scale.copy(sc);
-      const shelf = items[key], to = new THREE.Vector3(), q1 = new THREE.Quaternion();
-      shelf.matrix.decompose(to, q1, new THREE.Vector3());
-      to.y += specOf(shelf.id).h / 2;
-      flying.push({ obj: h, from, to: () => to, s0: sc.x, s1: 1, q0, q1, t: 0, dur: 0.5, done: () => { detach(h); show(key); } });
-    },
-    checkout(onScan, done) {
-      if (scan || !atTill || !pack.items.length || held) return;
-      moves.clear();
-      stick.x = stick.y = pace.f = pace.s = 0;
-      drag = null;
-      unlock();
-      mark(-1);
-      o.onHover(null, 0, 0);
-      till.resetPos();
-      till.belt(true);
-      till.cashier.say('Barkodlar oxunur…');
-      scan = { keys: pack.items.map(item => item.key), next: 0, elapsed: 0, onScan, done };
-      pack.items.forEach(item => { item.obj.visible = false; });
-    },
-    unscan() {
-      pack.items.forEach(item => { item.obj.visible = true; });
-      till.resetPos();
-    },
-    celebrate(ok) {
-      till.cashier.say(ok ? 'Təşəkkür edirik!' : 'Siyahını bir də yoxlayın.');
-      if (ok) { sfx.win(); till.cashier.wave(); } else sfx.put();
-    },
-    reset() {
-      detach(scan?.object);
-      scan = null;
-      till.belt(false);
-      till.resetPos();
-      if (atTill) o.onZone(false);
-      atTill = false;
-      detach(held?.holder);
-      held = null;
-      flying.splice(0).forEach((fl) => detach(fl.obj));
-      pack.items.forEach((x) => detach(x.obj));
-      pack.clear();
-      inCart.clear();
-      items.forEach((_, i) => show(i));
-      pos.set(SPAWN.x, EYE, SPAWN.z);
-      yaw = prevYaw = SPAWN.yaw;
-      pitch = prevPitch = -0.08;
-      lagYaw = lagPitch = moveF = pace.f = pace.s = stick.x = stick.y = 0;
-      moves.clear();
-    },
-    teleport(x, z, y = yaw, pt = pitch) { pos.set(x, EYE, z); yaw = y; pitch = pt; },
-    setPaused(p, keepHeld) {
-      paused = p;
-      if (p && held && !keepHeld) { const h = held; held = null; detach(h.holder); setVisible(h.index, true); o.onInspect(null, -1); }
-      if (p) { moves.clear(); stick.x = stick.y = 0; drag = null; hover = null; pace.f = pace.s = 0; mark(-1); o.onHover(null, 0, 0); unlock(); } },
-    dispose() {
-      P.dispose();
-      sfx.dispose();
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      document.removeEventListener('pointerlockchange', lockChange);
-      document.removeEventListener('pointerlockerror', lockError);
-      document.removeEventListener('mousemove', look);
-      if (locked()) document.exitPointerLock();
-      window.removeEventListener('keydown', keyDown);
-      window.removeEventListener('keyup', keyUp);
-      window.removeEventListener('blur', clearMoves);
-      canvas.removeEventListener('pointerdown', down);
-      canvas.removeEventListener('pointermove', move);
-      canvas.removeEventListener('pointerup', up);
-      canvas.removeEventListener('pointerleave', leave);
-      canvas.removeEventListener('pointercancel', cancelDrag);
-      canvas.removeEventListener('touchstart', hold);
-      canvas.removeEventListener('contextmenu', noMenu);
-      const geometries = new Set<THREE.BufferGeometry>();
-      const materials = new Set<THREE.Material>();
-      const textures = new Set<THREE.Texture>();
-      for (const root of [S, O, ...overlayCache.values()]) root.traverse(obj => {
-        if (obj instanceof THREE.InstancedMesh) obj.dispose();
-        if (obj instanceof THREE.DirectionalLight && obj.shadow.map instanceof THREE.WebGLRenderTarget) {
-          obj.shadow.map.dispose();
+    // Warm up common shaders and textures at a tiny scissor while the loading screen is up.
+    async prepare() {
+      // The item in hand uses a different shader variant from the instanced shelf mesh.
+      const sample = targets.get('cucumber')?.[0];
+      if (sample) heldRoot.add(model(sample.key));
+      for (const id of [
+        'tendir',
+        'paxlava',
+        'sekerbura',
+        'qogal',
+        'apple',
+        'apple-pink-lady',
+        'apple-granny-smith',
+        'mango',
+        'pear',
+        'orange',
+        'tomato',
+      ]) {
+        const fruit = targets.get(id)?.[0];
+        if (fruit) {
+          heldRoot.add(model(fruit.key));
+          if (isBake(id)) heldRoot.add(details.bakeryWrap(id));
         }
-        const mesh = obj as THREE.Mesh;
-        if (mesh.geometry) geometries.add(mesh.geometry);
-        if (Array.isArray(mesh.material)) mesh.material.forEach(m => materials.add(m));
-        else if (mesh.material) materials.add(mesh.material);
+      }
+      heldRoot.visible = cart.visible = emptyBag.visible = true;
+
+      heldRoot.position.set(0, 0, -0.54);
+      emptyBag.position.set(-0.22, -0.37, -0.54);
+      const start = cam.position.clone(),
+        rotation = cam.rotation.clone();
+      const views = [
+        [11.5, 13.25, 14, 13.1],
+        [LANE_OUT, INNER.z1 - 0.6, LANE_OUT, INNER.z1 + 6],
+        [9, -12, 9, -15],
+        [12, 5, 16, 5],
+        // Warm the busiest turns on the first trip: both ends of drinks, the
+        // dairy fridge and the near and far levels of the produce trays.
+        [3, 8.6, 1, 6.5],
+        [-7, 8.5, -5, 6.4],
+        [-18, -12, -19.3, -12],
+        [-11.86, 9.28, -11.86, 8.32],
+        [-10, 9.9, -15.9, 8],
+        [15.82, 14.8, 15.82, 12.5],
+        [14, 14, 16, 16],
+        [-17, 9, -19, 9],
+        [4, 16, -1, 13],
+        [1, 11, 0, 13],
+        [-11.7, 6.35, -11.7, 7.55],
+        [-6, 11, -7, 13],
+        [-9.4, 10.35, -5.5, 12.9],
+      ];
+      const priceMaps = new Set<THREE.Texture>();
+      for (const { prices } of chunks) {
+        prices.traverse((mesh) => {
+          if (mesh instanceof THREE.Mesh && mesh.material.map) priceMaps.add(mesh.material.map);
+        });
+      }
+      const maps = Array.from(priceMaps);
+      const perView = Math.ceil(maps.length / views.length);
+      try {
+        let poseIndex = 0;
+        for (const [x, z, tx, tz] of views) {
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          if (disposeFlag) return;
+          // Draw both floor variants while loading, before either can be selected in play.
+          for (let i = 0; i < perView && maps.length; i++) R.initTexture(maps.pop()!);
+          P.upload(performance.now());
+          world.fastFloor(poseIndex === 1);
+          hands.warmup(poseIndex++);
+          cam.position.set(x, eye, z);
+          cart.position.set(x, 0.43, z - 0.98);
+          cam.lookAt(tx, 1.03, tz);
+          cam.updateMatrixWorld(true);
+          updateVisibility();
+          R.setScissor(0, 0, 2, 2);
+          R.setScissorTest(true);
+          R.clear();
+          R.render(S, cam);
+          R.setScissorTest(false);
+        }
+        // Run the actual entry view once at its final resolution while the loading
+        // screen is still up. This warms the full-size attachments as well as shaders.
+        heldRoot.visible = cart.visible = emptyBag.visible = false;
+        hands.clear();
+        cam.position.copy(start);
+        cam.rotation.copy(rotation);
+        cam.updateMatrixWorld(true);
+        updateVisibility();
+        R.clear();
+        R.render(S, cam);
+        // Let queued uploads and shader work finish without blocking input via gl.finish().
+        if (R.capabilities.isWebGL2) {
+          const gl = R.getContext() as WebGL2RenderingContext;
+          const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          if (sync) {
+            gl.flush();
+            const deadline = performance.now() + 1200;
+            while (
+              !disposeFlag &&
+              performance.now() < deadline &&
+              gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED
+            ) {
+              await new Promise<void>((done) => requestAnimationFrame(() => done()));
+            }
+            gl.deleteSync(sync);
+          }
+        }
+      } finally {
+        heldRoot.clear();
+        heldRoot.visible = cart.visible = emptyBag.visible = false;
+        hands.clear();
+        cart.position.set(0, 0.43, 0);
+        cam.position.copy(start);
+        cam.rotation.copy(rotation);
+        world.fastFloor(state.quality === 'fast' || state.quality === 'eco');
+        warming = false;
+        cam.updateMatrixWorld(true);
+        dirty = true;
+      }
+    },
+    update,
+    go,
+    toggleCart,
+    nearCart,
+    runScan,
+    cancelWalk,
+    setStick(x: number, y: number) {
+      if (x || y) cancelWalk();
+      stick.x = x;
+      stick.y = y;
+    },
+    interact: () => act(),
+    enableSound: () => sfx.resume(),
+    item: (key: number) => items[key]?.id,
+    nearItem(key: number) {
+      const a = flat[key];
+      return !!a && Math.hypot(pos.x - a.p.x, pos.z - a.p.z) < 1.25;
+    },
+    lock() {
+      sfx.resume();
+      if (!locked && matchMedia('(pointer:fine)').matches) {
+        try {
+          const p = canvas.requestPointerLock();
+          if (p) void p.catch(() => o.message('Baxmaq üçün sürüşdürün'));
+        } catch {
+          o.message('Baxmaq üçün sürüşdürün');
+        }
+      }
+    },
+    face(stop: Stop) {
+      orient(stop === 'info' ? { x: 13.9, y: 1.36, z: 13.81 } : STOPS[stop].look);
+      dirty = true;
+    },
+    pose(): Pose {
+      return { x: pos.x, z: pos.z, yaw, pitch };
+    },
+    reset(p?: Pose) {
+      scanRun = null;
+      tills.forEach((t) => {
+        t.belt(false);
+        t.resetPos();
       });
-      geometries.forEach(g => g.dispose());
-      materials.forEach(m => {
-        const { map, bumpMap, roughnessMap } = m as THREE.MeshStandardMaterial;
-        for (const t of [map, bumpMap, roughnessMap]) if (t) textures.add(t);
-        m.dispose();
+      clear();
+      cancelWalk();
+      stats.reset();
+      active = null;
+      o.stop(null);
+      hover = null;
+      o.focus(null);
+      mx = my = 0;
+      setPark(false);
+      dx = dz = 0;
+      // Old saves can predate the bakery footprint.
+      if (p && blocked(p.x, p.z)) p = undefined;
+      pos.set(p?.x ?? SPAWN.x, eye, p?.z ?? SPAWN.z);
+      yaw = cartYaw = p?.yaw ?? (cam.aspect < 0.88 ? -0.746 : SPAWN.yaw);
+      pitch = p?.pitch ?? -0.11;
+      cam.position.copy(pos);
+      cam.rotation.set(pitch, yaw, 0);
+      dirty = true;
+    },
+    report() {
+      return {
+        ...stats.report(),
+        width: canvas.width,
+        height: canvas.height,
+        textures: R.info.memory.textures,
+        geometries: R.info.memory.geometries,
+      };
+    },
+    dispose() {
+      disposeFlag = true;
+      cancelAnimationFrame(raf);
+      input.abort();
+      ro.disconnect();
+      window.clearTimeout(sizeTimer);
+      unlock();
+      sfx.dispose();
+      P.dispose();
+      detail.dispose();
+      details.dispose();
+      const geometries = new Set<THREE.BufferGeometry>(),
+        materials = new Set<THREE.Material>(),
+        textures = new Set<THREE.Texture>();
+      S.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh) obj.dispose();
+        if (obj instanceof THREE.SkinnedMesh) obj.skeleton.boneTexture?.dispose();
+        if (obj instanceof THREE.DirectionalLight && obj.shadow.map instanceof THREE.WebGLRenderTarget)
+          obj.shadow.map.dispose();
+        const m = obj as THREE.Mesh;
+        if (m.geometry) geometries.add(m.geometry);
+        if (m.material) for (const mat of Array.isArray(m.material) ? m.material : [m.material]) materials.add(mat);
       });
-      textures.forEach(t => t.dispose());
+      for (const mat of materials) {
+        for (const t of Object.values(mat)) if (t instanceof THREE.Texture) textures.add(t);
+        mat.dispose();
+      }
+      geometries.forEach((g) => g.dispose());
+      textures.forEach((t) => t.dispose());
       environment.dispose();
       R.dispose();
-    }
+    },
   };
 }

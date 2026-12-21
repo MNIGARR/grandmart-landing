@@ -5,13 +5,14 @@
 import * as THREE from 'three';
 import { rng, type Kit } from './kit';
 import { ceilingTiles, floorShade, floorTiles, softGlow, wallPaint } from './textures';
-import { BASKETS, CART_BAY, SERVICE, DOOR, INNER, LAMP_LEN, LAMP_X, LAMP_Z, SOLIDS, STORAGE } from './layout';
-import { buildCashier } from './characters';
-import { doorStrip, gateSign, hangingSign } from './signs';
+import { BASKETS, CART_BAY, DOOR, INNER, LAMP_LEN, LAMP_X, LAMP_Z, SOLIDS, STORAGE } from './layout';
+
+import { doorStrip, gateSign } from './signs';
 
 export interface Environment {
   update: (dt: number, t: number, player: THREE.Vector3) => void;
   /** giriş qapısı açılanda/bağlananda çağırılır */
+  fastFloor: (on: boolean) => void;
   onDoor: (cb: (open: boolean) => void) => void;
 }
 
@@ -24,13 +25,13 @@ export function buildEnvironment(k: Kit): Environment {
   /* ---------- işıqlandırma ---------- */
   const hemi = new THREE.HemisphereLight(k.srgb('#fff7ec'), k.srgb('#a8a294'), 0.34);
   S.add(hemi);
-  const key = new THREE.DirectionalLight(k.srgb('#fff2dc'), 0.4);
+  const key = new THREE.DirectionalLight(k.srgb('#fff6ed'), 0.4);
   const radius = Math.hypot(W, D, H) / 2;
   key.target.position.set(cx, H / 2, cz);
   key.position.set(3, 15, 7).setLength(radius + 2).add(key.target.position);
   S.add(key, key.target);
   key.castShadow = !k.lite;
-  key.shadow.mapSize.set(3072, 3072);
+  key.shadow.mapSize.set(1536, 1536);
   Object.assign(key.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: 1, far: 2 * radius + 3 });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.bias = -0.0004;
@@ -50,34 +51,62 @@ export function buildEnvironment(k: Kit): Environment {
 
   /* ---------- döşəmə ---------- */
   const ft = floorTiles(k, W, D);
-  const floorMat = k.lite
-    ? new THREE.MeshStandardMaterial({ map: ft.map, roughnessMap: ft.roughMap, bumpMap: ft.bumpMap, bumpScale: 0.6, roughness: 1, metalness: 0, envMap: k.env, envMapIntensity: 0.3 })
-    : new THREE.MeshPhysicalMaterial({ map: ft.map, roughnessMap: ft.roughMap, bumpMap: ft.bumpMap, bumpScale: 0.6, roughness: 1, metalness: 0, envMap: k.env, envMapIntensity: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.14 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
+  // Floor gloss and shadows are baked into the two decal maps below.
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: ft.map, roughnessMap: ft.roughMap, bumpMap: ft.bumpMap, bumpScale: 0.1,
+    roughness: 1, metalness: 0, envMap: k.env, envMapIntensity: 0.46
+  });
+  // This tier uses the baked floor shading and reflections without a per-pixel
+  // environment lookup, derivative bump mapping or filtered shadow samples.
+  const simpleFloor = new THREE.MeshLambertMaterial({ map: ft.map, color: k.srgb('#fffdfb') });
+  const floor = new THREE.Mesh<THREE.PlaneGeometry,THREE.Material>(new THREE.PlaneGeometry(W, D), floorMat);
+  const fastFloor = (on:boolean) => {
+    floor.material = on ? simpleFloor : floorMat;
+    floor.receiveShadow = !on;
+  };
+  floor.geometry.addEventListener('dispose', () => {
+    if (floor.material !== floorMat) floorMat.dispose();
+    else simpleFloor.dispose();
+    ft.bumpMap.dispose();
+    ft.roughMap.dispose();
+  });
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(cx, 0, cz);
   floor.receiveShadow = true;
+  // Draw opaque surroundings after the shelves, letting early depth testing
+  // reject fragments under counters and behind the merchandise.
+  floor.renderOrder = 90;
   S.add(floor);
 
   const lamps = LAMP_X.flatMap((x) => LAMP_Z.map((z) => ({ x0: x - 0.2, x1: x + 0.2, z0: z - LAMP_LEN / 2 + 0.2, z1: z + LAMP_LEN / 2 - 0.2 })));
   const area = { x0: INNER.x0, x1: INNER.x1, z0: INNER.z0, z1: INNER.z1 };
   const decals = floorShade(k, area, SOLIDS, lamps);
-  const decalGeo = new THREE.PlaneGeometry(W, D);
-  const shadeMesh = new THREE.Mesh(decalGeo, new THREE.MeshBasicMaterial({ map: decals.shadeTex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  shadeMesh.rotation.x = -Math.PI / 2;
-  shadeMesh.position.set(cx, 0.004, cz);
-  shadeMesh.renderOrder = 1;
-  S.add(shadeMesh);
-  const glowMesh = new THREE.Mesh(decalGeo, new THREE.MeshBasicMaterial({ map: decals.glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0.1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  glowMesh.rotation.x = -Math.PI / 2;
-  glowMesh.position.set(cx, 0.006, cz);
-  glowMesh.renderOrder = 2;
-  S.add(glowMesh);
+  // Composite the two existing floor decals in the base pass. The untiled
+  // coordinates are separate from the repeating albedo, bump and gloss maps.
+  for (const material of [floorMat, simpleFloor]) {
+    material.customProgramCacheKey = () => 'market-floor-v1';
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.floorAO = { value: decals.shadeTex };
+      shader.uniforms.floorLights = { value: decals.glowTex };
+      shader.vertexShader = 'varying vec2 vFloor;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n vFloor = uv;');
+      shader.fragmentShader = 'varying vec2 vFloor; uniform sampler2D floorAO, floorLights;\n' +
+        shader.fragmentShader.replace('#include <encodings_fragment>', `#include <encodings_fragment>
+          vec4 lamp = texture2D(floorLights, vFloor);
+          gl_FragColor.rgb *= 1.0 - texture2D(floorAO, vFloor).a;
+          gl_FragColor.rgb += linearToOutputTexel(lamp).rgb * (0.1 * lamp.a);`);
+    };
+  }
+  floor.geometry.addEventListener('dispose', () => {
+    decals.shadeTex.dispose();
+    decals.glowTex.dispose();
+  });
 
   /* ---------- tavan ---------- */
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial({ map: ceilingTiles(k, W, D), color: k.srgb('#e9ebe8') }));
   ceil.rotation.x = Math.PI / 2;
   ceil.position.set(cx, H, cz);
+  ceil.renderOrder = 90;
   S.add(ceil);
 
   // xətti LED panellər (hamısı tək nümunə dəstidir)
@@ -103,11 +132,11 @@ export function buildEnvironment(k: Kit): Environment {
   /* ---------- divarlar ---------- */
   const paintTex = wallPaint(k);
   const paint = k.mat('#ffffff', { map: paintTex, roughness: 0.92, env: 0.12 });
-  const guard = k.mat('#7a7e85', { roughness: 0.6, env: 0.3 });
+  const guard = k.mat('#bfb7aa', { roughness: 0.6, env: 0.3 });
   const trim = k.mat('#2b2d31', { roughness: 0.5, metalness: 0.3 });
   const steelM = k.mat('#b8bec0', { metalness: 0.85, roughness: 0.3, env: 0.9 });
-  const redM = k.mat('#d71920', { roughness: 0.4, env: 0.5 });
-  const goldM = k.mat('#ffd23f', { metalness: 0.45, roughness: 0.3, env: 0.8 });
+  const redM = k.mat('#ba1220', { roughness: 0.45, env: 0.36 });
+  const goldM = k.mat('#ffca17', { metalness: 0.19, roughness: 0.39, env: 0.51 });
   const bulkhead = k.mat('#e4e1da', { roughness: 0.85, env: 0.15 });
   const cove = k.basic('#fff0d0', { toneMapped: false });
   const pilasterM = k.mat('#eceae4', { roughness: 0.8, env: 0.2 });
@@ -125,6 +154,8 @@ export function buildEnvironment(k: Kit): Environment {
     sb(len, 0.12, 0.045, trim, 0, 0.06, 0.0225, { shadow: false });
     sb(len, 0.78, 0.03, guard, 0, 0.51, 0.015, { shadow: false });
     sb(len, 0.055, 0.06, steelM, 0, 0.93, 0.03, { shadow: false });
+    sb(len, 0.102, 0.085, trim, 0, 0.32, 0.043, {shadow:false});
+    for(let x=-len/2+1.18;x<len/2;x+=1.18)sb(.009,.76,.032,guard,x,.512,.022,{shadow:false});
     // brend zolaqları
     sb(len, 0.26, 0.018, redM, 0, 3.55, 0.009, { shadow: false });
     sb(len, 0.035, 0.022, goldM, 0, 3.39, 0.011, { shadow: false });
@@ -170,6 +201,7 @@ export function buildEnvironment(k: Kit): Environment {
       sb(len, 0.12, 0.045, trim, mid, 0.06, 0.0225, { shadow: false });
       sb(len, 0.78, 0.03, guard, mid, 0.51, 0.015, { shadow: false });
       sb(len, 0.055, 0.06, steelM, mid, 0.93, 0.03, { shadow: false });
+      sb(len,.102,.085,trim,mid,.32,.043,{shadow:false});
       sb(len, 0.26, 0.018, redM, mid, 3.55, 0.009, { shadow: false });
       sb(len, 0.035, 0.022, goldM, mid, 3.39, 0.011, { shadow: false });
     };
@@ -193,26 +225,6 @@ export function buildEnvironment(k: Kit): Environment {
 
   /* ---------- giriş: açıq hava, sürüşən şüşə qapılar, günəş işığı ---------- */
   const cxd = (DOOR.x0 + DOOR.x1) / 2, dw = DOOR.x1 - DOOR.x0;
-  const sky = k.canvasTex(512, 256, (g) => {
-    const gr = g.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0, '#6fa9e0'); gr.addColorStop(0.55, '#bfdcf3'); gr.addColorStop(1, '#e6e4da');
-    g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
-    const r = rng(5);
-    g.fillStyle = 'rgba(255,255,255,.9)';
-    for (let i = 0; i < 7; i++) { const x = r() * 512, y = 30 + r() * 80; for (let j = 0; j < 5; j++) { g.beginPath(); g.ellipse(x + j * 18, y + (j % 2) * 6, 34, 14, 0, 0, 7); g.fill(); } }
-    g.fillStyle = 'rgba(95,120,140,.75)';
-    for (let i = 0; i < 12; i++) { const x = i * 46 - 10, h = 40 + r() * 70; g.fillRect(x, 200 - h, 40, h + 60); }
-    g.fillStyle = '#a9aca4'; g.fillRect(0, 214, 512, 42);
-  });
-  const outside = new THREE.Mesh(new THREE.PlaneGeometry(36, 14), new THREE.MeshBasicMaterial({ map: sky, toneMapped: false }));
-  outside.position.set(cxd, 4.4, INNER.z1 + 9);
-  outside.rotation.y = Math.PI;
-  S.add(outside);
-  // çöldə döşəmə (səkisi)
-  const walk = new THREE.Mesh(new THREE.PlaneGeometry(20, 9), new THREE.MeshBasicMaterial({ color: k.srgb('#cfcdc6'), toneMapped: false }));
-  walk.rotation.x = -Math.PI / 2;
-  walk.position.set(cxd, 0.002, INNER.z1 + 4.6);
-  S.add(walk);
   // giriş xalçası
   const mat0 = new THREE.Mesh(new THREE.PlaneGeometry(dw + 0.4, 1.6), new THREE.MeshStandardMaterial({
     roughness: 0.95, metalness: 0,
@@ -304,13 +316,14 @@ export function buildEnvironment(k: Kit): Environment {
   let doorCb: (o: boolean) => void = () => {};
   const base = { hemi: hemi.intensity, key: key.intensity, shaft: 0.38 };
   return {
+    fastFloor,
     onDoor: (cb) => { doorCb = cb; },
     update(dt, t, p) {
       const near = Math.abs(p.x - cxd) < dw / 2 + 1.6 && p.z > INNER.z1 - 3.4;
       open += ((near ? 1 : 0) - open) * (1 - Math.exp(-dt * 3.2));
       doors[0].position.x = cxd - dw / 4 - open * (dw / 2 - 0.1);
       doors[1].position.x = cxd + dw / 4 + open * (dw / 2 - 0.1);
-      if (near !== wasOpen && Math.abs(open - (near ? 0 : 1)) > 0.5) { wasOpen = near; doorCb(near); }
+      if (near !== wasOpen && Math.abs(open - (near ? 1 : 0)) < 0.88) { wasOpen = near; doorCb(near); }
       // yavaş işıq dəyişməsi: buludlar keçir, lampalar "nəfəs alır"
       const cloud = 0.5 + 0.5 * Math.sin(t * 0.21) * Math.sin(t * 0.083 + 1);
       (shaft.material as THREE.MeshBasicMaterial).opacity = base.shaft * (0.55 + cloud * 0.6);
@@ -327,77 +340,27 @@ export function buildEnvironment(k: Kit): Environment {
   };
 }
 
-/** Giriş zonası: müştəri xidmətləri piştaxtası (işçi ilə), arabalar və üst-üstə yığılmış səbətlər. */
+/** Giriş zonasında arabalar və üst-üstə yığılmış səbətlər. */
 export function buildLobby(k: Kit, cart: THREE.Group) {
   const red = k.mat('#c91722');
   const trim = k.mat('#32343a');
-  const cream = k.mat('#ece7da', { roughness: 0.5, env: 0.3 });
-  const top = k.mat('#2a2d31', { roughness: 0.22, metalness: 0.3, env: 0.9 });
-  const steel = k.mat('#b9c0c3', { metalness: 0.9, roughness: 0.28, env: 1 });
-  const gold = k.mat('#ffd23f', { metalness: 0.4, roughness: 0.32, env: 0.8 });
-  const white = k.mat('#f4f4f2', { roughness: 0.5, env: 0.3 });
-
-  // Ön üz giriş zolaqlarına (−x) baxır, işçi arxada (şərqdə) dayanır. Yerli +z müştəri tərəfidir.
-  const desk = new THREE.Group();
-  desk.rotation.y = -Math.PI / 2;
-  const dcx = (SERVICE.x0 + SERVICE.x1) / 2, dcz = (SERVICE.z0 + SERVICE.z1) / 2;
-  k.add(desk, dcx, 0, dcz);
-  desk.updateMatrixWorld(true);
-  const width = SERVICE.z1 - SERVICE.z0, depth = SERVICE.x1 - SERVICE.x0;
-  const r = depth / 2, straight = width - depth;
-  // yumru uclu piştaxta: düz hissə + iki yarımdairə
-  const tmp = new THREE.Matrix4();
-  const cyl = (radius: number, h: number, m: THREE.Material, x: number, y: number) => {
-    const g = new THREE.CylinderGeometry(radius, radius, h, 28);
-    k.sgeo(g, m, tmp.makeTranslation(x, y, 0).premultiply(desk.matrixWorld).clone());
-    g.dispose();
-  };
-  k.sbox(straight, 1, depth - 0.1, cream, 0, 0.5, 0, desk);
-  k.sbox(straight, 0.07, depth, top, 0, 1.035, 0, desk);
-  k.sbox(straight, 0.1, depth - 0.08, trim, 0, 0.05, 0, desk);
-  k.sbox(straight, 0.14, 0.02, red, 0, 0.8, depth / 2 - 0.05, desk);
-  k.sbox(straight, 0.025, 0.024, gold, 0, 0.68, depth / 2 - 0.05, desk, { shadow: false });
-  for (const s of [-1, 1]) {
-    cyl(r - 0.05, 1, cream, s * straight / 2, 0.5);
-    cyl(r, 0.07, top, s * straight / 2, 1.035);
-    cyl(r - 0.04, 0.1, trim, s * straight / 2, 0.05);
-  }
-  // iş yeri: iki monitor (ekranlar işçiyə baxır), klaviatura, müştəri tərəfində kart terminalı
-  for (const x of [-0.6, 0.5]) {
-    k.sbox(0.06, 0.28, 0.06, trim, x, 1.2, 0, desk);
-    k.sbox(0.54, 0.32, 0.05, trim, x, 1.42, 0, desk);
-    k.sbox(0.5, 0.28, 0.01, k.basic('#203955'), x, 1.42, -0.026, desk, { shadow: false });
-    k.sbox(0.34, 0.015, 0.12, trim, x, 1.08, -0.22, desk, { shadow: false });
-  }
-  k.sbox(0.16, 0.04, 0.1, trim, 0, 1.09, 0.24, desk, { rx: -0.35 });
-  // asma lövhə: iki üzlü, piştaxtanın üstündə
-  hangingSign(k, { text: 'MÜŞTƏRİ XİDMƏTLƏRİ', w: 2.9, h: 0.62, x: dcx, y: 3.25, z: dcz, ry: Math.PI / 2, hangers: [-1.2, 1.2] });
-  const logo = new THREE.TextureLoader().load('/brand/megastore-logo.png');
-  logo.encoding = THREE.sRGBEncoding;
-  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.43, 0.52), new THREE.MeshBasicMaterial({ map: logo, transparent: true, toneMapped: false }));
-  k.add(badge, 0, 0.42, depth / 2 - 0.045, desk);
-  // piştaxtanın ucunda broşür dayağı
-  const rx = -(width / 2 + 0.32);
-  for (const x of [-0.17, 0.17]) k.sbox(0.03, 1.5, 0.03, steel, rx + x, 0.75, 0.15, desk, { shadow: false });
-  k.sbox(0.4, 0.04, 0.3, steel, rx, 0.04, 0.15, desk, { shadow: false });
-  [0.5, 0.85, 1.2].forEach((y, i) => {
-    k.sbox(0.36, 0.015, 0.22, steel, rx, y, 0.15, desk, { shadow: false });
-    k.sbox(0.32, 0.2, 0.012, i === 1 ? gold : i === 0 ? red : white, rx, y + 0.12, 0.05, desk, { shadow: false });
-  });
-  k.flush();
-
-  const worker = buildCashier(k, { role: 'Xidmət', greeting: 'Sizə necə kömək edə bilərəm?' });
-  worker.group.position.set(0.2, 0, -(depth / 2 + 0.55));
-  desk.add(worker.group);
-
-  const lanes = 7;
-  for (let i = 0; i < lanes; i++) {
-    const cx = CART_BAY.x0 + (i + 0.5) * (CART_BAY.x1 - CART_BAY.x0) / lanes;
-    for (let j = 0; j < (k.lite ? 1 : 2); j++) {
-      const parked = k.add(cart.clone(), cx, 0.26, CART_BAY.z0 + 0.7 + j * 0.46);
-      parked.rotation.y = Math.PI;
+  const lanes = 6;
+  // Share the metalwork and wheels of every parked cart in this bay.
+  const bay = new THREE.Group()
+  k.S.add(bay)
+  cart.updateMatrixWorld(true)
+  cart.traverse(o=>{
+    if(!(o instanceof THREE.Mesh)) return
+    const copies=new THREE.InstancedMesh(o.geometry,o.material,lanes)
+    copies.frustumCulled=false
+    const offset=new THREE.Matrix4()
+    for(let i=0;i<lanes;i++){
+      const x=CART_BAY.x0+(i+.5)*(CART_BAY.x1-CART_BAY.x0)/lanes
+      offset.makeRotationY(Math.PI).setPosition(x,.43,CART_BAY.z0+.7)
+      copies.setMatrixAt(i,offset.multiply(o.matrixWorld))
     }
-  }
+    bay.add(copies)
+  })
   for (const side of [CART_BAY.x0, CART_BAY.x1]) {
     k.sbox(0.05, 0.8, 0.05, trim, side, 0.4, CART_BAY.z0);
     k.sbox(0.05, 0.06, 1.8, red, side, 0.8, CART_BAY.z0 + 0.9);
@@ -421,7 +384,6 @@ export function buildLobby(k: Kit, cart: THREE.Group) {
   }
   k.flush();
 
-  return {
-    update(dt: number, t: number, player: THREE.Vector3) { worker.update(dt, t, player, 0); }
-  };
+
+  return bay;
 }

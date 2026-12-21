@@ -1,5 +1,5 @@
 import { SHELF_FACES } from '@/data/game';
-import { PRODUCT_BY_ID } from '@/data/products';
+import { PRODUCT_BY_ID } from '@/data/market';
 
 export interface Picked { id: string; key: number }
 

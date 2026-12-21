@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { FONT, rng, shade, type Kit } from './kit';
 import type { Product } from '@/types';
-import { PRODUCTS, PRODUCT_BY_ID } from '@/data/products';
+import { PRODUCTS } from '@/data/products';
+import { PRODUCT_BY_ID } from '@/data/market';
+import { recipes, pastry } from './bakes';
 
 export type Shape = 'box' | 'bag' | 'bottle' | 'jar' | 'can' | 'tray' | 'roll' | 'tub' | 'tube' | 'fruit' | 'banana' | 'long';
 type Pattern = 'stripe' | 'dots' | 'wave' | 'band' | 'plain';
@@ -131,6 +133,18 @@ for (const product of PRODUCTS) {
   };
 }
 
+for (const [id,[w,h,d,color]] of Object.entries(recipes)) {
+  SPEC[id] = {shape:'tray',w,h,d,color,size:'1 ədəd'};
+}
+SPEC.cucumber = {shape:'long',w:.237,h:.042,d:.056,color:'#437639',size:'1 kq'};
+for (const [id,s] of Object.entries(SPEC)) {
+  if (s.shape === 'fruit' && !['red-cabbage','pumpkin-mini','coconut','broccoli'].includes(id)) {
+    s.w*=.59; s.h*=.59; s.d*=.59;
+  }
+  if(id==='pear')s.h=.136;
+  if(id==='mango')s.h=.111;
+  if (['carrot','potato-fry','potato-grill'].includes(id))Object.assign(s,{shape:'bag',w:.18,d:.11,h:.24})
+}
 export const specOf = (key: string): Spec => SPEC[key];
 
 interface Art {
@@ -279,7 +293,29 @@ export interface Proto {
   spec: Spec;
 }
 
-export function createProducts(k: Kit, nameOf: (id: string) => string) {
+export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?: THREE.Mesh, scans=new Map<string,THREE.Mesh>()) {
+  const variants: Record<string,[string,string?]>={
+    apple:['Apple001'],'apple-pink-lady':['Apple002'],'apple-granny-smith':['Apple002','green'],
+    pear:['Pear002'],mango:['Mango001'],
+    orange:['Lemon001','orange'],'orange-turkey':['Lemon001','orange'],mandarin:['Lemon001','orange'],grapefruit:['Lemon001','grapefruit']
+  }
+  const distant = new Map<THREE.BufferGeometry,THREE.BufferGeometry>()
+  const low = new Map<THREE.BufferGeometry,THREE.BufferGeometry>()
+  function register(body:THREE.Mesh,shelf?:THREE.Mesh){
+    if(shelf)low.set(body.geometry,shelf.geometry)
+  }
+  if(cucumber)register(cucumber,scans.get('Cucumber001Shelf'))
+  const materialFor=(scan:THREE.Mesh,tint?:string)=>{
+    const mat=(scan.material as THREE.MeshStandardMaterial).clone()
+    mat.envMap=k.env;mat.envMapIntensity=.28;mat.roughness=.57
+    if(tint==='green'){
+      mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+        float skinLum=dot(diffuseColor.rgb,vec3(.6,.29,.11));
+        diffuseColor.rgb=vec3(.68,1.12,.105)*skinLum+vec3(.025,.042,.003);`)}
+      mat.customProgramCacheKey=()=>'green-apple'
+    }else if(tint)mat.color.set(tint==='orange'?'#ff991e':'#ffc24c').convertSRGBToLinear()
+    return mat
+  }
   const cache = new Map<string, Proto>();
   const geoCache = new Map<string, THREE.BufferGeometry>();
   const q = k.lite ? 0.25 : 0.5;
@@ -307,20 +343,43 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
 
   function requestPhoto(id: string) {
     const draw = pending.get(id);
-    if (!draw || active.size >= (k.lite ? 2 : 5)) return;
+    if (!draw) return true;
+    if (active.size >= (k.lite ? 2 : 3) || completed.length >= 4) return false;
     pending.delete(id);
     const image = new Image();
     active.add(image);
     image.decoding = 'async';
-    image.onload = () => {
-      active.delete(image);
-      draw(image);
-    };
-    image.onerror = () => active.delete(image);
     image.src = PRODUCT_BY_ID[id].img;
+    // onload alone may still decode synchronously at the first drawImage().
+    image.decode().then(() => {
+      if (active.delete(image)) completed.push(() => draw(image));
+    }, () => active.delete(image));
+    return true;
   }
 
+  const completed: (() => void)[] = [];
+  let nextUpload = 0;
+  let idle: number | undefined;
+  function upload(time: number) {
+    if (!completed.length || time < nextUpload || idle !== undefined) return;
+    const draw = () => {
+      idle = undefined;
+      completed.shift()?.();
+      nextUpload = performance.now() + (k.lite ? 70 : 34);
+    };
+    // Crop, read pixels and paint at most one label between frames.
+    if (typeof window.requestIdleCallback === 'function') {
+      idle = window.requestIdleCallback((slot) => {
+        if (slot.timeRemaining() >= 2 || slot.didTimeout) draw();
+        else idle = window.requestIdleCallback(draw, { timeout: 120 });
+      }, { timeout: 120 });
+    } else draw();
+  }
   function dispose() {
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+    low.forEach((_,g)=>g.dispose());low.clear()
+    distant.forEach((g,near)=>{g.dispose();near.dispose()});distant.clear()
+    completed.length=0
     pending.clear();
     active.forEach(image => {
       image.onload = image.onerror = null;
@@ -369,7 +428,7 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
 
   const lathe = (key: string, pts: [number, number][]) => {
     let g = geoCache.get(key);
-    if (!g) { g = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), k.lite ? 10 : 18); geoCache.set(key, g); }
+    if (!g) { g = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), k.lite ? 8 : 12); geoCache.set(key, g); }
     return g;
   };
 
@@ -387,7 +446,21 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
     const lw = 256;
     const aspect = (w: number, h: number) => Math.min(512, Math.max(128, Math.round((lw * h) / w)));
 
-    if (s.shape === 'box') {
+    const variant=variants[key],scan=variant&&scans.get(variant[0])
+    if (recipes[key]) {
+      const food=pastry(key);
+      const display=pastry(key,true);
+      low.set(food,display);
+      distant.set(display,pastry(key,true,true));
+      part(food,k.mat('#ffffff',{vertexColors:true,roughness:key==='paxlava'?.36:.78,metalness:0}));
+    } else if(scan){
+      register(scan,scans.get(variant[0]+'Shelf'))
+      const mesh=part(scan.geometry,materialFor(scan,variant[1]))
+      mesh.scale.set(s.w,s.h,s.d)
+    } else if (key==='cucumber' && cucumber){
+      const model=part(cucumber.geometry,cucumber.material)
+      model.scale.set(.78,.94,.88)
+    } else if (s.shape === 'box') {
       const front = new THREE.MeshStandardMaterial({ map: labelTex(lw, aspect(s.w, s.h), key, s, (g, a) => drawFront(g, 0, 0, lw, aspect(s.w, s.h), a)), roughness: 0.38, metalness: 0.02, envMap: k.env, envMapIntensity: 0.5 });
       const side = sideMat(shade(s.color, -0.08));
       const back = new THREE.MeshStandardMaterial({ map: backTex(s.color), roughness: 0.5, envMap: k.env, envMapIntensity: 0.3 });
@@ -454,7 +527,7 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
         const geos: THREE.BufferGeometry[] = [];
         for (let i = 0; i < 4; i++) {
           const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.16, 0.09, 0), new THREE.Vector3(0, -0.035, 0), new THREE.Vector3(0.16, 0.1, 0));
-          const tg = new THREE.TubeGeometry(curve, 18, 0.028, 8).toNonIndexed();
+          const tg = new THREE.TubeGeometry(curve, 12, 0.028, 6).toNonIndexed();
           const pos = tg.attributes.position as THREE.BufferAttribute;
           const col = new Float32Array(pos.count * 3);
           for (let v = 0; v < pos.count; v++) {
@@ -479,16 +552,22 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
       })();
       part(g0, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, envMap: k.env, envMapIntensity: 0.3 }), 0, 0);
     } else if (s.shape === 'long') {
-      const r = s.w / 2;
-      const pts: [number, number][] = [[0, 0], [r * 0.7, 0.002], [r, r * 0.6], [r, s.h - r * 0.7], [r * 0.7, s.h - 0.002], [0, s.h]];
-      part(lathe(`long:${s.w}:${s.h}`, pts), k.mat(s.color, { roughness: 0.4, env: 0.4 }), 0, 0);
+      const geo=new THREE.SphereGeometry(1,12,10),p=geo.attributes.position
+      for(let i=0;i<p.count;i++){
+        const y=p.getY(i),t=(y+1)*.5
+        const r=key==='pepper-carliston'?.56+t*.55:1
+        p.setXYZ(i,p.getX(i)*s.w*.47*r+Math.sin(t*Math.PI)*s.w*.09,t*s.h,p.getZ(i)*s.d*.46*r)
+      }
+      geo.computeVertexNormals()
+      part(geo,k.mat(s.color,{roughness:.5,env:.24}))
+      part(new THREE.CylinderGeometry(.003,.006,.022,6),k.mat('#4b6b2b'),0,s.h,0)
     } else {
       // meyvə
       const fr = s.w / 2;
       const gk = `fruit:${key}`;
       let g0 = geoCache.get(gk);
       if (!g0) {
-        const sg = new THREE.SphereGeometry(fr, k.lite ? 9 : 14, k.lite ? 7 : 10);
+        const sg = new THREE.SphereGeometry(fr, k.lite ? 8 : 11, k.lite ? 6 : 8);
         const p = sg.attributes.position as THREE.BufferAttribute;
         const col = new Float32Array(p.count * 3);
         const r2 = rng((s.seed ?? 1) * 7919);
@@ -500,7 +579,7 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
           // alma/pomidor: yuxarıda çökəklik, aşağıda yastılanma
           const dimple = ny > 0.75 ? (ny - 0.75) * 0.9 : 0;
           const squash = ny < -0.6 ? 1 - (-0.6 - ny) * 0.3 : 1;
-          const bump = key === 'orange' ? 1 + (Math.sin(x * 190) * Math.sin(z * 170) * 0.012) : 1;
+          const bump = key==='tomato'?1+.051*Math.cos(Math.atan2(z,x)*6)*Math.abs(ny):key === 'orange' ? 1 + (Math.sin(x * 190) * Math.sin(z * 170) * 0.012) : 1;
           const sc = (1 - dimple * 0.4) * squash * bump;
           p.setXYZ(i, x * sc, (y - dimple * fr * 0.18) * (s.h / s.w), z * sc);
           // rəng: qırmızı almada sarı yanaq
@@ -510,14 +589,40 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
         }
         sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
         sg.computeVertexNormals();
-        sg.deleteAttribute('uv');
+
         g0 = sg;
         geoCache.set(gk, g0);
       }
-      part(g0, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: key === 'orange' ? 0.62 : 0.3, envMap: k.env, envMapIntensity: key === 'orange' ? 0.2 : 0.55 }), 0, s.h / 2);
+      if (key.startsWith('apple')||key==='pear') {
+        part(new THREE.CylinderGeometry(.0015,.0025,.019,5),k.mat(key==='tomato'?'#385d1c':'#543620'),.002,s.h*.982,0).rotation.z=-.28
+        const leaf=part(new THREE.SphereGeometry(1,7,4),k.mat('#45632a'),.009,s.h*.977,0)
+        leaf.scale.set(.011,.0015,.005);leaf.rotation.z=.37
+      }
+      const skinMap=k.canvasTex(128,128,g=>{
+        const random=rng(s.seed??5)
+        g.fillStyle='#fff';g.fillRect(0,0,128,128)
+        for(let i=0;i<1100;i++){
+          g.globalAlpha=.06+random()*.22
+          g.fillStyle=i%2?'#a38861':'#847252'
+          const a=random()*1.5+.25
+          g.fillRect(random()*128,random()*128,a,a)
+        }
+      })
+      part(g0, new THREE.MeshStandardMaterial({vertexColors:true,map:skinMap,roughness:key==='tomato'?.37:.63,envMap:k.env,envMapIntensity:.32}),0,s.h/2);
       // sap və ya çiçək hissəsi
-      if (key === 'tomato') part(new THREE.CylinderGeometry(0.03, 0.018, 0.012, 5), k.mat('#3d6b1f'), 0, s.h * 0.96, 0, false);
-      else if (key !== 'orange') part(new THREE.CylinderGeometry(0.006, 0.008, 0.04, 6), k.mat('#4d3b1f'), 0, s.h * 0.98, 0, false);
+      if (key === 'tomato'){
+        const verts:number[]=[]
+        for(let j=0;j<6;j++){
+          const angle=j*Math.PI/3,dx=Math.cos(angle),dz=Math.sin(angle)
+          const r=.021+.006*Math.cos(7*j)
+          verts.push(0,.002,0,dx*.008-dz*.005,.005,dz*.008+dx*.005,dx*r,-.002,dz*r, 0,.002,0,dx*r,-.002,dz*r,dx*.008+dz*.005,.005,dz*.008-dx*.005)
+        }
+        const leaves=new THREE.BufferGeometry()
+        leaves.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));leaves.computeVertexNormals()
+        const stem=k.mat('#486321',{side:THREE.DoubleSide,roughness:.84})
+        part(leaves,stem,0,s.h*.968)
+        part(new THREE.CylinderGeometry(.0015,.003,.016,5),stem,0,s.h*1.06).rotation.z=.29
+      }
     }
     return { group: grp, spec: s };
 
@@ -546,7 +651,7 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
       const neck = r * 0.34;
       const pts: [number, number][] = [[0, 0], [r * 0.8, 0], [r * 0.97, h * 0.012], [r, h * 0.05], [r, h * 0.64], [r * 0.95, h * 0.72], [r * 0.7, h * 0.78], [neck * 1.15, h * 0.83], [neck, h * 0.86], [neck, h * 0.9], [0, h * 0.9]];
       part(lathe(`bottle:${key}`, pts), body, 0, 0);
-      part(new THREE.CylinderGeometry(neck * 1.25, neck * 1.25, h * 0.1, 20), capMat, 0, h * 0.945);
+      part(new THREE.CylinderGeometry(neck * 1.25, neck * 1.25, h * 0.1, 12), capMat, 0, h * 0.945);
       labelTop = 0.14; labelH = 0.5;
       if (key === 'fairy' || key === 'pure-sense-soap' || key === 'gliss-liquid-silk' || (s.pattern === 'wave' && PRODUCT_BY_ID[key].cat === 'home')) {
         // pompa/ağız: kiçik burun
@@ -555,15 +660,15 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
     } else if (s.shape === 'jar') {
       const pts: [number, number][] = [[0, 0], [r * 0.9, 0], [r, h * 0.04], [r, h * 0.84], [r * 0.94, h * 0.88], [r * 0.94, h * 0.9], [0, h * 0.9]];
       part(lathe(`jar:${key}`, pts), body, 0, 0);
-      part(new THREE.CylinderGeometry(r * 0.99, r * 0.99, h * 0.1, 32), capMat, 0, h * 0.95);
-      part(new THREE.TorusGeometry(r * 0.99, h * 0.008, 6, 32), capMat, 0, h * 0.9, 0, false).rotation.x = Math.PI / 2;
+      part(new THREE.CylinderGeometry(r * 0.99, r * 0.99, h * 0.1, 14), capMat, 0, h * 0.95);
+      part(new THREE.TorusGeometry(r * 0.99, h * 0.008, 4, 14), capMat, 0, h * 0.9, 0, false).rotation.x = Math.PI / 2;
       labelTop = 0.12; labelH = 0.6;
     } else if (s.shape === 'tub') {
       // yuxarıda genişlənən qab, folqa qapaq
       const rb = r * 0.82;
       const pts: [number, number][] = [[0, 0], [rb * 0.92, 0], [rb, h * 0.03], [r, h * 0.94], [0, h * 0.94]];
       part(lathe(`tub:${key}`, pts), body, 0, 0);
-      part(new THREE.CylinderGeometry(r * 1.03, r * 1.03, h * 0.045, 32), k.mat(s.accent ?? '#2f8f4e', { roughness: 0.25, metalness: 0.5, env: 0.9 }), 0, h * 0.965);
+      part(new THREE.CylinderGeometry(r * 1.03, r * 1.03, h * 0.045, 14), k.mat(s.accent ?? '#2f8f4e', { roughness: 0.25, metalness: 0.5, env: 0.9 }), 0, h * 0.965);
       rad = r; labelTop = 0.08; labelH = 0.72;
     } else if (s.shape === 'can') {
       const pts: [number, number][] = [[0, 0], [r * 0.82, 0], [r * 0.9, h * 0.015], [r, h * 0.045], [r, h * 0.93], [r * 0.9, h * 0.97], [r * 0.82, h]];
@@ -595,7 +700,7 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
     });
     const lh = h * labelH;
     const ly = (s.shape === 'bottle' || s.shape === 'jar' || s.shape === 'tub' || s.shape === 'can' ? h * labelTop : h * 0.1) + lh / 2;
-    part(new THREE.CylinderGeometry(rad * (s.shape === 'tub' ? 0.99 : 1.012), rad * (s.shape === 'tub' ? 0.85 : 1.012), lh, k.lite ? 10 : 18, 1, true, -Math.PI, Math.PI * 2), labelMat, 0, ly, 0, false);
+    part(new THREE.CylinderGeometry(rad * (s.shape === 'tub' ? 0.99 : 1.012), rad * (s.shape === 'tub' ? 0.85 : 1.012), lh, k.lite ? 8 : 12, 1, true, -Math.PI, Math.PI * 2), labelMat, 0, ly, 0, false);
   }
 
   const mergeGeos = (list: THREE.BufferGeometry[]) => {
@@ -621,7 +726,7 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
 
   /** təsadüfi ox ətrafında kiçik meyl: meyvələr və yığılmış məhsullar eyni görünməsin */
   const jitter = (spec: Spec) => {
-    const fruit = spec.shape === 'fruit' || spec.shape === 'long';
+    const fruit = spec.shape === 'fruit';
     return {
       yaw: (rand() - 0.5) * (fruit ? 6.28 : spec.shape === 'bottle' || spec.shape === 'jar' || spec.shape === 'can' || spec.shape === 'tub' ? 0.9 : 0.16),
       dx: (rand() - 0.5) * (fruit ? 0.025 : 0.012),
@@ -634,5 +739,5 @@ export function createProducts(k: Kit, nameOf: (id: string) => string) {
     pending.set(id, draw);
   }
 
-  return { prototype, jitter, requestPhoto, onProducePhoto, dispose };
+  return { distantGeometry:(g:THREE.BufferGeometry)=>distant.get(g)??g,stockGeometry:(g:THREE.BufferGeometry)=>low.get(g)??g,prototype, jitter, requestPhoto, onProducePhoto, dispose, upload };
 }

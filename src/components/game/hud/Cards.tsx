@@ -3,7 +3,7 @@ import { CameraButton } from '@/components/camera/CameraButton';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { CAMERA_TEXT } from '@/data/camera';
 import { GAME_LEVELS } from '@/data/game';
-import { PRODUCT_BY_ID } from '@/data/products';
+import { PRODUCT_BY_ID } from '@/data/market';
 import { money } from '@/lib/format';
 import { Glyph, Star } from './Glyph';
 import { clock, name, starsFor, type Picked } from './util';
