@@ -26,10 +26,15 @@ export default function ServicePage() {
             <dl>
               <dt>{contact.addressLabel}</dt>
               <dd>{contact.address}</dd>
-              <dt>{contact.callLabel}</dt>
-              <dd><a href={`tel:${contact.call}`}>{contact.call}</a></dd>
             </dl>
-            <h3 className="svc__stores-title">{contact.storesTitle} <span>{contact.stores.length}</span></h3>
+            {/* qaynar xətt solda, filialların başlığı sağda – eyni sətirdə */}
+            <div className="svc__line">
+              <dl>
+                <dt>{contact.callLabel}</dt>
+                <dd><a href={`tel:${contact.call}`}>{contact.call}</a></dd>
+              </dl>
+              <h3 className="svc__stores-title">{contact.storesTitle} <span>{contact.stores.length}</span></h3>
+            </div>
             <StoreLocator />
           </section>
           <section className="svc__card svc__card--rent">
