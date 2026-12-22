@@ -489,7 +489,8 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
 .mk-item b{color:var(--mint);white-space:nowrap}
 .market .mk-alert{color:#ffcd9a;padding:8px}
 .mk-top,.mk-actions,.mk-dock{display:flex;align-items:center;gap:8px;position:absolute}
-.mk-top{top:var(--gt);right:var(--gxr)}
+.mk-top{top:var(--gt);right:var(--gxr);z-index:5}
+.mk-top .mk-plan.is-open{background:var(--gold);color:#191f1b}
 .mk-aim,.mk-focus,.mk-actions,.mk-note,.mk-hint{position:absolute;left:50%;transform:translateX(-50%)}
 .mk-aim{width:7px;height:7px;top:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #21272480;border-radius:50%;box-shadow:0 0 2px #0008;pointer-events:none}
 .mk-aim[data-hot=true]{background:var(--gold);width:12px;height:12px}
@@ -534,6 +535,38 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
 .mk-floor{grid-template-columns:repeat(3,1fr);gap:6px}
 .mk-floor>*{padding:11px 3px;background:#ffffff12;border-radius:6px;font-size:12px;text-align:center}
 .mk-floor b{color:var(--gold)}
+/* Zalın planı açıq olanda da yerimək olur: yalnız panel klikləri tutur, qalanı 3D səhnəyə keçir. */
+.mk-back.mk-roam{pointer-events:none;background:transparent;padding-top:calc(var(--gt) + 58px)}
+.mk-back.mk-roam .mk-panel{pointer-events:auto;max-height:calc(100cqh - var(--gt) - 72px)}
+/* Zalın planı: xəritə / siyahı seçimi və yuxarıdan görünüş */
+/* Plan paneli: yumru kiçik xəritə (oyunçu mərkəzdə); toxunanda böyük xəritə açılır */
+.mk-plan-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mk-panel .mk-minimap{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:0;background:none;border:0;box-shadow:none;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);cursor:pointer}
+.mk-minimap .mk-map-round{width:72px;height:72px;max-height:none;border-radius:50%;box-shadow:0 0 0 2px var(--gold),0 6px 16px #0006;pointer-events:none;transition:transform .15s}
+.mk-minimap:hover .mk-map-round,.mk-minimap:focus-visible .mk-map-round{transform:scale(1.06)}
+/* Kiçik dairədə yazılar oxunmur: yalnız rəflər, nöqtələr, məhsullar və oyunçu qalır. */
+.mk-map-round text,.mk-map-round title{display:none}
+.mk-map{display:block;width:100%;height:auto;max-height:46cqh;background:#0c1311;border-radius:12px;user-select:none;-webkit-user-select:none}
+.mk-map text{font-weight:700;font-size:1px;font-family:inherit;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.mk-map-floor{fill:#1a2421;stroke:#5d6e66;stroke-width:.25}
+.mk-map-door{stroke:var(--gold);stroke-width:.6;stroke-linecap:round}
+.mk-map-block{fill:#2b3632}
+.mk-map-block.is-closed{fill:#3a2a2a}
+.mk-map-till{fill:#56636a}
+.mk-map-shelf{opacity:.82;cursor:pointer;transition:opacity .15s}
+.mk-map-shelf:hover{opacity:1}
+.mk-map .mk-map-label{fill:#fff;font-size:1.05px;paint-order:stroke;stroke:#0c1311;stroke-width:.32px;stroke-linejoin:round}
+.mk-map .mk-map-note{fill:#9fb0a7;font-size:.9px}
+.mk-map-stop{cursor:pointer}
+.mk-map-stop circle{fill:#0c1311;stroke:#9fd8b6;stroke-width:.22}
+.mk-map .mk-map-stop text{fill:#cfe9da;font-size:.85px;paint-order:stroke;stroke:#0c1311;stroke-width:.28px}
+.mk-map-stop:hover circle{fill:#9fd8b6}
+.mk-map-goal{cursor:pointer}
+.mk-map-goal circle{fill:var(--gold);stroke:#191f1b;stroke-width:.2}
+.mk-map .mk-map-goal text{fill:#191f1b;font-size:.95px}
+.mk-map-goal.is-done circle{fill:#38d977}
+.mk-map-me circle{fill:#3aa0ff40;stroke:#3aa0ff;stroke-width:.18}
+.mk-map-me path{fill:#fff;stroke:#1a5fa8;stroke-width:.12;stroke-linejoin:round}
 .mk-row,.mk-block,.mk-paper,.mk-weight{display:flex;gap:6px}
 .mk-row{justify-content:space-between;align-items:center;border-bottom:1px dashed #91a49980;padding:5px 0;font-size:14px}
 .mk-row b{white-space:nowrap}
@@ -573,7 +606,7 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
   --gt: max(10px, env(safe-area-inset-left));
   --gb: max(10px, env(safe-area-inset-right));
 }
-.market .mk-rotate, .mk-touch-help { display:none }
+.market .mk-rotate, .mk-touch-help, .market .mk-touch-only { display:none }
 .market .mk-rotate svg { width:21px; height:21px; color:var(--gold) }
 .market.reduced *{transition:none!important;animation:none!important}
 .market .mk-actions .mk-cta {background:var(--gold);color:#191f1b}
@@ -587,6 +620,8 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
   .mk-brand .mk-rotate span {color:inherit; font:inherit; letter-spacing:0}
   .mk-brand > span, .market .mk-mouse, .mk-hint, .mk-key-help {display:none}
   .mk-touch-help {display:block}
+  /* The joystick side only matters with the touch joystick. */
+  .market .mk-touch-only {display:revert}
   .market .mk-dismiss {display:inline-flex;min-width:44px;min-height:44px;margin-left:auto;padding:8px}
   .mk-dismiss svg {width:20px;height:20px}
   .market .mk-brand:has(.mk-dismiss) {border:0;padding:0}
@@ -638,7 +673,7 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
     .market .mk-list .mk-item {font-size:11px}
     .market .mk-top {gap:4px}
     .market .mk-top button {padding:6px;gap:3px;font-size:12px}
-    .mk-top button[aria-label="Plan"] span {display:none}
+    .mk-top button[aria-label="Zalın planı"] span {display:none}
     .market .mk-actions button {flex:auto}
     .market .mk-actions.mk-glass > div {flex-basis:100%;text-align:center}
     .market .mk-actions.mk-glass > button {flex:1;padding:6px}

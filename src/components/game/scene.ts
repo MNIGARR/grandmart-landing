@@ -29,7 +29,8 @@ import { localVector, pickPoint, type Turn } from './orientation';
 export { loadPeople };
 export type Pose = { x: number; z: number; yaw: number; pitch: number };
 export type Stage = 'idle' | 'settle' | 'select' | 'price' | 'print' | 'stick';
-export type Focus = { id: string; key: number; close: boolean } | null;
+/** back: the ray rests on the empty spot of a piece already in the basket, so a click returns it. */
+export type Focus = { id: string; key: number; close: boolean; back?: boolean } | null;
 export type View = {
   turn: Turn;
   sale: Sale;
@@ -41,6 +42,8 @@ export type View = {
   leaving: boolean;
   paused: boolean;
   panel: boolean;
+  /** The open panel (the hall map) still lets the player walk and look around. */
+  roam: boolean;
   sidePanel: boolean;
   guide: boolean;
   guideItem: string | null;
@@ -53,6 +56,7 @@ interface Options {
   canvas: HTMLCanvasElement;
   focus: (v: Focus) => void;
   pick: (id: string, key: number) => void;
+  restore: (key: number) => void;
   stop: (s: Stop | null) => void;
   action: () => void;
   cross: () => void;
@@ -176,6 +180,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     leaving: false,
     paused: true,
     panel: false,
+    roam: false,
     sidePanel: false,
     guide: false,
     guideItem: null,
@@ -270,18 +275,15 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     for (const l of sale.lines) {
       const g = details.parcel(l, model, l.uid === sale.filling);
       objects.set(l.uid, g);
+      heights.set(l.uid, new THREE.Box3().setFromObject(g).max.y);
       const scanning = sale.scanned.indexOf(l.uid);
-      if (sale.packed) {
+      // A single piece taken out of the basket to be returned is shown in the hand only.
+      if (sale.packed || (state.held !== null && l.items.length === 1 && l.items[0].key === state.held)) {
         g.visible = false;
       } else if (scanning >= 0 && sale.lane) {
         const index = scanning;
-        const parent = tills[sale.lane - 1].group;
-        parent.add(g);
-        g.position.set(
-          0.33 + (index % 3) * 0.24,
-          1.02 + Math.floor(index / 6) * 0.2,
-          (Math.floor(index / 3) % 2) * 0.26,
-        );
+        tills[sale.lane - 1].group.add(g);
+        packedSlot(index, g.position);
       } else if (l.uid === state.scaleLine && state.station) {
         scales[state.station - 1].root.add(g);
         g.position.set(0, 0.998, 0.06);
@@ -312,7 +314,28 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
   const packed = k.box(0.32, 0.314, 0.2, k.mat('#bc8c5e', { roughness: 0.88 }), 0, 0.03, 0, cart, false);
   const top = k.box(0.307, 0.009, 0.19, k.mat('#78543b'), 0, 0.16, 0, packed, false);
   top.name = 'package';
-  const scanV = new V();
+  const scanV = new V(),
+    scanEnd = new V(),
+    scanTo = new V();
+  // Packing area past the scanner: two rows of three spots between the customer display and the
+  // paper bags, standing on the counter top; later goods stack on whatever already stands there.
+  const PACK_TOP = 0.958,
+    BELT_TOP = 0.999,
+    PACK: [number, number][] = [
+      [0.32, -0.18],
+      [0.32, 0.06],
+      [0.32, 0.28],
+      [0.56, -0.18],
+      [0.56, 0.06],
+      [0.56, 0.28],
+    ];
+  const heights = new Map<number, number>();
+  function packedSlot(index: number, out: THREE.Vector3) {
+    const [x, z] = PACK[index % PACK.length];
+    let y = PACK_TOP;
+    for (let i = index % PACK.length; i < index; i += PACK.length) y += (heights.get(state.sale.scanned[i]) ?? 0.1) + 0.002;
+    return out.set(x, y, z);
+  }
   let scanRun: { id: number; lane: 1 | 2; t: number; done: () => void } | null = null;
   function runScan(uid: number, lane: 1 | 2, done: () => void) {
     const obj = objects.get(uid),
@@ -322,6 +345,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     const till = tills[lane - 1];
     till.group.attach(obj);
     scanV.copy(obj.position);
+    packedSlot(state.sale.scanned.length, scanTo);
     scanRun = { id: uid, lane, t: 0, done };
     till.belt(true);
     return true;
@@ -336,15 +360,28 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     }
     const t = (run.t += dt);
     if (t < 0.43) {
-      obj.position.lerpVectors(scanV, v.set(BELT.start, BELT.y, BELT.lane), t / 0.43);
-      obj.position.y += Math.sin((Math.PI * t) / 0.43) * 0.23;
+      // Lift out of the basket and set down flat on the belt.
+      const u = t / 0.43;
+      obj.position.lerpVectors(scanV, v.set(BELT.start, BELT_TOP, BELT.lane), u);
+      obj.position.y += Math.sin(Math.PI * u) * 0.23;
+      obj.rotation.x *= 0.8;
       obj.rotation.y *= 0.8;
-    } else {
+      obj.rotation.z *= 0.8;
+    } else if (t < 1.04) {
+      // Ride the belt, then glide over the scanner glass (just above it, never into the housing).
       const u = clamp((t - 0.43) / 0.6, 0, 1);
-      obj.position.set(BELT.start + (BELT.scanner - BELT.start) * u, BELT.y + 0.05 * u, BELT.lane - 0.22 * u);
-      obj.rotation.set(0.12 * u, -u * 1.08, 0.09 * u);
+      obj.position.set(BELT.start + (BELT.scanner - BELT.start) * u, BELT_TOP + 0.022 * u * u, BELT.lane);
+      obj.rotation.set(0, -0.35 * u, 0);
+    } else {
+      // Past the scanner: slide onto its own spot in the packing area, upright again.
+      const u = clamp((t - 1.04) / 0.46, 0, 1),
+        e = u * u * (3 - 2 * u);
+      scanEnd.set(BELT.scanner, BELT_TOP + 0.022, BELT.lane);
+      obj.position.lerpVectors(scanEnd, scanTo, e);
+      obj.position.y += Math.sin(Math.PI * u) * 0.07;
+      obj.rotation.set(0, -0.35 * (1 - e), 0);
     }
-    if (t > 1.04) {
+    if (t > 1.5) {
       scanRun = null;
       tills[run.lane - 1].belt(false);
       run.done();
@@ -578,6 +615,17 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     hits.length = 0;
     ray.intersectObjects(stock.hits, false, hits);
     const hit = hits.find((a) => a.object.visible);
+    const gap = hits[0];
+    if (gap && !gap.object.visible) {
+      // Aiming at the empty spot a basket piece came from: offer to put it back. While a bag of
+      // that produce is still being filled, keep picking instead (the gaps would steal clicks).
+      const key = gap.object.userData.index as number;
+      const line = state.sale.lines.find((l) => l.items.some((p) => p.key === key));
+      if (line && line.uid !== state.sale.filling && !state.sale.scanned.includes(line.uid) && (!hit || hit.distance - gap.distance > 0.02)) {
+        const { p, id } = flat[key];
+        return { key, id, close: Math.hypot(pos.x - p.x, pos.z - p.z) <= reach, back: true };
+      }
+    }
     if (!hit && !x && !y && !dest) {
       // A picked piece leaves an empty spot. Snap only to a visible neighbour on the same tray.
       const id = state.sale.lines.find((l) => l.uid === state.sale.filling)?.id ?? hover?.id;
@@ -623,7 +671,8 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
         o.message('Məhsula bir az yaxınlaşın');
         return;
       }
-      o.pick(h.id, h.key);
+      if (h.back) o.restore(h.key);
+      else o.pick(h.id, h.key);
     } else if (!x && !y) o.action();
   }
   function resetPointer() {
@@ -631,8 +680,10 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     mx = my = 0;
     stick.x = stick.y = 0;
   }
+  /** A panel that blocks walking and looking (the hall map does not). */
+  const still = () => state.panel && !state.roam;
   function look(screenX: number, screenY: number) {
-    if (state.paused || state.panel) return;
+    if (state.paused || still()) return;
     const { x: dx, y: dy } = localVector(screenX, screenY, state.turn);
     if (state.held !== null) {
       spin += dx * 0.012;
@@ -646,7 +697,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
   const input = new AbortController();
   const signal = input.signal;
   function down(e: PointerEvent) {
-    if (state.paused || state.panel || e.button !== 0) return;
+    if (state.paused || still() || e.button !== 0) return;
     sfx.resume();
     // Chrome throws InvalidStateError for pointer capture while the pointer is locked,
     // which used to swallow clicks (no pick) in mouse-look mode.
@@ -731,7 +782,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
   window.addEventListener(
     'keydown',
     (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || state.paused || state.panel || e.target instanceof HTMLInputElement)
+      if (e.ctrlKey || e.metaKey || e.altKey || state.paused || still() || e.target instanceof HTMLInputElement)
         return;
       if (e.code === 'KeyF') {
         e.preventDefault();
@@ -1096,7 +1147,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     if (!state.paused) {
       t += dt;
       if (state.leaving) walkOutside(dt);
-      else if (state.panel) {
+      else if (still()) {
         dx = dz = 0;
         sfx.roll(0);
         cam.position.copy(pos);
@@ -1154,7 +1205,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
 
     if (++tick % 4 === 0 && !state.paused) {
       const f = cast(mx, my);
-      if (f?.key !== hover?.key || f?.close !== hover?.close) {
+      if (f?.key !== hover?.key || f?.close !== hover?.close || f?.back !== hover?.back) {
         hover = f;
         o.focus(f);
       }

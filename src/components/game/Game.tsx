@@ -11,6 +11,7 @@ import { useCartActions } from '@/hooks/useCartActions';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { name, clock, aisle } from './hud/util';
 import { Glyph } from './hud/Glyph';
+import { FloorMap } from './hud/FloorMap';
 import type { GameController, View, Focus, Pose, Stage } from './scene';
 import type { Stop } from './navigation';
 import {
@@ -138,7 +139,10 @@ export function Game() {
     [parked, setParked] = useState(false);
   const [spot, setSpot] = useState<Stop | null>(null),
     [focus, setFocus] = useState<Focus>(null);
-  const [held, setHeld] = useState<{ id: string; key: number } | null>(null);
+  // back: the piece was taken out of the basket to be returned; the player confirms on the shelf.
+  const [plan, setPlan] = useState<'map' | 'list'>('list');
+  const [held, setHeld] = useState<{ id: string; key: number; back?: boolean } | null>(null);
+  const returning = useRef<{ key: number; walked: boolean } | null>(null);
   const [walkingTo, setWalkingTo] = useState('');
   const [metres, setMetres] = useState(0);
   const [afterBag, setAfterBag] = useState<string>();
@@ -174,12 +178,14 @@ export function Game() {
     back: () => void;
     key: (key: string) => void;
     pick: (id: string, key: number) => void;
+    restore: (key: number) => void;
   }>({
     cross: () => {},
     action: () => {},
     back: () => {},
     key: () => {},
     pick: () => {},
+    restore: () => {},
   });
   const { list, extra, ready } = progress(sale, level);
   const unweighed = sale.lines.filter((l) => !valid(l));
@@ -199,6 +205,8 @@ export function Game() {
     : null;
   const canPlay = !pause && screen === 'walk';
   const leaving = screen === 'leaving';
+  // The hall map stays open while walking: the 3D view behind it keeps taking input.
+  const roam = screen === 'map' && !pause && !leaving;
   const access = !leaving && screen !== 'loading' && screen !== 'intro' && screen !== 'error' && screen !== 'won';
   useEffect(() => {
     let disposed = false;
@@ -215,6 +223,7 @@ export function Game() {
             canvas: canvas.current,
             focus: setFocus,
             pick: (id, key) => latest.current.pick(id, key),
+            restore: (key) => latest.current.restore(key),
             stop: setSpot,
             locked: setLocked,
             walk: (walking, where) => {
@@ -270,6 +279,7 @@ export function Game() {
       leaving,
       paused: pause || (!access && !leaving),
       panel: screen !== 'walk',
+      roam: screen === 'map' && !pause,
       guide: screen === 'info',
       guideItem,
       sidePanel: screen === 'info' || screen === 'scale' || screen === 'checkout' || screen === 'receipt',
@@ -354,6 +364,15 @@ export function Game() {
   function showPause() {
     setReport(ctl.current?.report());
     setPause(true);
+  }
+  /** The plan opens on its text overview; the round map inside it opens the full hall map. */
+  function openPlan() {
+    setPlan('list');
+    setScreen('map');
+  }
+  function togglePlan() {
+    if (screen === 'map') close();
+    else openPlan();
   }
   function close() {
     if (busy) return;
@@ -443,7 +462,12 @@ export function Game() {
     setHeld({ id, key });
   }
   function add() {
-    if (!heldPiece) return;
+    if (!heldPiece || !held) return;
+    if (held.back) {
+      setSale((s) => removePiece(s, held.key));
+      setHeld(null);
+      return;
+    }
     if (carrier === 'cart' && !ctl.current?.nearCart()) {
       flash('Araba uzaqdadır. Məhsulu geri qoyub G ilə arabaya qayıdın.');
       return;
@@ -542,7 +566,7 @@ export function Game() {
     }
     if (spot === 'roll' && sale.roll === 'open' && afterBag) return go(afterBag);
     if (sale.roll === 'flat') return bagAction();
-    if (!spot && carrier === 'hands' && !sale.lines.length && !sale.roll && !focus?.close) {
+    if (!spot && carrier === 'hands' && !sale.lines.length && !sale.roll) {
       go('bay');
       return;
     }
@@ -595,9 +619,36 @@ export function Game() {
       return;
     }
     if (ready) go(sale.lane === 2 ? 'k2' : 'k1');
-    else if (needed && !needRoll && !focus?.close) go(needed);
-    else setScreen('map');
+    else if (needed && !needRoll) go(needed);
+    else openPlan();
   }
+  // Take the piece out of the basket into the hand at its shelf; walk there first if needed.
+  // Nothing leaves the basket until the player confirms with "Rəfə qoy".
+  const returnOne = (key: number) => {
+    const id = ctl.current?.item(key);
+    if (sale.payment || held || !id) return;
+    if (ctl.current?.nearItem(key)) {
+      close();
+      setHeld({ id, key, back: true });
+      return;
+    }
+    returning.current = { key, walked: false };
+    go(key);
+  };
+  useEffect(() => {
+    const r = returning.current;
+    if (!r) return;
+    if (walking) {
+      r.walked = true;
+      return;
+    }
+    if (!r.walked) return;
+    returning.current = null;
+    const key = r.key;
+    const id = ctl.current?.item(key);
+    if (id && canPlay && !held && ctl.current?.nearItem(key) && sale.lines.some((l) => l.items.some((p) => p.key === key)))
+      setHeld({ id, key, back: true });
+  }, [walking, canPlay, held, sale]);
   useEffect(() => {
     latest.current = {
       cross: () => {
@@ -607,15 +658,16 @@ export function Game() {
         else flash('Çıxmaq üçün əvvəlcə kassada ödəniş edin.');
       },
       pick: inspect,
+      restore: returnOne,
       action,
       back,
       key(code) {
-        if (!canPlay) return;
+        if (!canPlay && !(roam && code === 'KeyM')) return;
         if (code === 'Backspace') back();
         else if (code === 'KeyG') ctl.current?.toggleCart();
         else if (code === 'KeyL') setCompact((c) => !c);
         else if (code === 'KeyI') setScreen('inventory');
-        else if (code === 'KeyM') setScreen('map');
+        else if (code === 'KeyM') togglePlan();
         else action();
       },
     };
@@ -674,7 +726,7 @@ export function Game() {
     if (spot === 'info') return 'MegaDost · Məlumat al';
     if (spot === 'roll' && sale.roll === 'open' && afterBag) return name(afterBag) + ' · Rəfə get';
     if (sale.roll === 'flat') return 'Torbanı aç';
-    if (!spot && carrier === 'hands' && !sale.lines.length && !sale.roll && !focus?.close) return 'Araba seç';
+    if (!spot && carrier === 'hands' && !sale.lines.length && !sale.roll) return 'Araba seç';
     if (ready && (spot === 't1' || spot === 't2' || spot === 'roll')) return 'Kassaya get';
     if (spot === 'bay' && carrier !== 'hands' && needed && !needRoll) return 'Məhsula yaxınlaş';
     if (spot === 'bay' && carrier !== 'hands' && needRoll) return 'Torba rulonuna get';
@@ -690,7 +742,7 @@ export function Game() {
     if (filling) return 'Torbanı bağla';
     if (unweighed.length) return 'Tərəziyə get';
     if (ready) return 'Kassaya get';
-    if (needed && !needRoll && !focus?.close) return 'Məhsula yaxınlaş';
+    if (needed && !needRoll) return 'Məhsula yaxınlaş';
     return 'Zalın planı';
   }
   const hasPanel = !leaving && (screen !== 'walk' || pause);
@@ -702,14 +754,6 @@ export function Game() {
     }
     setCarrier(c);
     close();
-  };
-  const returnOne = (key: number) => {
-    if (!ctl.current?.nearItem(key)) {
-      go(key);
-      flash('Rəfdə “Geri qoy” seçin');
-      return;
-    }
-    setSale((s) => removePiece(s, key));
   };
   const wide = turn ? !landscape : landscape;
   const rotateLabel = wide ? 'Dik ekrana keç' : 'Yan ekrana keç';
@@ -724,6 +768,27 @@ export function Game() {
       <Glyph name="rotate" />
       <span>{wide ? 'Dik ekran' : 'Yan ekran'}</span>
     </button>
+  );
+  const topBar = (
+    <div className="mk-top">
+      {rotateButton}
+      <button
+        className={'mk-glass mk-plan' + (screen === 'map' ? ' is-open' : '')}
+        onClick={togglePlan}
+        aria-label="Zalın planı"
+        aria-expanded={screen === 'map'}
+      >
+        <Glyph name="list" /> <span>Zalın planı</span>
+      </button>
+      <button className="mk-glass" onClick={showPause} aria-label="Fasilə">
+        <span>{clock(seconds)}</span> <Glyph name="pause" />
+      </button>
+    </div>
+  );
+  const stickPad = (
+    <div className="game__stick" aria-label="Hərəkət" ref={baseRef} {...stickEvents}>
+      <i ref={knobRef} />
+    </div>
   );
   return (
     <div
@@ -765,26 +830,18 @@ export function Game() {
               ))}
             {!compact && !!extra.length && <small className="mk-alert">Siyahıdan kənar · {extra.length}</small>}
           </div>
-          <div className="mk-top">
-            {rotateButton}
-            <button className="mk-glass" onClick={() => setScreen('map')} aria-label="Plan">
-              <Glyph name="list" /> <span>Plan</span>
-            </button>
-            <button className="mk-glass" onClick={showPause} aria-label="Fasilə">
-              <span>{clock(seconds)}</span> <Glyph name="pause" />
-            </button>
-          </div>
+          {topBar}
           <div className="mk-aim" data-hot={!!focus && focus.close} />
           {!held && focus && (
             <button
               className="mk-focus mk-glass"
-              onClick={() => (focus.close ? inspect(focus.id, focus.key) : go(focus.key))}
+              onClick={() => (!focus.close ? go(focus.key) : focus.back ? returnOne(focus.key) : inspect(focus.id, focus.key))}
             >
               {name(focus.id)} · {azn(price(focus.id))}
               {loose(focus.id) ? '/kq' : ''}
               <small>
                 {focus.close && <span className="mk-key-help">F · </span>}
-                {focus.close ? 'Götür' : 'Yaxınlaş'}
+                {!focus.close ? 'Yaxınlaş' : focus.back ? 'Geri qoy' : 'Götür'}
               </small>
             </button>
           )}
@@ -815,9 +872,14 @@ export function Game() {
                 </small>
               </div>
               <button onClick={() => setHeld(null)}>
-                Geri qoy<span className="mk-key-help"> · {locked ? 'Sağ klik' : 'Backspace'}</span>
+                {held.back ? 'Səbətdə saxla' : 'Geri qoy'}
+                <span className="mk-key-help"> · {locked ? 'Sağ klik' : 'Backspace'}</span>
               </button>
-              {loose(held.id) && !large(held.id) && !filling && sale.roll !== 'open' ? (
+              {held.back ? (
+                <button className="mk-cta" onClick={add}>
+                  Rəfə qoy<span className="mk-key-help"> · {locked ? 'Klik' : 'F'}</span>
+                </button>
+              ) : loose(held.id) && !large(held.id) && !filling && sale.roll !== 'open' ? (
                 <button
                   className="mk-cta"
                   onClick={() => {
@@ -861,7 +923,7 @@ export function Game() {
                     !pickedCount &&
                     spot !== 'bay' &&
                     spot !== 'info' &&
-                    !!(spot || focus?.close) &&
+                    !!spot &&
                     !sale.roll && (
                       <button className="mk-glass" onClick={() => go('bay')}>
                         Araba seç
@@ -886,9 +948,12 @@ export function Game() {
                   {spot === 'exit' && sale.packed && (
                     <button className="mk-glass" onClick={() => finish(true)}>Qəbz və nəticə</button>
                   )}
-                  <button className="mk-cta" onClick={action}>
-                    {guide()}
-                  </button>
+                  {/* Nothing specific to do: the plan button at the top right covers it. */}
+                  {guide() !== 'Zalın planı' && (
+                    <button className="mk-cta" onClick={action}>
+                      {guide()}
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -896,11 +961,7 @@ export function Game() {
           {!held && !walking && seconds < 9 && (
             <div className="mk-hint">WASD · Hərəkət &nbsp; / &nbsp; Sürüşdür · Bax &nbsp; / &nbsp; F · Seç</div>
           )}
-          {!held && (
-            <div className="game__stick" aria-label="Hərəkət" ref={baseRef} {...stickEvents}>
-              <i ref={knobRef} />
-            </div>
-          )}
+          {!held && stickPad}
           {!held && !locked && (
             <button className="mk-mouse mk-glass" onClick={() => ctl.current?.lock()}>
               <Glyph name="mouse" /> Siçanla bax
@@ -908,11 +969,14 @@ export function Game() {
           )}
         </>
       )}
+      {roam && stickPad}
+      {roam && topBar}
       {hasPanel && (
         <div
           className={
             'mk-back ' +
-            (!pause && ['inventory', 'scale', 'checkout', 'receipt', 'map', 'info'].includes(screen) ? 'mk-side' : '')
+            (!pause && ['inventory', 'scale', 'checkout', 'receipt', 'map', 'info'].includes(screen) ? 'mk-side' : '') +
+            (roam ? ' mk-roam' : '')
           }
         >
           <section
@@ -980,6 +1044,7 @@ export function Game() {
                   Azaldılmış hərəkət · {reduce ? 'Açıq' : 'Bağlı'}
                 </button>
                 <button
+                  className="mk-touch-only"
                   onClick={() => {
                     writeStorage('game-stick', stickRight ? 'left' : 'right');
                     setStickRight(!stickRight);
@@ -1079,7 +1144,23 @@ export function Game() {
               </>
             ) : screen === 'map' ? (
               <>
-                <h2>Zalın planı</h2>
+                <div className="mk-plan-head">
+                  <h2>Zalın planı</h2>
+                  {plan === 'list' && (
+                    <button className="mk-minimap" onClick={() => setPlan('map')} aria-label="Zalın xəritəsini aç">
+                      <FloorMap round pose={() => ctl.current?.pose()} stops={trail} goals={list} go={go} />
+                      <span>Xəritə</span>
+                    </button>
+                  )}
+                </div>
+                {plan === 'map' ? (
+                  <>
+                    <FloorMap pose={() => ctl.current?.pose()} stops={trail} goals={list} go={go} />
+                    <p>Ünvana, rəfə və ya nömrəli məhsula toxunun — ora gedəcəksiniz.</p>
+                    <button onClick={() => setPlan('list')}>← Ünvanlar</button>
+                  </>
+                ) : (
+                <>
                 <div className="mk-floor">
                   <span>Süd</span>
                   <span>Ət və balıq</span>
@@ -1117,8 +1198,11 @@ export function Game() {
                       ))}
                   </>
                 )}
-                {list.map((g) => (
+                </>
+                )}
+                {list.map((g, i) => (
                   <button key={g.id} onClick={() => go(g.id)}>
+                    {plan === 'map' ? i + 1 + ' · ' : ''}
                     {name(g.id)} →
                   </button>
                 ))}
