@@ -1071,6 +1071,8 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
       left.anchor.rotation.x = tilt;
     }
   }
+  const VIEW = 1;
+  let viewLights = false;
   function frame(time: number) {
     if (disposeFlag) return;
     raf = requestAnimationFrame(frame);
@@ -1222,7 +1224,25 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     }
     R.info.reset();
     R.clear();
+    // First-person view model: everything carried on the camera (hands, basket, bags, the item
+    // in hand) is drawn after the store on a cleared depth buffer, so it never cuts into shelves
+    // or produce when the player stands close and looks down.
+    if (!viewLights) {
+      S.traverse((o) => {
+        if ((o as THREE.Light).isLight) o.layers.enable(VIEW);
+      });
+      viewLights = true;
+    }
+    for (const child of cam.children) child.traverse((o) => o.layers.set(VIEW));
+    cam.layers.set(0);
     R.render(S, cam);
+    const background = S.background;
+    S.background = null;
+    cam.layers.set(VIEW);
+    R.clearDepth();
+    R.render(S, cam);
+    S.background = background;
+    cam.layers.set(0);
     cpuMs = performance.now() - begin;
     if (cpuMs < 12 || tick % 8 === 0) P.upload(time);
   }
@@ -1248,6 +1268,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
         'pear',
         'orange',
         'tomato',
+        'potato',
       ]) {
         const fruit = targets.get(id)?.[0];
         if (fruit) {

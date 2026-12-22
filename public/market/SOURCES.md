@@ -12,6 +12,7 @@ The three Grab3D bases were originally created with Meshy assistance. For the ga
 ## Produce and staff
 
 - fruit.glb — CC0 photogrammetry by ambientCG, [Apple 001](https://ambientcg.com/view?id=3DApple001), [Apple 002](https://ambientcg.com/view?id=3DApple002), [Pear 002](https://ambientcg.com/view?id=3DPear002), [Mango 001](https://ambientcg.com/view?id=3DMango001), [Lemon 001](https://ambientcg.com/view?id=3DLemon001) and [Cucumber 001](https://ambientcg.com/view?id=3DCucumber001). Converted from SQ OBJ, simplified for shelves and inspection. Citrus and green apple variants share geometry and use colour adjustments.
+- potato.glb — CC0 photogrammetry by Jan Martens on Poly Haven, [Sweet Potato](https://polyhaven.com/a/sweet_potato). The colour map was recoloured in Blender to a pale Tovuz potato, the model fitted to a unit box with a 244-triangle shelf version, and the 1K colour and normal maps reduced to 512 px.
 - megastore.jpg and emblem.png are Megastore brand artwork supplied by the user via the Megastore website. The CC0 statement above does not apply to the logos.
 
 ## Player hands

@@ -21,11 +21,12 @@ async function imageAsset(name: string) {
 
 export async function loadPeople() {
   const loader = new GLTFLoader();
-  const [[woman, man, veg, orchard, grips, leyla], sign, badge, flash, levels, street] = await Promise.all([
+  const [[woman, man, veg, orchard, grips, leyla, potato], sign, badge, flash, levels, street] = await Promise.all([
     Promise.all(
-      ['aysel', 'murad', 'xiyar', 'fruit', 'grips', 'leyla'].map(async (id) => {
+      // potato.glb: Poly Haven "Sweet Potato" scan (CC0), recoloured to a Tovuz potato in Blender.
+      ['aysel', 'murad', 'xiyar', 'fruit', 'grips', 'leyla', 'potato'].map(async (id) => {
         try {
-          const version = id === 'grips' ? '?v=460e10a4' : id === 'aysel' || id === 'murad' ? '?v=walk1' : '';
+          const version = id === 'grips' ? '?v=460e10a4' : id === 'aysel' || id === 'murad' ? '?v=walk1' : id === 'potato' ? '?v=2' : '';
           const gltf = await loader.loadAsync('/market/' + id + '.glb' + version);
           gltf.scene.animations = gltf.animations;
           return gltf.scene;
@@ -43,9 +44,11 @@ export async function loadPeople() {
   ]);
   if (leyla) leyla.userData.cut = 'blazer';
   const fruit = new Map<string, THREE.Mesh>();
-  orchard?.traverse((m) => {
-    if (m instanceof THREE.Mesh) fruit.set(m.name, m);
-  });
+  for (const scan of [orchard, potato]) {
+    scan?.traverse((m) => {
+      if (m instanceof THREE.Mesh) fruit.set(m.name, m);
+    });
+  }
   let cucumber: THREE.Mesh | undefined;
   veg?.traverse((n) => {
     if (n instanceof THREE.Mesh) cucumber = n;

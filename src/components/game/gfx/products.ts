@@ -148,9 +148,15 @@ SPEC['red-cabbage'] = {shape:'fruit',w:.17,h:.155,d:.17,color:'#6a2c6c',size:'1 
 SPEC.broccoli = {shape:'fruit',w:.15,h:.17,d:.15,color:'#3b7a32',size:'1 kq'};
 // Long red potato lies lengthwise like the cucumber; garlic bulbs pile loose.
 SPEC['potato-red'] = {shape:'long',w:.16,h:.064,d:.064,color:'#9e4c44',size:'1 kq'};
+SPEC.potato = {shape:'fruit',w:.085,h:.058,d:.066,color:'#d6b47a',size:'1 kq'};
 SPEC.garlic = {shape:'fruit',w:.064,h:.07,d:.064,color:'#eee6d8',size:'1 kq'};
+// Real-world sizes: grapefruit is clearly bigger than an orange, the "Şişburun" persimmon
+// is taller than wide with a pointed end, and a husked coconut is a fibrous brown egg.
+SPEC.grapefruit = {shape:'fruit',w:.122,h:.112,d:.122,color:'#f2a24c',size:'1 kq'};
+SPEC.persimmon = {shape:'fruit',w:.082,h:.088,d:.082,color:'#ef6410',size:'1 kq'};
+SPEC.coconut = {shape:'fruit',w:.122,h:.13,d:.116,color:'#7b5131',size:'1 ədəd'};
 for (const [id,s] of Object.entries(SPEC)) {
-  if (s.shape === 'fruit' && !['red-cabbage','pumpkin-mini','coconut','broccoli','potato-red','garlic'].includes(id)) {
+  if (s.shape === 'fruit' && !['red-cabbage','pumpkin-mini','coconut','broccoli','potato-red','garlic','potato','grapefruit','persimmon'].includes(id)) {
     s.w*=.59; s.h*=.59; s.d*=.59;
   }
   if(id==='pear')s.h=.136;
@@ -310,7 +316,7 @@ export interface Proto {
 export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?: THREE.Mesh, scans=new Map<string,THREE.Mesh>()) {
   const variants: Record<string,[string,string?]>={
     apple:['Apple001'],'apple-pink-lady':['Apple002'],'apple-granny-smith':['Apple002','green'],
-    pear:['Pear002'],mango:['Mango001'],
+    pear:['Pear002'],mango:['Mango001'],potato:['Potato001','matte'],
   }
   const distant = new Map<THREE.BufferGeometry,THREE.BufferGeometry>()
   const low = new Map<THREE.BufferGeometry,THREE.BufferGeometry>()
@@ -326,6 +332,8 @@ export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?
         float skinLum=dot(diffuseColor.rgb,vec3(.6,.29,.11));
         diffuseColor.rgb=vec3(.68,1.12,.105)*skinLum+vec3(.025,.042,.003);`)}
       mat.customProgramCacheKey=()=>'green-apple'
+    }else if(tint==='matte'){
+      mat.roughness=.8;mat.side=THREE.FrontSide
     }else if(tint)mat.color.set(tint==='orange'?'#ff991e':'#ffc24c').convertSRGBToLinear()
     return mat
   }
@@ -485,8 +493,14 @@ export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?
       buildCabbage(s, part);
     } else if (key==='broccoli') {
       buildBroccoli(s, part);
+    } else if (key==='persimmon') {
+      buildPersimmon(s, part);
+    } else if (key==='coconut') {
+      buildCoconut(s, part);
     } else if (key in CITRUS) {
       buildCitrus(key, s, part);
+    } else if (key==='potato') {
+      buildPotato(s, part);
     } else if (key==='potato-red') {
       buildRedPotato(s, part);
     } else if (key==='garlic') {
@@ -1282,60 +1296,264 @@ export function createProducts(k: Kit, nameOf: (id: string) => string, cucumber?
     orange: { peel: '#f4891a', shade: '#e06d0d', flat: 0.94 },
     'orange-turkey': { peel: '#f27d14', shade: '#d9600a', flat: 0.92 },
     mandarin: { peel: '#f46f0e', shade: '#d85808', flat: 0.8 },
-    grapefruit: { peel: '#f3b553', shade: '#e2903f', flat: 0.93, blush: '#e57a55' },
+    grapefruit: { peel: '#f7a043', shade: '#ea8230', flat: 0.93, blush: '#e2523c' },
   };
+  // The peel is built on a "cube sphere": six curved patches with their own UVs, so the pore
+  // texture keeps one even size everywhere (a UV sphere pinches it into stars at the poles,
+  // which is exactly what shows when the fruit is turned in the hand). Colour lives in the
+  // vertices, computed on the surface in 3D, and the map only adds the oil-gland pits.
   function buildCitrus(key: string, s: Spec, part: Part) {
     const look = CITRUS[key];
     let geo = geoCache.get('citrus:' + key);
     if (!geo) {
-      geo = new THREE.SphereGeometry(1, k.lite ? 16 : 24, k.lite ? 12 : 16);
+      const n = k.lite ? 9 : 18;
+      geo = new THREE.BoxGeometry(2, 2, 2, n, n, n);
       const p = geo.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3();
       const seed = key.length * 1.7;
+      const peel = linear(look.peel), shade = linear(look.shade), light = linear('#ffbe5a'), deep = linear('#c85a0a');
+      const blush = look.blush ? linear(look.blush) : null, stem = linear('#8a7a30'), scar = linear('#9a6a2a');
+      const random = rng(key.length * 97);
+      const dir = () => new THREE.Vector3(random() * 2 - 1, (random() * 2 - 1) * 0.7, random() * 2 - 1).normalize();
+      const spots = Array.from({ length: 14 }, () => ({ d: dir(), w: 0.06 + random() * 0.1, c: random() < 0.5 ? light : deep, r: 0.12 + random() * 0.2 }));
+      const flushes = blush ? Array.from({ length: 4 }, () => ({ d: dir(), w: 0.4 + random() * 0.2, r: 0.3 + random() * 0.25 })) : [];
+      const col = new Float32Array(p.count * 3), c = new THREE.Color();
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i);
-        // Gentle irregularity; mandarins get soft segment ridges.
+        // Equal-angle cube to sphere: texels stay nearly the same size across each patch.
+        v.set(Math.tan(v.x * Math.PI / 4), Math.tan(v.y * Math.PI / 4), Math.tan(v.z * Math.PI / 4)).normalize();
+        c.copy(peel).lerp(shade, Math.min(1, Math.max(0, (Math.abs(v.y) - 0.6) / 0.4)) * 0.9);
+        for (const sp of spots) c.lerp(sp.c, sp.w * Math.exp(-(1 - v.dot(sp.d)) / sp.r));
+        for (const fl of flushes) c.lerp(blush!, fl.w * Math.exp(-(1 - v.dot(fl.d)) / fl.r));
+        if (v.y > 0.965) c.lerp(stem, Math.min(1, (v.y - 0.965) / 0.03) * 0.6);
+        if (v.y < -0.99) c.lerp(scar, Math.min(1, (-v.y - 0.99) / 0.008) * 0.7);
+        col.set([c.r, c.g, c.b], i * 3);
+        // Gentle irregularity; mandarins get soft segment ridges; a shallow dip round the stem.
         const lump = 1 + 0.018 * Math.sin(v.x * 3 + seed) * Math.cos(v.z * 2.6) + (key === 'mandarin' ? 0.02 * Math.cos(Math.atan2(v.z, v.x) * 10) * (1 - Math.abs(v.y)) : 0);
-        // Shoulders a touch fuller than the base.
         const top = v.y > 0 ? 1 - 0.06 * Math.pow(v.y, 6) : 1;
-        p.setXYZ(i, v.x * (s.w / 2) * lump * top, v.y * (s.h / 2) * look.flat * lump, v.z * (s.d / 2) * lump * top);
+        const dip = v.y > 0.94 ? (v.y - 0.94) * 0.5 : v.y < -0.97 ? (v.y + 0.97) * 0.4 : 0;
+        p.setXYZ(i, v.x * (s.w / 2) * lump * top, (v.y - dip) * (s.h / 2) * look.flat * lump, v.z * (s.d / 2) * lump * top);
       }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       geo.translate(0, (s.h / 2) * look.flat, 0);
       geo.computeVertexNormals();
       weld(geo);
       geoCache.set('citrus:' + key, geo);
     }
-    let pores = backTexCache.get('citrus-pores');
+    let pores = backTexCache.get('citrus-peel2');
     if (!pores) {
-      // Fine, shallow oil-gland pits: they should read as a soft orange-peel grain in the hand.
+      // One patch = a quarter of the fruit's girth: pits of about 0.5-1 mm, a little darker
+      // than the peel, drawn wrapped so neighbouring patches meet without a seam.
       pores = k.canvasTex(512, 512, (g) => {
-        g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, 512, 512);
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 512);
         const random = rng(404);
-        for (let i = 0; i < 16000; i++) {
-          const x = random() * 512, y = random() * 512, r = 0.7 + random() * 0.9;
-          const pit = g.createRadialGradient(x, y, 0, x, y, r);
-          pit.addColorStop(0, `rgba(70,70,70,${0.25 + random() * 0.25})`); pit.addColorStop(1, 'rgba(140,140,140,0)');
-          g.fillStyle = pit; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        for (let i = 0; i < 9000; i++) {
+          const x = random() * 512, y = random() * 512, r = 1.3 + random() * 1.2, depth = 0.1 + random() * 0.14;
+          for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) {
+            const px = x + dx, py = y + dy;
+            if (px < -r || px > 512 + r || py < -r || py > 512 + r) continue;
+            const pit = g.createRadialGradient(px, py, 0, px, py, r);
+            pit.addColorStop(0, `rgba(200,120,50,${depth})`); pit.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = pit; g.fillRect(px - r, py - r, r * 2, r * 2);
+          }
         }
-      }, false);
-      pores.wrapS = pores.wrapT = THREE.RepeatWrapping;
-      pores.repeat.set(4, 2);
-      backTexCache.set('citrus-pores', pores);
+      });
+      backTexCache.set('citrus-peel2', pores);
     }
-    const map = k.canvasTex(128, 128, (g) => {
-      const grad = g.createLinearGradient(0, 0, 0, 128);
-      grad.addColorStop(0, look.shade); grad.addColorStop(0.18, look.peel); grad.addColorStop(0.8, look.peel); grad.addColorStop(1, look.shade);
-      g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
-      const random = rng(key.length * 97);
-      for (let i = 0; i < 14; i++) {
-        g.fillStyle = look.blush && i < 6 ? `rgba(229,122,85,${0.12 + random() * 0.15})` : `rgba(${random() < 0.5 ? '255,190,90' : '200,90,10'},${0.06 + random() * 0.1})`;
-        g.beginPath(); g.ellipse(random() * 128, 20 + random() * 88, 8 + random() * 20, 6 + random() * 16, random() * 3, 0, 7); g.fill();
+    part(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: pores, bumpMap: pores, bumpScale: 0.024, roughness: 0.33, envMap: k.env, envMapIntensity: 0.45 }));
+    const top = s.h * look.flat - s.h * look.flat * 0.006;
+    // Stem button sitting in its dip, with the dried five-point calyx star around it.
+    part(new THREE.CylinderGeometry(s.w * 0.022, s.w * 0.03, 0.0035, 10), k.mat('#5e5a2c', { roughness: 0.8 }), 0, top + 0.0008, 0, false);
+    let star = geoCache.get('citrus-star');
+    if (!star) {
+      const shape = new THREE.Shape();
+      for (let i = 0; i <= 10; i++) {
+        const ang = (i / 10) * Math.PI * 2, r = i % 2 ? 0.45 : 1;
+        if (i === 0) shape.moveTo(Math.cos(ang) * r, Math.sin(ang) * r); else shape.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+      }
+      star = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+      geoCache.set('citrus-star', star);
+    }
+    const calyx = part(star, k.mat('#7d6f38', { roughness: 0.85, side: THREE.DoubleSide }), 0, top + 0.0002, 0, false);
+    calyx.scale.setScalar(s.w * 0.06);
+    calyx.rotation.y = 0.3;
+  }
+
+  const linear = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();
+
+  // "Şişburun" persimmon: glossy orange-red fruit, broad shoulders tapering to a blunt point,
+  // four faint lobes, and a flat four-sepal calyx (green going brown at the edges) on top.
+  function buildPersimmon(s: Spec, part: Part) {
+    const R = s.w / 2;
+    let body = geoCache.get('persimmon'), calyx = geoCache.get('persimmon-calyx');
+    if (!body || !calyx) {
+      body = new THREE.SphereGeometry(1, k.lite ? 16 : 28, k.lite ? 12 : 20);
+      const p = body.attributes.position as THREE.BufferAttribute;
+      const deep = linear('#d9500a'), mid = linear('#ef6812'), light = linear('#f58a2c');
+      const col = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), t = (y + 1) / 2;
+        const taper = 1 - 0.32 * Math.pow(Math.max(0, -y), 1.3);
+        const lobe = 1 + 0.035 * Math.cos(a * 4 + 0.4) * Math.sin(Math.PI * t);
+        let yy = y > 0 ? y * 0.78 : y * 1.05;
+        if (y > 0.86) yy -= (y - 0.86) * 0.35;
+        const k2 = taper * lobe;
+        p.setXYZ(i, x * R * k2, ((yy + 1.05) / 1.83) * s.h, z * (s.d / 2) * k2);
+        // Deeper colour round the calyx and in the lobe creases, lighter towards the tip.
+        const c = mid.clone().lerp(deep, Math.max(0, y - 0.35) * 0.9 + Math.max(0, -Math.cos(a * 4 + 0.4)) * 0.25)
+          .lerp(light, Math.max(0, -y - 0.3) * 0.6 + 0.12 * Math.sin(a * 3 + y * 4));
+        col.set([c.r, c.g, c.b], i * 3);
+      }
+      body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      body.computeVertexNormals(); weld(body);
+      geoCache.set('persimmon', body);
+
+      const green = linear('#7f8d46'), olive = linear('#9a9a4f'), brown = linear('#6a5538');
+      const sepals: THREE.BufferGeometry[] = [];
+      const L = R * 0.56, W = R * 0.3;
+      for (let j = 0; j < 4; j++) {
+        const sp = new THREE.PlaneGeometry(1, 1, 6, 6);
+        const q = sp.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < q.count; i++) {
+          const u = q.getX(i) + 0.5, v = q.getY(i) * 2;
+          const width = W * Math.pow(Math.sin(Math.PI * (0.18 + 0.72 * u)), 0.55) * (1 + 0.25 * u);
+          const r = R * 0.1 + u * L, w = v * width;
+          // Drapes over the shoulder, edges curl up a little and ripple.
+          const y = -0.0068 * u * u + 0.0016 * v * v * u + 0.0009 * Math.sin(u * 9 + v * 3) * Math.abs(v) + 0.0008;
+          const ang = j * Math.PI / 2 + 0.25 + (j % 2 ? 0.08 : -0.05);
+          q.setXYZ(i, Math.cos(ang) * r - Math.sin(ang) * w, y, Math.sin(ang) * r + Math.cos(ang) * w);
+        }
+        const g = sp.toNonIndexed(); g.deleteAttribute('uv'); g.computeVertexNormals();
+        sepals.push(paint(g, (x, _y, z) => {
+          const d = Math.hypot(x, z) / (R * 0.66);
+          return green.clone().lerp(olive, 0.4 * Math.max(0, 0.5 - d)).lerp(brown, Math.min(1, Math.max(0, d - 0.45) * 1.6));
+        }));
+      }
+      calyx = mergeGeos(sepals);
+      geoCache.set('persimmon-calyx', calyx);
+    }
+    part(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.27, envMap: k.env, envMapIntensity: 0.55 }));
+    const top = s.h - 0.0012;
+    part(calyx, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.78, envMap: k.env, envMapIntensity: 0.2 }), 0, top, 0, false);
+    part(new THREE.CylinderGeometry(R * 0.15, R * 0.17, 0.0025, 10), k.mat('#a2954a', { roughness: 0.8 }), 0, top + 0.001, 0, false);
+    part(new THREE.CylinderGeometry(R * 0.045, R * 0.06, 0.007, 6), k.mat('#4d3b24', { roughness: 0.9 }), 0, top + 0.004, 0, false);
+  }
+
+  // Husked coconut: brown egg with three faint ridges, covered in coarse fibres that converge
+  // on a ragged tuft at the top; a few loose strands stick out of the husk.
+  function buildCoconut(s: Spec, part: Part) {
+    let body = geoCache.get('coconut'), hair = geoCache.get('coconut-hair');
+    if (!body || !hair) {
+      body = new THREE.SphereGeometry(1, k.lite ? 16 : 28, k.lite ? 12 : 20);
+      const p = body.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x);
+        const ridge = 1 + 0.028 * Math.pow(Math.abs(Math.cos(a * 1.5)), 6) * (1 - Math.abs(y));
+        const point = y > 0.55 ? 1 - 0.3 * Math.pow((y - 0.55) / 0.45, 1.6) : 1;
+        const lump = 1 + 0.015 * Math.sin(x * 5 + 1) * Math.sin(z * 4 + y * 3);
+        const k2 = ridge * point * lump;
+        p.setXYZ(i, x * (s.w / 2) * k2, (y * (y > 0 ? 1.06 : 0.94) * 0.5 + 0.47) * s.h, z * (s.d / 2) * k2);
+      }
+      body.computeVertexNormals(); weld(body);
+      geoCache.set('coconut', body);
+
+      const random = rng(6113);
+      const tones = ['#5a3a20', '#7a5130', '#946640', '#b0824f', '#6b4527'].map(linear);
+      const strands: THREE.BufferGeometry[] = [];
+      const count = k.lite ? 10 : 34;
+      for (let i = 0; i < count; i++) {
+        const tuft = i < count * 0.45;
+        const a = random() * Math.PI * 2;
+        const lat = tuft ? 0.9 + random() * 0.08 : -0.2 + random() * 0.95;
+        const cy = Math.sqrt(1 - lat * lat);
+        const n = new THREE.Vector3(Math.cos(a) * cy, lat, Math.sin(a) * cy);
+        const start = new THREE.Vector3(n.x * s.w * 0.47 * (tuft ? 0.75 : 1), (lat * 0.5 + 0.47) * s.h * (tuft ? 0.99 : 1), n.z * s.d * 0.47 * (tuft ? 0.75 : 1));
+        const len = tuft ? 0.014 + random() * 0.02 : 0.008 + random() * 0.014;
+        // Tuft strands rise and splay; loose ones lie along the husk, lifting at the free end.
+        const dir = tuft ? new THREE.Vector3(n.x * 0.8, 1, n.z * 0.8).normalize() : new THREE.Vector3(-n.y * Math.cos(a), cy, -n.y * Math.sin(a)).normalize().add(n.clone().multiplyScalar(0.35)).normalize();
+        const side = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar((random() - 0.5) * len * 0.8);
+        const curve = new THREE.CubicBezierCurve3(start, start.clone().addScaledVector(dir, len * 0.35),
+          start.clone().addScaledVector(dir, len * 0.7).add(side), start.clone().addScaledVector(dir, len).add(side).addScaledVector(n, len * (tuft ? 0.3 : 0.25)));
+        const g = new THREE.TubeGeometry(curve, 4, 0.0005 + random() * 0.0005, 3, false).toNonIndexed();
+        g.deleteAttribute('uv');
+        const tone = tones[Math.floor(random() * tones.length)];
+        strands.push(paint(g, () => tone));
+      }
+      hair = mergeGeos(strands);
+      geoCache.set('coconut-hair', hair);
+    }
+    let husk = backTexCache.get('coconut-husk');
+    if (!husk) {
+      // Coarse fibres running from the base to the tip (along v), in several browns.
+      husk = k.canvasTex(512, 512, (g) => {
+        g.fillStyle = '#7b5131'; g.fillRect(0, 0, 512, 512);
+        const random = rng(8821), tones = ['#4f321c', '#6b4527', '#8a5e37', '#a7794a', '#c29466', '#5e3d22'];
+        for (let i = 0; i < 5200; i++) {
+          const x = random() * 512, y = random() * 512, len = 10 + random() * 46, tilt = (random() - 0.5) * 0.7;
+          g.globalAlpha = 0.35 + random() * 0.5;
+          g.strokeStyle = tones[Math.floor(random() * tones.length)];
+          g.lineWidth = 0.6 + random() * 1.6;
+          g.beginPath(); g.moveTo(x, y);
+          g.quadraticCurveTo(x + tilt * len * 0.5 + (random() - 0.5) * 4, y + len * 0.5, x + tilt * len, y + len);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      });
+      husk.wrapS = husk.wrapT = THREE.RepeatWrapping;
+      husk.repeat.set(2, 1);
+      backTexCache.set('coconut-husk', husk);
+    }
+    part(body, new THREE.MeshStandardMaterial({ map: husk, bumpMap: husk, bumpScale: 0.18, roughness: 0.95, envMap: k.env, envMapIntensity: 0.15 }));
+    part(hair, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMap: k.env, envMapIntensity: 0.1 }));
+  }
+
+  // Tovuz potato: lumpy oval tuber, one end fuller, shallow eyes, pale yellow-beige skin.
+  // Colour variation, soil and eyes are computed on the surface itself (vertex colours), so
+  // nothing pinches into star shapes at the sphere's poles; the map only adds tiny freckles.
+  function buildPotato(s: Spec, part: Part) {
+    let geo = geoCache.get('potato');
+    if (!geo) {
+      geo = new THREE.SphereGeometry(1, k.lite ? 16 : 26, k.lite ? 12 : 18);
+      const random = rng(7717);
+      const eyes = Array.from({ length: 8 }, () => new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize());
+      const p = geo.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3();
+      const col = new Float32Array(p.count * 3);
+      const skin = new THREE.Color('#d8b77c'), light = new THREE.Color('#e6cb95'), soil = new THREE.Color('#a8865c'), eye = new THREE.Color('#9a7547'), c = new THREE.Color();
+      const noise = (x: number, y: number, z: number) =>
+        Math.sin(x * 3.1 + y * 1.3 + 0.4) * Math.sin(y * 2.7 - z * 1.9 + 1.2) * Math.sin(z * 3.4 + x * 1.1 + 2.1);
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        let pit = 0;
+        for (const e of eyes) pit = Math.max(pit, Math.exp(-(1 - v.dot(e)) / 0.006));
+        const lump = 1 + 0.055 * Math.sin(v.x * 2.8 + 0.6) * Math.cos(v.z * 2.3 + 1) + 0.035 * Math.sin(v.y * 3.6 + v.x * 1.7) - 0.035 * pit;
+        const swell = 1 + 0.08 * v.x;
+        p.setXYZ(i, v.x * s.w * 0.5 * lump, v.y * s.h * 0.5 * lump * swell, v.z * s.d * 0.5 * lump * swell);
+        const tone = noise(v.x, v.y, v.z), dirt = Math.max(0, noise(v.x * 2.2 + 3, v.y * 2.2, v.z * 2.2 - 1) - 0.25);
+        c.copy(skin).lerp(light, Math.max(0, tone) * 0.7).lerp(soil, dirt * 0.9 + Math.max(0, -tone) * 0.15).lerp(eye, pit * 0.75).convertSRGBToLinear();
+        col.set([c.r, c.g, c.b], i * 3);
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.translate(0, s.h / 2, 0);
+      geo.computeVertexNormals();
+      weld(geo);
+      geoCache.set('potato', geo);
+    }
+    const map = k.canvasTex(256, 256, (g) => {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+      const random = rng(4040);
+      for (let i = 0; i < 520; i++) {
+        g.fillStyle = `rgba(120,85,45,${0.25 + random() * 0.4})`;
+        g.beginPath(); g.arc(random() * 256, 20 + random() * 216, 0.4 + random() * 0.7, 0, 7); g.fill();
       }
     });
-    part(geo, new THREE.MeshStandardMaterial({ map, bumpMap: pores, bumpScale: 0.07, roughness: 0.38, envMap: k.env, envMapIntensity: 0.35 }));
-    const top = s.h * look.flat;
-    part(new THREE.CylinderGeometry(s.w * 0.025, s.w * 0.035, 0.003, 8), k.mat('#5e5a2c', { roughness: 0.8 }), 0, top - 0.0004, 0, false);
-    const star = part(new THREE.CylinderGeometry(s.w * 0.055, s.w * 0.055, 0.0012, 5), k.mat('#7d6f38', { roughness: 0.85 }), 0, top - 0.001, 0, false);
-    star.rotation.y = 0.3;
+    const bump = k.canvasTex(256, 256, (g) => {
+      g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+      const random = rng(55);
+      for (let i = 0; i < 2400; i++) {
+        g.fillStyle = random() < 0.5 ? `rgba(90,90,90,${random() * 0.35})` : `rgba(170,170,170,${random() * 0.3})`;
+        g.beginPath(); g.arc(random() * 256, random() * 256, 0.5 + random() * 1.2, 0, 7); g.fill();
+      }
+    }, false);
+    part(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map, bumpMap: bump, bumpScale: 0.06, roughness: 0.82, envMap: k.env, envMapIntensity: 0.14 }));
   }
 
   // Red (sweet-type) potato: plump spindle, blunt at one end and drawn into a short root at the

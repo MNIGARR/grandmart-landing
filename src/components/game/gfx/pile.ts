@@ -106,7 +106,9 @@ export function pile(id: string, spec: Spec, width: number, depth: number, minim
     rows = Math.ceil(D / grid) + 3;
   const elevation = new Float32Array(cols * rows);
   // Thin peppers need many more pieces before they read as a heap.
-  const total = long ? Math.round(minimum * (id === 'pepper-carliston' ? 5.5 : 3.25)) : Math.ceil(minimum * (id === 'pear' ? 1.86 : 2.18));
+  const total = long ? Math.round(minimum * (id === 'pepper-carliston' ? 5.5 : 3.25)) : Math.ceil(minimum * (id === 'pear' ? 1.86 : id === 'potato' ? 4.2 : 2.18));
+  // Potatoes lie flat and settle into the gaps between their neighbours.
+  const potato = id === 'potato';
   if (id === 'broccoli') return frontFirst(heap(spec, W, D, total, random));
   const pieces: RestingPiece[] = [];
   const samples = long ? 9 : 1;
@@ -177,7 +179,7 @@ export function pile(id: string, spec: Spec, width: number, depth: number, minim
           const v = (((a - 1) * grid - px) ** 2 + ((b - 1) * grid - pz) ** 2) / (spread * spread);
           if (v >= 1) continue;
           const offset = b * cols + a;
-          elevation[offset] = Math.max(elevation[offset], y + h * Math.sqrt(1 - v) * 0.96 + u * tilt * halfLength);
+          elevation[offset] = Math.max(elevation[offset], y + h * Math.sqrt(1 - v) * (potato ? 0.8 : 0.96) + u * tilt * halfLength);
         }
       }
     }
@@ -186,8 +188,8 @@ export function pile(id: string, spec: Spec, width: number, depth: number, minim
       z,
       y,
       yaw,
-      tilt: long ? tilt : (random() - 0.5) * (id === 'pear' ? 2.46 : 1.35),
-      roll: (random() - 0.5) * (long ? 0.96 : 1.27),
+      tilt: long ? tilt : (random() - 0.5) * (id === 'pear' ? 2.46 : potato ? 0.45 : 1.35),
+      roll: (random() - 0.5) * (long ? 0.96 : potato ? 0.4 : 1.27),
       size,
       shade: 0.78 + random() * 0.34,
     });
