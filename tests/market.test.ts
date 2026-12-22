@@ -38,6 +38,85 @@ import { SPAWN, LANE_IN, LANE_OUT, INNER, DOOR_MID } from '@/components/game/gfx
 import { inBag, pile } from '@/components/game/gfx/pile';
 import { frameBudget, monitor } from '@/components/game/timing';
 import { localVector, pickPoint, toggleTurn } from '@/components/game/orientation';
+import { Journey, routeLength, roadX } from '@/components/game/journey';
+
+test('Oyanış, telefon, geyim, açarlar və naviqator ardıcıllığı', () => {
+  const trip = new Journey();
+  const phase = () => trip.snapshot().phase;
+  assert.equal(phase(), 'sleep');
+  trip.controls.add('gas');
+  trip.tick(3, false);
+  assert.equal(trip.distance, 0);
+  trip.act();
+  trip.act();
+  assert.equal(phase(), 'rising');
+  trip.tick(2.2, false);
+  assert.equal(phase(), 'room');
+  trip.overlay('phone');
+  trip.act();
+  assert.equal(phase(), 'room');
+  trip.overlay(null);
+  trip.act();
+  trip.tick(1.4, false);
+  assert.equal(phase(), 'wardrobe');
+  trip.choose(2);
+  trip.act();
+  assert.equal(phase(), 'dressed');
+  trip.choose(1);
+  for (const next of ['keys', 'street', 'car', 'navigator', 'route']) {
+    trip.act();
+    trip.tick(.01, true);
+    assert.equal(phase(), next);
+    assert.equal(trip.snapshot().outfit, 2);
+    assert.equal(trip.distance, 0);
+  }
+  trip.act();
+  assert.equal(phase(), 'driving');
+  trip.tick(.1, false);
+  assert.equal(trip.speed, 0);
+});
+
+test('Qaz, sükan, fasilə, əyləc, dayanacaq və mağazaya giriş', () => {
+  const trip = new Journey();
+  for (let i = 0; i < 10; i++) {
+    trip.act();
+    trip.tick(.01, true);
+  }
+  assert.equal(trip.snapshot().phase, 'driving');
+  const advance = (n: number) => {
+    for (let i = 0; i < n; i++) trip.tick(1 / 60, false);
+  };
+  trip.controls.add('gas');
+  trip.controls.add('right');
+  advance(150);
+  assert.ok(trip.speed > 0 && trip.offset > 0 && trip.offset <= 2.25);
+  const before = trip.distance;
+  trip.overlay('menu');
+  advance(120);
+  assert.equal(trip.distance, before);
+  assert.equal(trip.controls.size, 0);
+  trip.overlay(null);
+  trip.controls.add('brake');
+  advance(120);
+  assert.equal(trip.speed, 0);
+  trip.act();
+  assert.equal(trip.snapshot().phase, 'driving');
+  trip.controls.clear();
+  trip.controls.add('gas');
+  trip.controls.add('left');
+  advance(1200);
+  assert.equal(trip.distance, routeLength);
+  assert.equal(roadX(trip.distance) + trip.offset, 0);
+  assert.equal(trip.snapshot().phase, 'arrived');
+  assert.equal(trip.snapshot().kmh, 0);
+  assert.equal(trip.snapshot().remaining, 0);
+  trip.act();
+  advance(90);
+  assert.equal(trip.snapshot().phase, 'entrance');
+  trip.act();
+  advance(240);
+  assert.equal(trip.snapshot().phase, 'inside');
+});
 
 test('Telefon · dik və yan rejimlərdə görünüşü iki dəfə çevirmək ilkin istiqaməti bərpa edir', () => {
   assert.equal(toggleTurn(0, false), 1);

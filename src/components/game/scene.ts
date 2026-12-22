@@ -6,6 +6,8 @@ import { fitWalls, oak } from './gfx/walls';
 import { buildInformation } from './gfx/information';
 import { aisle } from './hud/util';
 import { createKit } from './gfx/kit';
+import { journeyScene } from './gfx/journeyScene';
+import type { Journey } from './journey';
 import { buildStreet } from './gfx/street';
 import { buildEnvironment, buildLobby } from './gfx/environment';
 import { grip } from './gfx/grip';
@@ -96,6 +98,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
   const environment = pmrem.fromScene(new RoomEnvironment(), 0.035);
   pmrem.dispose();
   const k = createKit(R, S, environment.texture, lite);
+  let journey: ReturnType<typeof journeyScene> | undefined;
   const sfx = createSfx(),
     world = buildEnvironment(k);
   const street = buildStreet(k,models.street);
@@ -1127,11 +1130,17 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
   function frame(time: number) {
     if (disposeFlag) return;
     raf = requestAnimationFrame(frame);
-    if (warming || inactive || document.hidden || (state.paused && !dirty)) return;
+    if (warming || inactive || document.hidden || (state.paused && !dirty && !journey)) return;
     const delta = lastTime ? time - lastTime : 0;
     if (!dirty && state.quality === 'eco' && delta > 0 && delta < 31) return;
     const begin = performance.now();
     const dt = Math.min(0.12, Math.max(0.001, delta * 0.001));
+    if (journey) {
+      lastTime = time;
+      dirty = false;
+      journey.draw(dt, state.reduce);
+      return;
+    }
     if (!state.paused && delta > 0) {
       stats.add(delta, R.info.render.calls, R.info.render.triangles, cpuMs);
       if (state.quality === 'auto' || state.quality === 'fast') {
@@ -1453,7 +1462,13 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
     pose(): Pose {
       return { x: pos.x, z: pos.z, yaw, pitch };
     },
+    beginJourney(trip: Journey) {
+      journey = journeyScene(k, models, trip, sfx);
+      lastTime = 0;
+    },
     reset(p?: Pose) {
+      journey?.dispose();
+      journey = undefined;
       scanRun = null;
       tills.forEach((t) => {
         t.belt(false);
@@ -1494,6 +1509,7 @@ export function createGame(o: Options, models: Awaited<ReturnType<typeof loadPeo
       ro.disconnect();
       window.clearTimeout(sizeTimer);
       unlock();
+      journey?.dispose();
       sfx.dispose();
       P.dispose();
       detail.dispose();

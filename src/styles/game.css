@@ -480,7 +480,7 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
 .market small{display:block;font-size:11px;color:#c6d6d2;font-weight:650;letter-spacing:.035em}
 .mk-list{position:absolute;top:var(--gt);left:var(--gx);width:min(287px,34cqw);max-height:60cqh;overflow:auto;padding:6px;scrollbar-width:thin}
 .mk-list button{background:transparent;border:0;display:flex;width:100%;padding:9px 10px;text-align:left;justify-content:space-between}
-.mk-list .mk-head small,.mk-intro-copy small,.mk-sum>span{color:var(--gold)}
+.mk-list .mk-head small,.mk-sum>span{color:var(--gold)}
 .mk-head strong{display:block;font-size:17px;letter-spacing:-.03em;margin-top:3px}
 .mk-head b{padding:7px;background:#ffffff15;border-radius:10px;font-size:12px}
 .mk-list .mk-item{border-top:1px solid #fff2;border-radius:8px;font-size:13px;gap:9px}
@@ -508,7 +508,6 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
 .mk-note{top:calc(66px + var(--gt));z-index:9;display:flex;pointer-events:none;text-align:center;max-width:min(440px,85cqw)}
 .mk-note>span{padding:10px 16px;color:var(--gold)}
 .mk-back{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:clamp(14px,3cqw,50px);background:linear-gradient(90deg,#0614108a,#0b161d30);z-index:4}
-.mk-back:has(.mk-intro){justify-content:flex-start;padding-left:max(5cqw,16px);background:linear-gradient(90deg,#06141091,transparent 82%)}
 .mk-side{justify-content:flex-end;background:linear-gradient(270deg,#0005,transparent 60%)}
 .mk-panel{display:flex;flex-direction:column;gap:12px;padding:clamp(20px,2.5cqw,34px);width:min(422px,100%);max-height:calc(100cqh - 50px);overflow:auto;background:#102522f7;border:1px solid #ffffff29;border-radius:24px;box-shadow:0 18px 60px #08131236;scrollbar-width:thin}
 .mk-panel>*{flex-shrink:0}
@@ -520,13 +519,7 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
 .mk-panel .mk-brand{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;padding-bottom:14px;border-bottom:1px solid #ffffff29;margin-bottom:5px}
 .mk-brand i{width:12px;height:17px;transform:skew(-12deg);background:#ffcc33;box-shadow:5px 0 #ef3836;margin-right:7px}
 .mk-brand span{font-size:10px;letter-spacing:.12em;margin-left:auto;color:#b6cbc5}
-.mk-intro{max-width:405px}
-.mk-intro-copy {display:grid;gap:9px}
-.mk-intro h1{font-size:clamp(29px,3cqw,42px);letter-spacing:-.04em}
 .market .mk-dismiss {display:none}
-.mk-intro>p{margin-bottom:8px}
-.mk-intro .mk-cta{justify-content:space-between;padding:14px 18px;min-height:52px}
-.mk-intro a{background:none;border:none;min-height:36px;padding:6px;font-size:13px}
 .mk-load{height:5px;background:#ffc840;border-radius:9px}
 .mk-grid,.mk-products,.mk-floor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .mk-grid button{padding:8px;font-size:14px}
@@ -658,7 +651,7 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
   .mk-head small,.mk-item small {font-size:9px}
   .mk-list .mk-item {font-size:12px;padding:5px;gap:6px}
   .mk-item img {width:28px;height:28px}
-  .mk-back,.mk-back:has(.mk-intro) {padding:var(--gt) var(--gxr) var(--gb) var(--gx)}
+  .mk-back {padding:var(--gt) var(--gxr) var(--gb) var(--gx)}
   .mk-panel {max-height:100%;padding:17px;gap:9px;min-width:0}
   .mk-panel p {font-size:13px}
   .mk-panel input {font-size:16px;max-width:100%}
@@ -677,10 +670,8 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
     .market .mk-actions button {flex:auto}
     .market .mk-actions.mk-glass > div {flex-basis:100%;text-align:center}
     .market .mk-actions.mk-glass > button {flex:1;padding:6px}
-    .mk-back:has(.mk-intro) {justify-content:center}
     .mk-back.mk-side {align-items:flex-end;background:transparent}
     .market .mk-side .mk-panel {width:100%;max-height:min(61cqh,100%)}
-    .market .mk-intro {padding:16px}
     .mk-head b {padding:5px}
     .mk-list .mk-head strong {font-size:13px}
     .mk-panel .mk-brand {font-size:12px}
@@ -703,27 +694,10 @@ a.game__btn:hover { background: rgb(215 25 32 / .85); border-color: rgb(255 255 
     .market .mk-focus {max-width:44cqw;top:52%;bottom:auto}
     .market .mk-note {top:var(--gt);max-width:30cqw}
     .mk-note>span {font-size:12px;padding:8px}
-    .mk-back:has(.mk-intro) {justify-content:center}
-    .market .mk-intro {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(100%,640px);max-width:none;align-content:start;gap:7px 16px}
-    .mk-intro .mk-brand,.mk-intro a {grid-column:1/-1}
-    .mk-intro-copy {grid-column:1;grid-row:2/4;align-content:start;gap:6px}
-    .mk-intro h1 {font-size:24px}
-    .mk-intro p {line-height:1.35;margin:0}
-    .mk-intro>p {grid-column:1;grid-row:4;color:#acd7ca}
-    .mk-intro>button {grid-column:2}
-    .market .mk-intro .mk-cta {min-height:46px;padding:8px 12px}
-    .market .mk-intro a {min-height:34px}
     .mk-side .mk-panel {width:min(47cqw,410px)}
     .mk-panel .mk-grid button {font-size:12px;overflow-wrap:anywhere}
     .market .mk-side .mk-panel {max-height:100%}
     .market .mk-floor>* {padding:6px 2px;font-size:11px}
-  }
-  @container market (max-height: 349px) and (orientation: landscape) {
-    .mk-intro>p {display:none}
-    .mk-intro-copy {grid-row:2/5;align-content:center}
-    .market .mk-intro a {grid-column:1;grid-row:5}
-    .market .mk-intro {row-gap:5px;padding:10px 14px}
-    .market .mk-intro>button {min-height:44px}
   }
 }
 /* MegaDost terminal */

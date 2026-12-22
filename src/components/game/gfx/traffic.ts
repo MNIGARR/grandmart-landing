@@ -28,7 +28,7 @@ export async function loadCars() {
 
 // Generate the alloy rims in wheel space on the original tyre surfaces. This keeps the
 // one-piece scan intact. Wheel angle follows distance, including at a variable frame rate.
-function finish(paint: THREE.Texture, city: THREE.Texture, model: Model, tint: number) {
+export function carFinish(paint: THREE.Texture, city: THREE.Texture, model: Model, tint: number) {
   const m = new THREE.ShaderMaterial({
     uniforms: {
       body: { value: paint },
@@ -92,7 +92,6 @@ function finish(paint: THREE.Texture, city: THREE.Texture, model: Model, tint: n
       }
     `,
   });
-  m.addEventListener('dispose', () => paint.dispose());
   return m;
 }
 
@@ -134,7 +133,8 @@ export function traffic(
         const slot = (i + lane * 2) % 4;
         const car = models[(slot === 3 ? 0 : slot) % models.length];
         const group = k.add(new THREE.Group(), 0, -0.125, lane ? 10.35 : 6.62, road);
-        const body = finish(car.paint, city, car.id, colours[slot]);
+        const body = carFinish(car.paint, city, car.id, colours[slot]);
+        body.addEventListener('dispose', () => car.paint.dispose());
         const shell = k.add(new THREE.Mesh(car.geometry, body), 0, 0, 0, group);
         shell.rotation.y = lane ? Math.PI / 2 : -Math.PI / 2;
         const shadowMesh = k.add(

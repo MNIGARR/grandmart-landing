@@ -36,7 +36,7 @@ export function GameTeaser() {
           <div className="quest__intro">
             <span className="quest__badge">Virtual alış-veriş oyunu</span>
             <h2 id="gameTitle">Alış-veriş siyahınızı<br /><em>tamamlaya bilərsiniz?</em></h2>
-            <p>Rəflər arasında gəzin, siyahıdakı məhsulları tapın və səbətinizə əlavə edin. Diqqətli olun: səhv seçim etsəniz, növbəti mərhələyə keçə bilməyəcəksiniz.</p>
+            <p>Evdə oyanın, geyiminizi seçin və telefonda alış-veriş siyahısına baxın. Açarları götürüb maşınla Megastore-a gedin və siyahıdakı məhsulları tapın.</p>
             <Link className="quest__play" href="/oyun">
               <span className="quest__play-icon" aria-hidden="true">▶</span>
               {reached > 0 ? `${reached + 1}-${ORDINAL[reached + 1] ?? 'ci'} mərhələyə davam et` : 'Oyuna başla'}

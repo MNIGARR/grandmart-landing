@@ -1,5 +1,11 @@
 /** HUD üçün xətt ikonları (emoji əvəzinə, asılılıqsız) */
 const PATHS: Record<string, string> = {
+  phone: '<rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 18.5h4"/>',
+  shirt: '<path d="M8 3a4 4 0 0 0 8 0l6 3-2 6-3-1v10H7V11l-3 1-2-6 6-3Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  key: '<circle cx="16" cy="8" r="5.5"/><path d="m12 12-9 9m3-3 2 2m1-5 2 2"/>',
+  car: '<path d="m4 10 2-6h12l2 6M3 11l1-1h16l1 1v7H3zM5 18v2m14-2v2M6 14h2m8 0h2"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   rotate: '<rect x="7.5" y="4.5" width="9" height="15" rx="1.8" transform="rotate(-38 12 12)"/><path d="M14 2a10 10 0 0 1 8 8m0 0V5.8M22 10l-4-1M10 22a10 10 0 0 1-8-8m0 0v4.2M2 14l4 1"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',

@@ -41,7 +41,10 @@ Telefondan yoxlamaq üçün `next dev` yerli şəbəkədən (`10.*`, `192.168.*`
 ## Əsas imkanlar
 
 - **Səbət:** rəfdən sürüşdürmə (drag & drop) ilə və ya düymə ilə; `CartBar` + `CartSheet`.
-- **Alış-veriş oyunu:** mərhələlər üzrə siyahı ilə alış-veriş, three.js mağazası.
+- **Alış-veriş oyunu** evdə başlayır. Personajı oyadın, telefondakı siyahıya baxın, geyim seçin və açarları götürün. Maşında naviqatoru açıb Megastore-u seçin. Mağazaya çatanda maşından düşüb içəri girin.
+  - Ekrandakı düymələr və ya **E** ilə növbəti hərəkəti edin. **P** telefonu açıb bağlayır. Dolabda **1**, **2** və **3** ilə geyimi dəyişə bilərsiniz.
+  - **W / ↑** qaz, **S / ↓** əyləc, **A / ←** və **D / →** sükan üçündür. Maşın döngələri izləyir və marketin önündə dayanır.
+  - **Esc** ilə menyunu açın. Məşq, cari mərhələ və sərbəst gəzinti rejimləri var. Saxlanmış alışa birbaşa davam etmək mümkündür.
 - **Maskotlar:** giriş videosu (`HeroIntro`), animasiyalı maskot (`Marti`), maskot-köməkçi (`SupportChat`).
 - **Köməkçi:** mesajdan büdcə və istəyi çıxarıb kataloqdan 4-ə qədər məhsul təklif edir. Serversiz, `src/lib/assistant.ts` + `src/data/assistant.ts`.
 - **AR ("Otağında gör"):** maskotun 3D modeli kamera ilə döşəməyə və ya masaya qoyulur (`<model-viewer>`, `public/vendor/`). Hazırda yalnız `public/models/megaflash.glb` var.

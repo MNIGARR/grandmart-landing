@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { GuideScreen } from './GuideScreen';
+import { Journey } from './journey';
+import { JourneyHUD } from './JourneyHUD';
 import { localVector, toggleTurn, type Turn } from './orientation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GAME_LEVELS } from '@/data/game';
@@ -34,7 +36,6 @@ import {
   scan,
   titleFor,
   total,
-  TRIAL,
   FREE,
   valid,
   value,
@@ -48,7 +49,7 @@ import {
 type Screen =
   | 'loading'
   | 'error'
-  | 'intro'
+  | 'journey'
   | 'walk'
   | 'inventory'
   | 'map'
@@ -129,6 +130,7 @@ export function Game() {
   const canvas = useRef<HTMLCanvasElement>(null),
     ctl = useRef<GameController | null>(null);
   const [guideItem, setGuideItem] = useState<string | null>(null);
+  const [trip] = useState(() => new Journey());
   const [screen, setScreen] = useState<Screen>('loading'),
     [pause, setPause] = useState(false);
   const [level, setLevel] = useState(0),
@@ -207,7 +209,7 @@ export function Game() {
   const leaving = screen === 'leaving';
   // The hall map stays open while walking: the 3D view behind it keeps taking input.
   const roam = screen === 'map' && !pause && !leaving;
-  const access = !leaving && screen !== 'loading' && screen !== 'intro' && screen !== 'error' && screen !== 'won';
+  const access = !leaving && screen !== 'loading' && screen !== 'journey' && screen !== 'error' && screen !== 'won';
   useEffect(() => {
     let disposed = false;
     document.documentElement.style.overflow = 'hidden';
@@ -252,7 +254,8 @@ export function Game() {
         setReduce(readStorage('market-motion', matchMedia('(prefers-reduced-motion: reduce)').matches));
         setMusic(readStorage('market-music', true));
         setQuality(readStorage<View['quality']>(qualityKey, 'high'));
-        setScreen('intro');
+        c.beginJourney(trip);
+        setScreen('journey');
       })
       .catch((e) => {
         console.error(e);
@@ -266,7 +269,7 @@ export function Game() {
       ctl.current = null;
       if (process.env.NODE_ENV === 'development') Reflect.deleteProperty(window, '__game');
     };
-  }, [flash, router]);
+  }, [flash, router, trip]);
   useEffect(() => {
     ctl.current?.update({
       turn,
@@ -745,7 +748,7 @@ export function Game() {
     if (needed && !needRoll) return 'Məhsula yaxınlaş';
     return 'Zalın planı';
   }
-  const hasPanel = !leaving && (screen !== 'walk' || pause);
+  const hasPanel = !leaving && screen !== 'journey' && (screen !== 'walk' || pause);
   const transferredLines = sale.lines.filter((l) => !loose(l.id) && !isBake(l.id));
   const switchCarrier = (c: Carrier) => {
     if (c === 'basket' && sale.lines.length > 10) {
@@ -797,8 +800,13 @@ export function Game() {
         'game market' + (stickRight ? ' is-right' : '') + (canPlay ? ' is-play' : '') + (reduce ? ' reduced' : '')
       }
     >
-      <canvas ref={canvas} aria-label="Megastore. Çubuqla və ya WASD ilə hərəkət et. Baxmaq üçün sürüşdür, seçmək üçün toxun." />
+      <canvas ref={canvas} aria-label={screen === 'journey' ? 'Evdən Megastore-a' : 'Megastore. Çubuqla və ya WASD ilə hərəkət et. Baxmaq üçün sürüşdür, seçmək üçün toxun.'} />
       <div className="game__vignette" />
+      {screen === 'journey' && (
+        <JourneyHUD trip={trip} level={level} rotate={rotateButton} start={start}
+          resume={save ? () => start(save.level, save) : undefined}
+          enableSound={() => ctl.current?.enableSound()} />
+      )}
       {leaving && (
         <Link className="mk-home" href="/" replace>
           Sayta keç <span aria-hidden="true">→</span>
@@ -982,7 +990,7 @@ export function Game() {
           <section
             className={
               'mk-panel ' +
-              (!pause && screen === 'intro' ? 'mk-intro' : !pause && screen === 'info' ? 'mk-terminal' : '')
+              (!pause && screen === 'info' ? 'mk-terminal' : '')
             }
             role="dialog"
             aria-modal="true"
@@ -990,7 +998,7 @@ export function Game() {
           >
             <div className="mk-brand">
               <i /> MEGASTORE <span>ALIŞ-VERİŞ OYUNU</span>
-              {(pause || screen === 'intro') && rotateButton}
+              {pause && rotateButton}
               {!pause && ['map', 'inventory', 'scale', 'checkout', 'oven'].includes(screen) && (
                 <button type="button" className="mk-dismiss" onClick={close} aria-label="Paneli bağla" disabled={busy}>
                   <Glyph name="close" />
@@ -1086,30 +1094,6 @@ export function Game() {
                 <p>WebGL dəstəyini yoxlayın.</p>
                 <button onClick={() => location.reload()}>Yenidən sına</button>
                 <Link href="/">Çıxış</Link>
-              </>
-            ) : screen === 'intro' ? (
-              <>
-                <div className="mk-intro-copy">
-                  <small>VİRTUAL SUPERMARKET</small>
-                  <h1>İlk alış-verişim</h1>
-                  <p>Araba götürün, 550–700 q xiyar seçin, tərəzidə çəkin və kassada ödəyin.</p>
-                </div>
-                {save && (
-                  <button className="mk-cta" onClick={() => start(save.level, save)}>
-                    Davam et · {titleFor(save.level)}
-                  </button>
-                )}
-                <button className={save ? '' : 'mk-cta'} onClick={() => start(TRIAL)}>
-                  Məşqə başla <span>→</span>
-                </button>
-                <button onClick={() => start(level)}>
-                  Mərhələ {level + 1} · {titleFor(level)}
-                </button>
-                <button onClick={() => start(FREE)}>Sərbəst gəzinti</button>
-                <p>Məhsulu tapmaq üçün girişdəki MegaDost-a yaxınlaşın və ya zalın planını açın.</p>
-                <Link href="/" replace>
-                  Çıxış
-                </Link>
               </>
             ) : screen === 'info' ? (
               <GuideScreen
