@@ -71,10 +71,10 @@
 .mega__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .mega__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: none; text-align: left; font-weight: 600; transition: background-color .15s, color .15s; }
 .mega__item > span { flex: 1; min-width: 0; }
-.mega__item::after { content: "›"; font-size: 22px; line-height: 1; color: var(--c-muted); }
+.mega__item::after { content: ""; flex: none; width: 20px; height: 20px; background-color: var(--c-muted); mask: var(--chevron) center / contain no-repeat; }
 .mega__item--leaf::after { content: none; }
 .mega__item:hover, .mega__item[aria-current="true"] { background: var(--c-primary-soft); color: var(--c-primary); }
-.mega__item[aria-current="true"]::after { color: var(--c-primary); }
+.mega__item[aria-current="true"]::after, .mega__item:hover::after { background-color: var(--c-primary); }
 @media (max-width: 899px) {
   .mega-btn { order: 3; min-height: 42px; }
   .mega__grid { grid-template-columns: 1fr; padding-block: 10px; height: auto; }

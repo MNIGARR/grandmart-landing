@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useUI } from '@/components/providers/UIProvider';
+import { Arrow } from '@/components/ui/Arrow';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { ASSISTANT_TEXT as T, VOICES } from '@/data/assistant';
 import { MASCOT_PROFILES } from '@/data/mascots';
@@ -140,7 +141,7 @@ export function SupportChat() {
                 )}
                 {m.note && <p className="help__note">{m.note}</p>}
                 {m.ids.length > 1 && <button type="button" className="help__all" onClick={() => addAll(m.ids)}>{T.addAll(money(priceOf(m.ids)))}</button>}
-                {m.link && <Link className="help__link" href="/musteri-xidmetleri" onClick={close}>{T.service} ›</Link>}
+                {m.link && <Link className="help__link" href="/musteri-xidmetleri" onClick={close}>{T.service} <Arrow /></Link>}
               </div>
             ))}
             {typing && <p className="help__typing"><span className="sr-only">{T.typing}</span><i /><i /><i /></p>}

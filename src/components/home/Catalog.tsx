@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUI } from '@/components/providers/UIProvider';
+import { Arrow } from '@/components/ui/Arrow';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { Section } from '@/components/ui/Section';
 import { PROMO_PRODUCTS } from '@/data/products';
@@ -121,13 +122,13 @@ export function Catalog() {
             <path className="shelf__bulb" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z" />
           </svg>
         </button>
-        <button className="carousel__arrow carousel__arrow--prev" type="button" aria-label="Əvvəlki məhsullar" disabled={edge.start} onClick={() => go(-1)}>‹</button>
+        <button className="carousel__arrow carousel__arrow--prev" type="button" aria-label="Əvvəlki məhsullar" disabled={edge.start} onClick={() => go(-1)}><Arrow dir="left" /></button>
         <ul className="shelf__grid" id="shelfGrid" ref={ref} onScroll={update}>
           {DISCOUNTED.map((x, i) => (
             <Slot key={x.id} p={x} index={Math.min(i, 6)} open={openId === x.id} onToggle={() => setOpenId(openId === x.id ? null : x.id)} onClose={() => setOpenId(null)} />
           ))}
         </ul>
-        <button className="carousel__arrow carousel__arrow--next" type="button" aria-label="Növbəti məhsullar" disabled={edge.end} onClick={() => go(1)}>›</button>
+        <button className="carousel__arrow carousel__arrow--next" type="button" aria-label="Növbəti məhsullar" disabled={edge.end} onClick={() => go(1)}><Arrow /></button>
       </div>
     </Section>
   );

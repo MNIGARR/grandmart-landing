@@ -3,8 +3,9 @@
 .footer__grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 40px; }
 .footer p, .footer li { font-size: 14.5px; }
 .footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.footer a { text-decoration: none; }
-.footer a:hover { color: #fff; text-decoration: underline; }
+.footer a { text-decoration: none; transition: color .15s; }
+/* hover: alt xətt yoxdur – keçid sarı rəngə boyanır */
+.footer a:hover, .footer a:focus-visible { color: var(--c-yellow); text-decoration: none; }
 .footer__brand { font-size: 22px; font-weight: 700; color: #fff; letter-spacing: -0.02em; margin-bottom: 8px; }
 .footer__note { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--c-border); display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 13px !important; border-top-color: rgb(255 255 255 / .16); color: #e9c4c4; }
 @media (max-width: 860px) { .footer__grid { grid-template-columns: 1fr 1fr; }

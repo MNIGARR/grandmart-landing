@@ -16,6 +16,7 @@ export const BRAND = {
 
 /** Megastore-da kart kimi işləyən tətbiq */
 export const OZIO = {
+  site: 'https://ozio.az/',
   android: 'https://play.google.com/store/apps/details?id=com.cinbala',
   ios: 'https://apps.apple.com/az/app/ozio-market-cashback-card/id1490864879'
 } as const;

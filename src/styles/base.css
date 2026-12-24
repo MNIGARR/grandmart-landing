@@ -58,3 +58,14 @@ button { cursor: pointer; }
 .pimg { display: block; width: 1.25em; height: 1.25em; object-fit: contain; border-radius: .12em; user-select: none; -webkit-user-drag: none; }
 .ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--c-primary-soft); color: var(--c-primary); }
 .ico svg { width: 21px; height: 21px; }
+
+/* SVG ox (components/ui/Arrow): mətnin ölçüsünü və rəngini götürür, üzərinə gələndə istiqamətinə sürüşür */
+.arw { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -0.2em; transition: translate .2s var(--ease-out); }
+.arw[data-dir="left"] { rotate: 180deg; }
+.arw[data-dir="up"] { rotate: -90deg; }
+.arw[data-dir="down"] { rotate: 90deg; }
+a:hover .arw[data-dir="right"], button:hover .arw[data-dir="right"] { translate: 3px 0; }
+a:hover .arw[data-dir="left"], button:hover .arw[data-dir="left"] { translate: -3px 0; }
+@media (prefers-reduced-motion: reduce) { .arw { transition: none; } }
+/* CSS ilə çəkilən bucaq ox (::after): eyni forma, rəngi background-color verir */
+:root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E"); }

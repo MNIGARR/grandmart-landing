@@ -1,3 +1,4 @@
+import { OZIO } from '@/data/brand';
 import { PRODUCTS, productsOf } from '@/data/products';
 import { discountPct } from '@/lib/format';
 import { weekRange } from '@/lib/week';
@@ -22,7 +23,8 @@ export interface Campaign {
   period: () => string;
   products: () => Product[];
   terms: readonly string[];
-  cta: { label: string; action: ActionId };
+  /** Dialoqun əsas düyməsi: saytdakı əməliyyat (action) və ya xarici sayt (href – yeni pəncərədə açılır) */
+  cta: { label: string; action: ActionId } | { label: string; href: string };
 }
 
 export const CAMPAIGN_FILTERS: readonly { kind: CampaignKind | 'all'; label: string }[] = [
@@ -67,13 +69,14 @@ export const CAMPAIGNS: readonly Campaign[] = [
     title: 'Kartınız – Ozio',
     text: 'Megastore-da kart kimi Ozio tətbiqi işləyir.',
     period: () => 'Daimi',
-    products: () => productsOf(['nescafe-classic-jar', 'final-tea', 'zira-fig', 'merci']),
+    // Ozio kampaniyasında məhsul təklif olunmur: dialoqda tətbiqin necə istifadə olunduğu göstərilir
+    products: () => [],
     terms: [
       'Megastore-un ayrıca mağaza kartı yoxdur.',
       'Kassada Ozio tətbiqini təqdim edin.',
       'Keşbek şərtləri Ozio tətbiqində göstərilir.'
     ],
-    cta: { label: 'Ozio haqqında', action: 'loyalty' }
+    cta: { label: 'Ozio haqqında', href: OZIO.site }
   },
   {
     id: 'fresh', kind: 'seasonal', tone: '#d71920', badge: 'Hər gün', cover: 'tomato', big: 'Hər gün təzə',

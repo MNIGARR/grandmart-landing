@@ -29,7 +29,8 @@ export const TEXT = {
     title: 'Xəbərlər',
     lead: 'Megastore-dan yeniliklər və elanlar.',
     more: 'Ətraflı oxu',
-    back: 'Bütün xəbərlər'
+    back: 'Bütün xəbərlər',
+    related: 'Digər xəbərlərə də nəzər salın'
   },
   mega: {
     button: 'Məhsullar',

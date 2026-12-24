@@ -45,3 +45,12 @@ dialog::backdrop { background: rgb(20 8 7 / .55); backdrop-filter: blur(3px); }
 }
 .modal, .sheet, .lsb { scrollbar-width: none; }
 .modal::-webkit-scrollbar, .sheet::-webkit-scrollbar { display: none; }
+
+/* Ozio kampaniyası: məhsullar əvəzinə tətbiqin istifadə addımları və yükləmə düymələri (Ozio çəhrayısı – --tone) */
+.cm__steps { list-style: none; counter-reset: cm-step; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cm__steps li { counter-increment: cm-step; display: grid; align-content: start; gap: 4px; padding: 14px; border: 1px solid var(--c-border); border-radius: var(--r-md, 14px); background: var(--c-surface-2, transparent); }
+.cm__steps li::before { content: counter(cm-step); display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 6px; border-radius: 50%; background: var(--tone); color: #fff; font-size: 14px; font-weight: 800; }
+.cm__steps b { font-size: 15px; }
+.cm__steps span { color: var(--c-muted); font-size: 13.5px; line-height: 1.45; }
+.cm__ozio .ozio__stores a { min-width: 0; flex: 1 1 180px; }
+@media (max-width: 640px) { .cm__steps { grid-template-columns: minmax(0, 1fr); } .cm__steps li { grid-template-columns: auto 1fr; column-gap: 12px; } .cm__steps li::before { grid-row: span 2; margin: 0; } }

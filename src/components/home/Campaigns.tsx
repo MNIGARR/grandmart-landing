@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useState, type CSSProperties } from 'react';
 import { Dialog, CloseButton } from '@/components/ui/Dialog';
+import { OzioStores } from '@/components/ui/OzioStores';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { Section } from '@/components/ui/Section';
 import { CAMPAIGN_FILTERS, CAMPAIGNS, campaignHeadline, type Campaign, type CampaignKind } from '@/data/campaigns';
@@ -28,6 +29,7 @@ function CampaignModal({ campaign, onClose }: { campaign: Campaign | null; onClo
   const c = campaign;
   const products = c ? c.products() : [];
   const headline = c ? campaignHeadline(c, products) : null;
+  const cta = c?.cta;
 
   return (
     <Dialog open={!!c} onClose={onClose} className="modal camp-modal" labelledBy="cmTitle">
@@ -50,6 +52,17 @@ function CampaignModal({ campaign, onClose }: { campaign: Campaign | null; onClo
               <h3>{TEXT.campaigns.terms}</h3>
               <ul className="cm__terms">{c.terms.map((t) => <li key={t}>{t}</li>)}</ul>
             </section>
+            {c.kind === 'card' && (
+              <section className="cm__ozio">
+                <h3>{TEXT.loyalty.stepsTitle}</h3>
+                <ol className="cm__steps">
+                  {TEXT.loyalty.steps.map((s) => (
+                    <li key={s.t}><b>{s.t}</b><span>{s.d}</span></li>
+                  ))}
+                </ol>
+                <OzioStores />
+              </section>
+            )}
             {products.length > 0 && (
               <section>
                 <h3>{TEXT.campaigns.products}</h3>
@@ -74,7 +87,9 @@ function CampaignModal({ campaign, onClose }: { campaign: Campaign | null; onClo
             )}
           </div>
           <div className="cm__foot">
-            <button className="btn btn--primary" type="button" onClick={() => { onClose(); run(c.cta.action); }}>{c.cta.label}</button>
+            {cta && ('href' in cta
+              ? <a className="btn btn--primary" href={cta.href} target="_blank" rel="noopener noreferrer">{cta.label}</a>
+              : <button className="btn btn--primary" type="button" onClick={() => { onClose(); run(cta.action); }}>{cta.label}</button>)}
             <button className="btn btn--ghost" type="button" onClick={onClose}>{TEXT.ui.close}</button>
           </div>
         </div>

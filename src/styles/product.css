@@ -12,7 +12,7 @@
 .pdp__info { display: grid; gap: 12px; align-content: start; }
 .pdp__cat { margin: 0; font-size: 14px; color: var(--c-muted); }
 .pdp__cat a { color: var(--c-primary); font-weight: 600; text-decoration: none; }
-.pdp__cat a:hover { text-decoration: underline; }
+.pdp__cat a:hover { color: var(--c-primary-strong); }
 .pdp__info h1 { font-size: clamp(26px, 3.4vw, 38px); line-height: 1.15; margin: 0; }
 .pdp__meta { margin: 0; font-size: 14px; color: var(--c-muted); }
 .pdp__meta b { color: var(--c-text); font-weight: 600; }

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { NewsCard, otherNews } from '@/components/news/NewsCard';
+import { Arrow } from '@/components/ui/Arrow';
 import { NEWS, newsDate } from '@/data/news';
 import { TEXT } from '@/data/text';
 
@@ -20,6 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function NewsItemPage({ params }: { params: Params }) {
   const item = find((await params).id);
   if (!item) notFound();
+  const others = otherNews(item);
   return (
     <div className="news">
       <div className="container">
@@ -39,13 +42,19 @@ export default async function NewsItemPage({ params }: { params: Params }) {
           <Image src={item.image} alt={item.alt} width={960} height={600} sizes="(min-width: 800px) 760px, 100vw" priority />
           <p className="article__lead">{item.text}</p>
           {item.body.map((p) => <p key={p}>{p}</p>)}
-          <div className="article__actions">
-            {item.link && (item.link.external
-              ? <a className="btn btn--primary" href={item.link.href} target="_blank" rel="noopener noreferrer">{item.link.label} <span aria-hidden="true">→</span></a>
-              : <Link className="btn btn--primary" href={item.link.href}>{item.link.label} <span aria-hidden="true">→</span></Link>)}
-            <Link className="btn btn--ghost" href="/xeberler"><span aria-hidden="true">←</span> {TEXT.news.back}</Link>
-          </div>
         </article>
+
+        {others.length > 0 && (
+          <section className="news__more" aria-labelledby="newsMore">
+            <div className="news__more-head">
+              <h2 id="newsMore">{TEXT.news.related}</h2>
+              <Link href="/xeberler">{TEXT.news.back} <Arrow /></Link>
+            </div>
+            <ul className="news__grid">
+              {others.map((n) => <li key={n.id}><NewsCard item={n} heading="h3" /></li>)}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );

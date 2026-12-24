@@ -14,7 +14,7 @@
 .co__picked b { flex: 1 1 100%; }
 .co__picked small { flex: 1; color: var(--c-muted); font-size: 14px; }
 .co__picked a { font-weight: 700; font-size: 14px; color: var(--c-primary); text-decoration: none; white-space: nowrap; }
-.co__picked a:hover { text-decoration: underline; }
+.co__picked a:hover { color: var(--c-primary-strong); }
 
 /* gün və saat seçimi */
 .co__days, .co__times { display: flex; flex-wrap: wrap; gap: 8px; }

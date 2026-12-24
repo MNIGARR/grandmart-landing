@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useShop } from '@/components/providers/ShopProvider';
 import { useUI } from '@/components/providers/UIProvider';
+import { Arrow } from '@/components/ui/Arrow';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { PRODUCT_BY_ID } from '@/data/products';
 import { TEXT } from '@/data/text';
@@ -105,7 +106,7 @@ export function CartBar() {
           onClick={openCart}
         >
           {TEXT.cart.view}
-          <span aria-hidden="true">›</span>
+          <Arrow />
         </button>
       </div>
     </div>

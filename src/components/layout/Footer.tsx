@@ -49,7 +49,8 @@ export function Footer() {
           <div>
             <h4>{TEXT.footer.linksTitle}</h4>
             <ul>
-              {TEXT.nav.map((n) => (
+              {/* Ozio footer-də göstərilmir: başlıq menyusunda qalır */}
+              {TEXT.nav.filter((n) => n.href !== '#loyalliq').map((n) => (
                 <li key={n.href}><Link href={navUrl(n.href)} {...navTarget(n.href)}>{n.label}</Link></li>
               ))}
               <li><Link href="/partnyor">{TEXT.partner.button}</Link></li>
