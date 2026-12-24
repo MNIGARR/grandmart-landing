@@ -353,7 +353,6 @@ export function Marti() {
     play('show');
   };
 
-  if (pathname === '/oyun') return null;
 
   return (
     <>

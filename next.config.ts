@@ -7,10 +7,14 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['10.*.*.*', '192.168.*.*'],
   // animasiya və şəkillər brauzerdə saxlanılır: təkrar açılış sürətli olur
   async headers() {
-    return ['brand', 'banners', 'products', 'news', 'market'].map((folder) => ({
+    return ['brand', 'banners', 'products', 'news'].map((folder) => ({
       source: `/${folder}/:path*`,
       headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }]
     }));
+  },
+  // oyun public/oyun/ qovluğundakı statik Vite build-idir (npm run game:sync)
+  async rewrites() {
+    return [{ source: '/oyun', destination: '/oyun/index.html' }];
   },
   images: {
     formats: ['image/avif', 'image/webp']
