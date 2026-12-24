@@ -1,12 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Reveal } from '@/components/ui/Reveal';
-import { GAME_LEVELS } from '@/data/game';
-import { useClientValue } from '@/hooks/useClientValue';
-import { readStorage } from '@/lib/storage';
 
 /** Səhnədə arabaya uçan məhsullar (qablaşdırma şəkilləri) və siyahıdakı adları */
 const SAMPLE = [
@@ -19,14 +15,8 @@ const SPOTS: readonly [number, number][] = [[24, 14], [7, 46], [21, 77]];
 /** Parıltıların yeri (%) */
 const SPARKS: readonly [number, number][] = [[26, 6], [72, 80], [97, 40], [3, 42], [66, 3], [30, 86]];
 
-/** sıra sayı şəkilçisi (2-ci, 3-cü, 4-cü…): siyahıda olmayanlar "ci" */
-const ORDINAL: Readonly<Record<number, string>> = { 3: 'cü', 4: 'cü', 6: 'cı', 9: 'cu', 10: 'cu' };
-
-/** Ana səhifədəki oyun dəvəti: məhsullar növbə ilə arabaya uçur, siyahı işarələnir; altda mərhələ yolu (oyun /oyun səhifəsindədir) */
+/** Ana səhifədəki oyun dəvəti: məhsullar növbə ilə arabaya uçur, siyahı işarələnir (oyun /oyun ünvanındadır) */
 export function GameTeaser() {
-  // yadda saxlanmış mərhələ (0-dan)
-  const reached = useClientValue(() => Math.min(Math.max(0, Number(readStorage('game-level', 0)) || 0), GAME_LEVELS.length - 1), 0);
-
   return (
     <Reveal as="section" className="section" id="virtual" aria-labelledby="gameTitle">
       <div className="container">
@@ -37,10 +27,11 @@ export function GameTeaser() {
             <span className="quest__badge">Virtual alış-veriş oyunu</span>
             <h2 id="gameTitle">Alış-veriş siyahınızı<br /><em>tamamlaya bilərsiniz?</em></h2>
             <p>Evdə oyanın, geyiminizi seçin və telefonda alış-veriş siyahısına baxın. Açarları götürüb maşınla Megastore-a gedin və siyahıdakı məhsulları tapın.</p>
-            <Link className="quest__play" href="/oyun">
+            {/* oyun ayrıca statik səhifədir (public/oyun), ona görə Link yox, adi keçid */}
+            <a className="quest__play" href="/oyun">
               <span className="quest__play-icon" aria-hidden="true">▶</span>
-              {reached > 0 ? `${reached + 1}-${ORDINAL[reached + 1] ?? 'ci'} mərhələyə davam et` : 'Oyuna başla'}
-            </Link>
+              Oyuna başla
+            </a>
           </div>
 
           <div className="quest__scene" aria-hidden="true">
@@ -67,18 +58,6 @@ export function GameTeaser() {
               </span>
             ))}
           </div>
-
-          <ol className="quest__path" aria-label="Mərhələlər">
-            {GAME_LEVELS.map((level, i) => {
-              const state = i < reached ? 'done' : i === reached ? 'current' : 'locked';
-              return (
-                <li key={level.title} className={`is-${state}`}>
-                  <span className="quest__node" aria-hidden="true">{state === 'done' ? '✓' : state === 'current' ? i + 1 : '🔒'}</span>
-                  <span><b>{level.title}</b><small>{Object.values(level.need).reduce((a, b) => a + b, 0)} məhsul{state === 'locked' ? ' · kilidli' : ''}</small></span>
-                </li>
-              );
-            })}
-          </ol>
         </div>
       </div>
     </Reveal>

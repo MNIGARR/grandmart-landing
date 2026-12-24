@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useUI } from '@/components/providers/UIProvider';
@@ -40,7 +39,6 @@ const subscribeMascot = (onChange: () => void) => {
 
 /** Sağ aşağı küncdəki dəstək çatı: maskot-köməkçi büdcəyə və istəyə görə məhsul təklif edir. */
 export function SupportChat() {
-  const pathname = usePathname();
   const who = useSyncExternalStore<MascotId>(subscribeMascot, getMascot, () => 'oglan');
   const { openProduct } = useUI();
   const { add, commit } = useCartActions();
@@ -70,7 +68,6 @@ export function SupportChat() {
     log.scrollTop = !typing && messages.at(-1)?.mine === false && last ? last.offsetTop - 8 : log.scrollHeight;
   }, [messages, typing, open]);
 
-  if (pathname === '/oyun') return null;
 
   const name = MASCOT_PROFILES[who].name;
   const lastPick = messages.findLast((m): m is Message & { mine: false } => !m.mine && !!m.query);
