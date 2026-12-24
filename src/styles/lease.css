@@ -73,3 +73,20 @@
   .lease-stats ul { grid-template-columns: 1fr 1fr; }
   .lease-hero { border-radius: 24px; }
 }
+
+/* Ana səhifədəki İcarə bölməsi (components/home/HomeLease.tsx): şəkil solda, üstünlüklər, rəqəmlər və keçidlər sağda */
+.home-lease__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: clamp(24px, 5vw, 64px); }
+.home-lease__img { aspect-ratio: 4 / 3; height: auto; }
+.home-lease__body { display: grid; gap: 18px; }
+.home-lease__body h3 { font-size: 18px; font-weight: 700; }
+.home-lease__body .lease__list { margin: 0; }
+/* səhifədəki kimi yapışqan deyil, bölmənin içində adi blokdur */
+.home-lease__stats { position: static; padding: 18px; }
+.home-lease__stats ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.home-lease__stats .lease-stats__pin { display: none; }
+.home-lease__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 999px) {
+  .home-lease__grid { grid-template-columns: minmax(0, 1fr); }
+  .home-lease__img { aspect-ratio: 16 / 9; }
+  .home-lease__stats ul { grid-template-columns: 1fr 1fr; }
+}

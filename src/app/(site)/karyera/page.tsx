@@ -1,3 +1,4 @@
+import { HOME } from '@/lib/nav';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -27,7 +28,7 @@ export default function CareerPage() {
       <div className="container">
         <nav aria-label={TEXT.listing.crumbsLabel}>
           <ol className="crumbs">
-            <li><Link href="/">{TEXT.listing.home}</Link></li>
+            <li><Link href={HOME}>{TEXT.listing.home}</Link></li>
             <li><span aria-current="page">{CAREER.title}</span></li>
           </ol>
         </nav>

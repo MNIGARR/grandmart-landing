@@ -1,3 +1,4 @@
+import { HOME } from '@/lib/nav';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -28,7 +29,7 @@ export default async function NewsItemPage({ params }: { params: Params }) {
       <div className="container">
         <nav aria-label={TEXT.listing.crumbsLabel}>
           <ol className="crumbs">
-            <li><Link href="/">{TEXT.listing.home}</Link></li>
+            <li><Link href={HOME}>{TEXT.listing.home}</Link></li>
             <li><Link href="/xeberler">{TEXT.news.title}</Link></li>
             <li><span aria-current="page">{item.title}</span></li>
           </ol>

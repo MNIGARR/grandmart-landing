@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MARK_FRAME, MARK_LEGS, MARK_TICK, MARK_VIEWBOX } from '@/data/logo-mark';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { INTRO_CANCEL, INTRO_READY, INTRO_WAIT, PULL_DELAY } from '@/lib/intro';
+import { HOME } from '@/lib/nav';
 
 /**
  * Sayt açılanda giriş videosu: maskotlar kosmosdan Yerə enib Megastore-a gəlir. Video sürüşdürmə ilə idarə olunur
@@ -127,7 +128,7 @@ let played = false; // sayt daxilində ana səhifəyə qayıdanda açılmır
 /** yüklənmiş video (blob) – giriş bitməmiş başqa səhifəyə keçib qayıdanda yenidən yüklənmir */
 let cached: string | undefined;
 // səhifə yenilənəndə brauzer köhnə sürüşdürmə yerini bərpa etməsin – yoxsa giriş buraxılır
-if (typeof window !== 'undefined' && window.location.pathname === '/' && !window.location.hash) window.history.scrollRestoration = 'manual';
+if (typeof window !== 'undefined' && window.location.pathname === HOME && !window.location.hash) window.history.scrollRestoration = 'manual';
 
 /** giriş hazırda ekrandadırmı (maskot, slayd və s. üçün) */
 export const introOpen = () => !!document.querySelector('.intro:not(.is-hidden)');
@@ -218,6 +219,10 @@ export function HeroIntro() {
       played = true;
       setCap(-1);
       window.clearTimeout(timeout);
+      // giriş bağlıdır: kadr dövrü dayanır (sayt boyu boş yerə hər kadr işləməsin); video yuxarı çəkiləndə yenidən başlayır
+      cancelAnimationFrame(raf);
+      raf = 0;
+      video.pause();
       root.classList.add('is-hidden');
       root.classList.remove('is-leaving', 'is-loading');
       document.body.classList.add('is-arriving');
@@ -257,6 +262,8 @@ export function HeroIntro() {
         root.classList.remove('is-hidden', 'is-leaving');
         root.classList.add('is-pulling');
         window.setTimeout(() => root.classList.remove('is-pulling'), 900);
+        last = 0;
+        if (!raf) raf = requestAnimationFrame(frame);
         window.scrollTo({ top: 0, behavior: 'instant' });
       }, PULL_DELAY);
     };

@@ -10,7 +10,7 @@
   transition: border-color .2s, transform .3s var(--ease-out);
 }
 .partner-card:hover { border-color: var(--c-primary); transform: translateY(-3px); }
-.partner-card h2 { font-size: 23px; }
+.partner-card :is(h2, h3) { font-size: 23px; }
 .partner-card p { margin-top: 12px; color: var(--c-muted); font-size: 15.5px; }
 .partner-card .btn { position: relative; z-index: 1; margin-top: auto; padding-inline: 28px; }
 /* foto kart: şəkil fon olur, yazı alt hissədə tünd şəffaf lentin üstündə durur ki, lövhə açıq qalsın */
@@ -18,7 +18,7 @@
 .partner-card__photo { object-fit: cover; object-position: 50% 0; z-index: 0; transition: transform .6s var(--ease-out); }
 .partner-card--photo:hover .partner-card__photo { transform: scale(1.04); }
 .partner-card--photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, transparent 38%, rgb(20 8 8 / .78) 66%, rgb(20 8 8 / .92)); pointer-events: none; }
-.partner-card--photo > h2, .partner-card--photo > p, .partner-card--photo > .btn { position: relative; z-index: 2; }
+.partner-card--photo > :is(h2, h3), .partner-card--photo > p, .partner-card--photo > .btn { position: relative; z-index: 2; }
 .partner-card--photo > p { color: rgb(255 255 255 / .86); margin-bottom: 20px; }
 .partner-card--photo > .btn { margin-top: 0; }
 .partner-card__art { position: absolute; right: 12px; bottom: 12px; width: 140px; height: 140px; pointer-events: none; }
@@ -37,3 +37,6 @@
   .partner-card__art { width: 112px; height: 112px; }
   .partner-modal__body { padding: 22px 18px; }
 }
+
+/* ana səhifədəki Tərəfdaşlıq bölməsinin altındakı "bütün imkanlar" keçidi */
+.home-more { display: flex; justify-content: center; margin: 24px 0 0; }

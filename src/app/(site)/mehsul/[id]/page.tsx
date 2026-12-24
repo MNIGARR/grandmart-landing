@@ -1,3 +1,4 @@
+import { HOME } from '@/lib/nav';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -32,7 +33,7 @@ export default async function ProductPage({ params }: { params: Params }) {
     <div className="container pdp">
       <nav aria-label={TEXT.listing.crumbsLabel}>
         <ol className="crumbs">
-          <li><Link href="/">{TEXT.listing.home}</Link></li>
+          <li><Link href={HOME}>{TEXT.listing.home}</Link></li>
           <li><Link href={categoryHref(cat.id)}>{cat.name}</Link></li>
           {trail.map((t) => <li key={t.slug}><Link href={categoryHref(cat.id, t.slug)}>{t.name}</Link></li>)}
           <li><span aria-current="page">{p.name}</span></li>

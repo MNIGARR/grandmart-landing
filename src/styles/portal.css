@@ -1,0 +1,55 @@
+/* Qarşılama səhifəsi (/): beş brendin kartı bir-birinin ardınca açılır (app/page.tsx, data/brands.ts) */
+.portal { min-height: 100svh; display: grid; align-content: center; gap: clamp(28px, 5vw, 56px); padding: clamp(32px, 6vw, 72px) var(--safe-r) clamp(32px, 6vw, 72px) var(--safe-l);
+  background: radial-gradient(70% 60% at 50% 0%, light-dark(rgb(215 25 32 / .08), rgb(215 25 32 / .18)), transparent 70%), var(--c-bg); color: var(--c-text); }
+.portal__head { text-align: center; animation: portal-in .7s var(--ease-out) both; }
+.portal__eyebrow { margin: 0 0 10px; color: var(--c-primary); font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.portal__title { margin: 0; font-size: clamp(26px, 4vw, 44px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; }
+
+.portal__list { list-style: none; margin: 0 auto; padding: 0; width: min(100%, 1320px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 22px); }
+/* kartlar sıra ilə açılır: hər biri əvvəlkindən bir az sonra */
+.portal__list > li { display: grid; animation: portal-in .7s calc(.35s + var(--i) * .22s) var(--ease-out) both; }
+
+.portal__card { position: relative; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: 10px; min-height: clamp(240px, 30vw, 340px); padding: clamp(20px, 2.4vw, 30px) 18px; border-radius: var(--r-lg);
+  background: var(--bc); color: var(--bi); text-decoration: none; overflow: hidden; isolation: isolate;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .18) inset, 0 14px 34px rgb(0 0 0 / .16); transition: translate .35s var(--ease-out), box-shadow .35s var(--ease-out); }
+/* üstdən yumşaq işıq: düz rəng kart canlı görünsün */
+.portal__card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(90% 60% at 50% 0%, rgb(255 255 255 / .22), transparent 70%); }
+.portal__card:hover, .portal__card:focus-visible { translate: 0 -6px; box-shadow: 0 1px 0 rgb(255 255 255 / .18) inset, 0 22px 44px rgb(0 0 0 / .24); }
+.portal__card:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; }
+
+.portal__logo { align-self: center; display: grid; place-items: center; width: 100%; min-height: 110px; }
+.portal__logo img { width: auto; max-width: 82%; height: auto; max-height: 120px; object-fit: contain; }
+/* Megastore loqosu qırmızı-sarıdır: qırmızı kartda itməsin deyə ağ lövhənin üstündədir */
+.portal__card--megastore .portal__logo img { max-height: 104px; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 6px 16px rgb(74 9 13 / .25); }
+/* loqosuz kartda ad sətri yoxdur: ünvan düyməsi digər kartlardakı ilə eyni hündürlükdə qalsın */
+.portal__card:not(:has(.portal__name)) { grid-template-rows: 1fr auto; }
+/* loqo faylı olmayan brend: ad iri yazı ilə */
+.portal__word { font-size: clamp(24px, 2.4vw, 34px); font-weight: 800; letter-spacing: -.02em; }
+.portal__name { font-size: 18px; font-weight: 800; }
+.portal__go { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: color-mix(in srgb, var(--bi) 14%, transparent); font-size: 14px; font-weight: 700; }
+.portal__go svg { width: 16px; height: 16px; transition: translate .25s var(--ease-out); }
+.portal__card:hover .portal__go svg, .portal__card:focus-visible .portal__go svg { translate: 2px 0; }
+/* açıq rəngli kart (Novashome): kölgə və haşiyə ilə fondan ayrılır */
+.portal__card--novashome { box-shadow: 0 0 0 1px rgb(43 33 28 / .1) inset, 0 14px 34px rgb(0 0 0 / .12); }
+
+@keyframes portal-in { from { opacity: 0; translate: 0 26px; scale: .96; } }
+
+@media (max-width: 1100px) { .portal__list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .portal { align-content: start; }
+  .portal__list { grid-template-columns: minmax(0, 1fr); }
+  /* telefonda kartlar alçaq, üfüqi: loqo solda, ad və ünvan sağda */
+  .portal__card { min-height: 0; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto; justify-items: start; align-items: center; column-gap: 16px; row-gap: 6px; padding: 16px 18px; }
+  .portal__logo { grid-row: 1 / 3; min-height: 72px; }
+  /* loqosuz brend: ad sağda, ünvanın üstündə (solda boş lövhə qalmasın) */
+  .portal__card:not(:has(.portal__name)) { grid-template-columns: minmax(0, 1fr); }
+  .portal__card:not(:has(.portal__name)) .portal__logo { grid-row: auto; min-height: 0; justify-items: start; }
+  .portal__logo img { max-width: 100%; max-height: 72px; }
+  .portal__card--megastore .portal__logo img { max-height: 72px; padding: 8px 10px; border-radius: 14px; }
+  .portal__word { font-size: 20px; }
+  .portal__go { padding: 6px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal__head, .portal__list > li { animation: none; }
+  .portal__card, .portal__go svg { transition: none; }
+}

@@ -1,17 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Manrope } from 'next/font/google';
-import { Footer } from '@/components/layout/Footer';
-import { Header } from '@/components/layout/Header';
-import { Marti } from '@/components/mascot/Marti';
 import { Providers } from '@/components/providers/Providers';
 import { RegisterSW } from '@/components/pwa/RegisterSW';
-import { CartBar } from '@/components/shop/CartBar';
-import { CartSheet } from '@/components/shop/CartSheet';
-import { DragToCart } from '@/components/shop/DragToCart';
-import { SupportChat } from '@/components/support/SupportChat';
-import { Snow } from '@/components/ui/Snow';
 import { BRAND } from '@/data/brand';
-import { TEXT } from '@/data/text';
 import { THEME_KEY } from '@/lib/storage';
 import './globals.css';
 
@@ -54,16 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Providers>
-          <a className="skip-link" href="#main">{TEXT.ui.skip}</a>
-          <Header />
-          <main id="main" tabIndex={-1}>{children}</main>
-          <Footer />
-          <CartBar />
-          <CartSheet />
-          <DragToCart />
-          <Marti />
-          <SupportChat />
-          <Snow />
+          {children}
           <RegisterSW />
         </Providers>
         <noscript><p style={{ padding: 16, textAlign: 'center' }}>Səhifənin tam işləməsi üçün brauzerdə JavaScript-i aktiv edin.</p></noscript>

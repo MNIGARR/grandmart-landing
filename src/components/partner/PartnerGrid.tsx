@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { CloseButton, Dialog } from '@/components/ui/Dialog';
 import { Req } from '@/components/ui/Req';
-import { PARTNER_OFFERS, type PartnerOffer } from '@/data/partners';
+import { PARTNER_OFFERS, type PartnerArt, type PartnerOffer } from '@/data/partners';
 import { TEXT } from '@/data/text';
 import { PartnerArtwork } from './PartnerArtwork';
 
@@ -53,17 +53,22 @@ function ApplyForm({ onDone }: { onDone: () => void }) {
 }
 
 /** Əməkdaşlıq istiqamətləri: kartlar və müraciət dialoqu */
-export function PartnerGrid() {
+/**
+ * heading: ana səhifədə kartlar bölmə başlığının (h2) altındadır – orada h3 olur.
+ * only: yalnız bu istiqamətlər göstərilir (ana səhifədə bir neçəsi – qalanları /partnyor səhifəsindədir).
+ */
+export function PartnerGrid({ heading: H = 'h2', only }: { heading?: 'h2' | 'h3'; only?: readonly PartnerArt[] } = {}) {
+  const offers = only ? PARTNER_OFFERS.filter((o) => only.includes(o.id)) : PARTNER_OFFERS;
   const [offer, setOffer] = useState<PartnerOffer | null>(null);
   const close = () => setOffer(null);
 
   return (
     <>
       <ul className="partner-grid">
-        {PARTNER_OFFERS.map((o) => (
+        {offers.map((o) => (
           <li className={o.photo ? 'partner-card partner-card--photo' : 'partner-card'} key={o.id}>
             {o.photo && <Image className="partner-card__photo" src={o.photo} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 999px) 50vw, 400px" />}
-            <h2>{o.title}</h2>
+            <H>{o.title}</H>
             <p>{o.text}</p>
             <button className="btn btn--primary" type="button" aria-haspopup="dialog" aria-label={`${o.title} – ${P.apply}`} onClick={() => setOffer(o)}>{P.apply}</button>
             {!o.photo && <PartnerArtwork art={o.id} />}

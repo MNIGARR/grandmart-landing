@@ -77,6 +77,10 @@ body:has(.intro:not(.is-hidden)) .marti { visibility: hidden; }
 /* (giriş çəkilərkən və yuxarı çəkilərkən səhifə görünməlidir) */
 /* (giriş özü də #main-in içindədir – o gizlənmir) */
 body:has(.intro:not(.is-hidden, .is-leaving, .is-pulling)) :is(#main > :not(.intro), footer) { visibility: hidden; }
+/* gizli səhifənin CSS animasiyaları da dayanır: visibility onları saxlamır, hər kadr üslub yenidən hesablanır və video donurdu */
+body:has(.intro:not(.is-hidden, .is-leaving, .is-pulling)) :is(#main > :not(.intro), footer) *,
+body:has(.intro:not(.is-hidden, .is-leaving, .is-pulling)) :is(#main > :not(.intro), footer) *::before,
+body:has(.intro:not(.is-hidden, .is-leaving, .is-pulling)) :is(#main > :not(.intro), footer) *::after { animation-play-state: paused !important; }
 /* səbət zolağı da: ekran kiçildiləndə (zoom) rəf girişin arxasında "görünür" sayılır, zolaq isə girişin üstünə çıxırdı */
 body:has(.intro:not(.is-hidden)) .cartbar { transform: translateY(calc(100% + 60px)); visibility: hidden; }
 /* JS olmadan və ya hərəkət azaldılanda giriş göstərilmir */

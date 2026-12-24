@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { TEXT } from '@/data/text';
-import { navTarget, navUrl } from '@/lib/nav';
+import { HOME, navTarget, navUrl } from '@/lib/nav';
 
 /** Ozio başlıqda göstərilmir (altlıqdakı keçid qalır) */
 const ITEMS = TEXT.nav.filter((n) => n.href !== '#loyalliq');
@@ -52,7 +52,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   }, [open]);
 
   useEffect(() => {
-    if (pathname !== '/') return;
+    if (pathname !== HOME) return;
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => { if (e.isIntersecting) setActive(`#${e.target.id}`); }),
       { rootMargin: '-45% 0px -50% 0px' }
@@ -68,7 +68,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
     <Link
       href={navUrl(n.href)}
       {...navTarget(n.href)}
-      aria-current={pathname === n.href || pathname.startsWith(`${n.href}/`) || (pathname === '/' && active === n.href) ? 'true' : undefined}
+      aria-current={pathname === n.href || pathname.startsWith(`${n.href}/`) || (pathname === HOME && active === n.href) ? 'true' : undefined}
       onClick={() => { setOpen(false); onNavigate?.(); }}
     >
       {n.label}

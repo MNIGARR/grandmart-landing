@@ -9,7 +9,7 @@ import { Logo } from '@/components/ui/Logo';
 import { TEXT } from '@/data/text';
 import { useActions } from '@/hooks/useActions';
 import { MegaMenu } from './MegaMenu';
-import { navTarget, navUrl } from '@/lib/nav';
+import { HOME, navTarget, navUrl } from '@/lib/nav';
 import { GAME, NavLinks } from './NavLinks';
 import { SnowToggle } from './SnowToggle';
 import { ThemeToggle } from './ThemeToggle';
@@ -59,7 +59,7 @@ export function Header() {
   return (
     <header className="site-header" id="siteHeader" ref={headerRef}>
       <div className="container header__row">
-        <Link className="brand" href="/" aria-label={TEXT.ui.homeLabel}>
+        <Link className="brand" href={HOME} aria-label={TEXT.ui.homeLabel}>
           <Logo />
         </Link>
 
@@ -89,7 +89,7 @@ export function Header() {
             onClick={(e) => {
               setMenuOpen(false);
               // ana səhifədə Oyun bölməsinə sürüşdürür (ünvan artıq #virtual olanda keçid özü heç nə etmir); başqa səhifədən /#virtual açılır
-              if (pathname !== '/') return;
+              if (pathname !== HOME) return;
               e.preventDefault();
               scrollToSection(GAME.href.slice(1));
               history.replaceState(history.state, '', GAME.href);

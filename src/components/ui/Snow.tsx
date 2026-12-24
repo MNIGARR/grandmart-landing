@@ -42,7 +42,7 @@ export function Snow() {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scheme = window.matchMedia('(prefers-color-scheme: dark)');
     let flakes: Flake[] = [];
-    let w = 0, h = 0, raf = 0, last = 0;
+    let w = 0, h = 0, raf = 0, last = 0, blank = false;
     const dot = sprite();
     const isDark = () => (document.documentElement.dataset.theme ?? (scheme.matches ? 'dark' : 'light')) === 'dark';
     let dark = isDark();
@@ -66,9 +66,13 @@ export function Snow() {
       last = now;
       const t = now / 1000;
       const wind = Math.sin(t * 0.13) * 14 + Math.sin(t * 0.37) * 6;
+      // açıq temada və giriş videosu ekranda olanda qar yağmır: kətan bir dəfə təmizlənir, sonra hər kadr heç nə çəkilmir
+      if (!dark || introOpen()) {
+        if (!blank) { ctx.clearRect(0, 0, w, h); blank = true; }
+        return;
+      }
       ctx.clearRect(0, 0, w, h);
-      // açıq temada və giriş videosu ekranda olanda qar yağmır
-      if (!dark || introOpen()) return;
+      blank = false;
       for (const f of flakes) {
         f.y += (20 + f.z * 60) * dt;
         f.x += (wind * (0.4 + f.z) + Math.cos(t * f.freq + f.phase) * (8 + f.z * 18)) * dt;

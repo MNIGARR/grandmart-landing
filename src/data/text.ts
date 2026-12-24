@@ -173,6 +173,12 @@ export const TEXT = {
     successText: (c: string, e: string) => `Təşəkkür edirik, ${c}. Korporativ satış menecerimiz 1 iş günü ərzində ${e} ünvanına yazacaq.`,
     again: 'Yeni sorğu göndər'
   },
+  /** ana səhifədəki İcarə və Tərəfdaşlıq bölmələri */
+  home: {
+    leaseEyebrow: 'İcarə',
+    more: 'Ətraflı bax',
+    allPartner: 'Bütün əməkdaşlıq imkanları'
+  },
   partner: {
     button: 'Tərəfdaşlıq',
     crumb: 'Korporativ əməkdaşlıq',

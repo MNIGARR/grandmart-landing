@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
+import { introOpen } from './HeroIntro';
 import { getMascot, MASCOTS } from '@/lib/mascot';
 
 /**
@@ -84,6 +85,8 @@ export function MartiPlayer({ action, run, who, onDone }: Props) {
     let raf = 0, start = 0, last = -1, waitFrom = 0;
     const still = prefersReducedMotion();
     const tick = (now: number) => {
+      // giriş videosu ekrandadır (maskot gizlidir): böyük kadr dəstindən çəkmək əsas axını boş yerə yükləyir, video donur
+      if (introOpen()) { start = 0; raf = requestAnimationFrame(tick); return; }
       if (!img.complete || !img.naturalWidth) {
         // kadr dəsti uzun müddət gəlmirsə (zəif şəbəkə) maskot həmin hərəkətdə ilişib qalmasın: dayanma vəziyyətinə qayıdır
         if (!waitFrom) waitFrom = now;

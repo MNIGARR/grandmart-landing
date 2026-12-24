@@ -1,5 +1,6 @@
 'use client';
 
+import { HOME } from '@/lib/nav';
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CATEGORY_BY_ID } from '@/data/categories';
@@ -106,7 +107,7 @@ export function ListingView({ cat, sub, initialSale = false }: Props) {
       <div className="container listing">
         <nav aria-label={L.crumbsLabel}>
           <ol className="crumbs">
-            <li><Link href="/">{L.home}</Link></li>
+            <li><Link href={HOME}>{L.home}</Link></li>
             {category ? (
               <li>{sub ? <Link href={categoryHref(category.id)}>{category.name}</Link> : <span aria-current="page">{category.name}</span>}</li>
             ) : (

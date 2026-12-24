@@ -1,5 +1,6 @@
 'use client';
 
+import { HOME } from '@/lib/nav';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useShop } from '@/components/providers/ShopProvider';
@@ -55,7 +56,7 @@ export function CheckoutForm() {
         <small>{C.doneHint}</small>
         <div className="co-done__actions">
           <button className="btn btn--primary" type="button" onClick={() => window.print()}>{C.print}</button>
-          <Link className="btn btn--ghost" href="/">{C.doneHome}</Link>
+          <Link className="btn btn--ghost" href={HOME}>{C.doneHome}</Link>
           <Link className="btn btn--ghost" href="/k/all">{C.doneShop}</Link>
         </div>
       </div>

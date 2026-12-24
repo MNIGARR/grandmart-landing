@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { BRAND } from '@/data/brand';
+import { HOME } from '@/lib/nav';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -8,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: BRAND.name,
     description: `${BRAND.name}: onlayn kataloq, həftəlik kampaniyalar, Ozio və virtual mağaza.`,
     lang: 'az',
-    start_url: '/',
+    start_url: HOME,
     scope: '/',
     display: 'standalone',
     orientation: 'any',
