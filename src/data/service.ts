@@ -1,21 +1,34 @@
 import { compareAz } from '@/lib/az-sort';
 
-/** Filial: ünvan məlum deyilsə yalnız ad göstərilir, xəritə linki adla axtarır. Yeni filialı bura əlavə edin – siyahı özü əlifba ilə düzülür. */
-type Store = { name: string; address?: string; open24?: boolean };
+/**
+ * Filial: ünvan məlum deyilsə yalnız ad göstərilir. Yeni filialı bura əlavə edin – siyahı özü əlifba ilə düzülür.
+ * Ünvanlar Google Maps-dəki Megastore kartlarından, `at` – xəritədəki yer [uzunluq, en] OpenStreetMap-dən (ev nömrəsi və ya OSM-dəki Megastore nöqtəsi).
+ * `approx` – ev nömrəsi tapılmadı, küçə/qəsəbə üzrə təxmini yer: xəritə bina səviyyəsinə enmir.
+ * `city` – Bakıdan kənardakı filiallar üçün: Waze / Google Maps axtarışı ona görə qurulur (standart: Bakı).
+ */
+type Store = { name: string; address?: string; city?: string; open24?: boolean; at: [lng: number, lat: number]; approx?: boolean };
 
-const STORES: Store[] = [
-  { name: 'Altes Plaza' },
-  { name: 'Əhmədli 2', address: 'Sarayevo küçəsi 8C', open24: true },
-  { name: 'Bakıxanov', address: 'Muxtar Fətəliyev küçəsi', open24: true },
-  { name: 'Bülbülə', address: 'Səttar Bəhlulzadə küçəsi 50, Bülbülə qəsəbəsi', open24: true },
-  { name: 'Buzovna' },
-  { name: 'Günəşli' },
-  { name: 'Hökməli' },
-  { name: 'Masazır' },
-  { name: 'Neftçilər', address: 'Rüstəm Rüstəmov küçəsi 35' },
-  { name: 'Saray' },
-  { name: 'Xalqlar Dostluğu', address: 'Bəhruz Nuriyev küçəsi 79' }
-].sort((a, b) => compareAz(a.name, b.name));
+const STORES = ([
+  { name: '28 May', address: 'Nizami küçəsi 129A', at: [49.85490, 40.37743] },
+  { name: 'AF Mall', address: 'Səməd Vurğun küçəsi 34, Nəsimi rayonu', open24: true, at: [49.84162, 40.37644] },
+  { name: 'Altes Plaza', address: 'İsmayıl Qutqaşınlı küçəsi 507/512', open24: true, at: [49.82104, 40.36816] },
+  { name: 'Ayna Sultanova', address: 'Səttar Bəhlulzadə küçəsi 10A', open24: true, at: [49.84280, 40.41425] },
+  { name: 'Əhmədli 1', address: 'Sarayevo küçəsi 23', at: [49.96493, 40.38672] },
+  { name: 'Əhmədli 2', address: 'Sarayevo küçəsi 8C', open24: true, at: [49.95607, 40.38570] },
+  { name: 'Bakıxanov', address: 'Muxtar Fətəliyev küçəsi', open24: true, at: [49.96581, 40.41831] },
+  { name: 'Bülbülə', address: 'Səttar Bəhlulzadə küçəsi 50, Bülbülə qəsəbəsi', open24: true, at: [49.98352, 40.43336] },
+  { name: 'Buzovna', address: 'Ağaəmi Rəhimov küçəsi 7A, Buzovna qəsəbəsi', open24: true, at: [50.06748, 40.52590] },
+  { name: 'Günəşli', address: 'İnqilab İsmayılov küçəsi 5C', at: [49.96937, 40.36298] },
+  { name: 'Hökməli', address: 'Koroğlu küçəsi 19, Hökməli qəsəbəsi', city: 'Abşeron', at: [49.73006, 40.43631] },
+  { name: 'Masazır', address: 'Əliağa Vahid küçəsi, Masazır', city: 'Abşeron', at: [49.75494, 40.47994] },
+  { name: 'Neapol', address: 'Neapol küçəsi 2', open24: true, at: [49.96449, 40.38200] },
+  { name: 'Neftçilər', address: 'Rüstəm Rüstəmov küçəsi 35', at: [49.94501, 40.41150] },
+  { name: 'Quba', address: 'Tofiq Əhmədov küçəsi 1, Heydər Əliyev prospekti', city: 'Quba', open24: true, at: [48.52873, 41.36314] },
+  { name: 'Radiozavod', address: 'Xudu Məmmədov küçəsi 1C', open24: true, at: [49.94470, 40.37294] },
+  { name: 'Saray', address: 'Bakı–Quba şossesi, 23-cü km', city: 'Abşeron', open24: true, at: [49.68907, 40.52205] },
+  { name: 'Xalqlar Dostluğu', address: 'Bəhruz Nuriyev küçəsi 79', at: [49.95013, 40.39892] },
+  { name: 'Xırdalan', address: 'Həzi Aslanov küçəsi, Xırdalan', city: 'Xırdalan', at: [49.74491, 40.45453] }
+] satisfies Store[]).sort((a, b) => compareAz(a.name, b.name)) as Store[];
 
 /* "Müştəri xidmətləri" səhifəsinin mətnləri. FAQ və şərtlər nümunəvidir – yayımdan əvvəl dəqiqləşdirilməlidir. */
 export const SERVICE = {
@@ -25,7 +38,14 @@ export const SERVICE = {
     title: 'Əlaqə', addressLabel: 'Baş ofis', address: 'Bəşir Bünyadov küçəsi 134, Bakı (Bakıxanov qəsəbəsi)', callLabel: 'Qaynar xətt', call: '*0000',
     storesTitle: 'Megastore filialları', storesLabel: 'Filial seçin', route: 'Yol tarifi', open24: '24 saat',
     allLabel: 'Bütün Megastore marketləri', allText: (n: number) => `Azərbaycan üzrə ${n} filial · xəritədə hamısı göstərilir`,
-    stores: STORES
+    stores: STORES,
+    map: {
+      loading: 'Xəritə yüklənir…', nearest: 'Ən yaxın filial', locating: 'Yeriniz axtarılır…',
+      noLocation: 'Yerinizi müəyyən etmək olmadı', you: 'Siz buradasınız', showAll: 'Hamısını göstər',
+      onMap: 'Bu xəritədə', routing: 'Marşrut hesablanır…', noRoute: 'Marşrut tapılmadı, Waze və ya Google Maps-i yoxlayın',
+      modes: { car: 'Maşınla', foot: 'Piyada' }, modesLabel: 'Hərəkət növü', closeRoute: 'Marşrutu bağla',
+      hour: 'saat', min: 'dəq', km: 'km', m: 'm'
+    }
   },
   rent: { title: 'İcarəyə verməyə yeriniz var?', text: 'Yeni Megastore filialı üçün uyğun sahəniz varsa, bizə yazın.', more: 'Ətraflı bax' },
   tabsLabel: 'Müştəri xidmətləri bölmələri',
