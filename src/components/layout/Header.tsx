@@ -7,6 +7,7 @@ import { useShop } from '@/components/providers/ShopProvider';
 import { useUI } from '@/components/providers/UIProvider';
 import { Logo } from '@/components/ui/Logo';
 import { TEXT } from '@/data/text';
+import { useActions } from '@/hooks/useActions';
 import { MegaMenu } from './MegaMenu';
 import { navTarget, navUrl } from '@/lib/nav';
 import { GAME, NavLinks } from './NavLinks';
@@ -24,6 +25,7 @@ export function Header() {
   const { cart } = useShop();
   const { openCart } = useUI();
   const pathname = usePathname();
+  const { scrollToSection } = useActions();
   // səhifə dəyişəndə açıq menyular avtomatik bağlanır
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
@@ -80,7 +82,19 @@ export function Header() {
             </svg>
             <span>{TEXT.mega.button}</span>
           </button>
-          <Link className="btn btn--primary game-btn" href={navUrl(GAME.href)} {...navTarget(GAME.href)} onClick={() => setMenuOpen(false)}>
+          <Link
+            className="btn btn--primary game-btn"
+            href={navUrl(GAME.href)}
+            {...navTarget(GAME.href)}
+            onClick={(e) => {
+              setMenuOpen(false);
+              // ana səhifədə Oyun bölməsinə sürüşdürür (ünvan artıq #virtual olanda keçid özü heç nə etmir); başqa səhifədən /#virtual açılır
+              if (pathname !== '/') return;
+              e.preventDefault();
+              scrollToSection(GAME.href.slice(1));
+              history.replaceState(history.state, '', GAME.href);
+            }}
+          >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M7.5 7h9a5 5 0 0 1 4.8 6.4l-1 3.4a2.4 2.4 0 0 1-4.1.9L14 15.5h-4l-2.2 2.2a2.4 2.4 0 0 1-4.1-.9l-1-3.4A5 5 0 0 1 7.5 7z" /><path d="M8 10v3M6.5 11.5h3" /><circle cx="16" cy="11" r=".6" fill="currentColor" /><circle cx="17.5" cy="12.8" r=".6" fill="currentColor" />
             </svg>
