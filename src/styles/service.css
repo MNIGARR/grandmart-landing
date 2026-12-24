@@ -60,7 +60,13 @@ button.svc__route { border: 0; cursor: pointer; font-family: inherit; }
 .svc__card--contact .svc__mapbox { width: auto; margin: 14px calc(-1 * var(--pad)) calc(-1 * var(--pad)); border-width: 1px 0 0; border-radius: 0; }
 /* masaüstündə xəritə sağdakı kartın hündürlüyünə qədər uzanır, kartı özü uzatmır */
 /* xəritə öz qatında qalır: MapLibre-nin "Ctrl + sürüşdürmə" pərdəsi (z-index 99999) yapışqan başlığın üstünə çıxmasın */
-.svc__mapbox.smap { min-height: 360px; isolation: isolate; }
+/* xəritə saytın temasından asılı olmayaraq həmişə açıqdır: içindəki düymə və panellər də tokens.css-in açıq dəyərlərini alır */
+.svc__mapbox.smap {
+  --c-primary: #d71920; --c-primary-strong: #a80f16; --c-primary-soft: #fdeaea;
+  --c-bg: #fffaf5; --c-surface: #ffffff; --c-surface-2: #f8f1ec;
+  --c-text: #221716; --c-muted: #6d5e5b; --c-border: #eee3dd; --c-focus: #0b57d0;
+  min-height: 360px; isolation: isolate; color-scheme: light; color: var(--c-text);
+}
 .smap .maplibregl-ctrl-bottom-right { right: 6px; bottom: 6px; }
 .smap .smap__canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; font-family: var(--font); }
 .smap.is-loaded .smap__canvas { opacity: 1; }
@@ -125,10 +131,6 @@ button.svc__route { border: 0; cursor: pointer; font-family: inherit; }
 .smap .maplibregl-ctrl-attrib a { color: inherit; }
 .smap .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact { border-radius: 12px; }
 .smap .maplibregl-cooperative-gesture-screen { font-family: var(--font); font-weight: 600; background: rgb(34 23 22 / .55); }
-html[data-theme="dark"] .smap .maplibregl-ctrl-icon, html[data-theme="dark"] .smap .maplibregl-ctrl-attrib-button { filter: invert(1) hue-rotate(180deg); }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .smap .maplibregl-ctrl-icon, html:not([data-theme="light"]) .smap .maplibregl-ctrl-attrib-button { filter: invert(1) hue-rotate(180deg); }
-}
 @media (prefers-reduced-motion: reduce) {
   .smap__pin.is-active::after, .smap__you { animation: none; }
 }

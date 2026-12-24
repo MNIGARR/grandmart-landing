@@ -6,7 +6,7 @@ import type { LngLatBoundsLike, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { MapEmbed } from '@/components/service/MapEmbed';
 import { RouteMenu } from '@/components/service/RouteMenu';
-import { MAP_LOCALE, TILE_ORIGIN, applyBrandStyle, clearRoute, drawRoute, isDarkTheme, loadStyle, styleUrl, type RouteMode } from '@/components/service/mapStyle';
+import { MAP_LOCALE, TILE_ORIGIN, applyBrandStyle, clearRoute, drawRoute, loadStyle, type RouteMode } from '@/components/service/mapStyle';
 import { MARK_FRAME, MARK_LEGS, MARK_TICK, MARK_VIEWBOX } from '@/data/logo-mark';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { SERVICE } from '@/data/service';
@@ -127,9 +127,8 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
     setShownFor(selected);
     setTrip(null);
   }
-  /** çəkilmiş marşrutun xətti: tema (üslub) dəyişəndə yenidən çəkmək üçün */
+  /** çəkilmiş marşrutun xətti: üslub yenidən yüklənəndə yenidən çəkmək üçün */
   const lineRef = useRef<{ coords: [number, number][]; mode: RouteMode } | null>(null);
-  const darkRef = useRef(false);
   const animRef = useRef(0);
   /** köhnə sorğunun cavabı yenisinin üstünə yazılmasın */
   const tokenRef = useRef(0);
@@ -137,13 +136,10 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
 
   useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
 
-  // xəritə bir dəfə qurulur; tema dəyişəndə yalnız üslub yenilənir
+  // xəritə bir dəfə qurulur; saytın temasından asılı olmayaraq həmişə açıq üslubdadır
   useEffect(() => {
     let cancelled = false;
     let map: MapLibreMap | null = null;
-    let dark = darkRef.current = isDarkTheme();
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    const themeWatch = new MutationObserver(() => syncTheme());
     // üslub serverdən gəlməyibsə (şəbəkə, xidmət əlçatmazdır) ehtiyat xəritəyə keçilir; kafellərin yavaş yüklənməsi səbəb deyil
     const timer = window.setTimeout(() => {
       if (cancelled) return;
@@ -152,15 +148,8 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
       setFailed(true);
     }, LOAD_TIMEOUT);
 
-    function syncTheme() {
-      const next = isDarkTheme();
-      if (!map || next === dark) return;
-      dark = darkRef.current = next;
-      map.setStyle(styleUrl(dark), { diff: false });
-    }
-
     // kitabxana və üslub eyni anda yüklənir (əvvəl ardıcıl idi)
-    Promise.all([import('maplibre-gl'), loadStyle(dark)]).then(([lib, style]) => {
+    Promise.all([import('maplibre-gl'), loadStyle()]).then(([lib, style]) => {
       if (cancelled || !boxRef.current) return;
       libRef.current = lib;
       // kitabxana işçi faylının yerini özü hesablayır, bundler isə onu tanımır: faylı aşkar göstəririk
@@ -186,8 +175,8 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
       map.addControl(new lib.FullscreenControl(), 'top-right');
       map.addControl(new lib.AttributionControl({ compact: true }), 'bottom-right');
       map.on('style.load', () => {
-        applyBrandStyle(map!, dark);
-        if (lineRef.current) drawRoute(map!, lineRef.current.coords, lineRef.current.mode, dark);
+        applyBrandStyle(map!);
+        if (lineRef.current) drawRoute(map!, lineRef.current.coords, lineRef.current.mode);
       });
       // üslublar spraytda olmayan şəkillərə istinad edir (naxış, nöqtə): boş şəkil konsol xəbərdarlığının qarşısını alır
       map.setMissingStyleImageResolver((id) => {
@@ -210,16 +199,11 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
         new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat([...store.at]).addTo(map!);
         return el;
       });
-
-      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-      scheme.addEventListener('change', syncTheme);
     }).catch(() => { if (!cancelled) setFailed(true); });
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
-      themeWatch.disconnect();
-      scheme.removeEventListener('change', syncTheme);
       cancelAnimationFrame(animRef.current);
       map?.remove();
       mapRef.current = null;
@@ -297,12 +281,12 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
   /** Marşrut xətti başlanğıcdan filiala doğru "axaraq" çəkilir */
   function animateLine(map: MapLibreMap, coords: [number, number][], mode: RouteMode) {
     cancelAnimationFrame(animRef.current);
-    if (prefersReducedMotion() || coords.length < 3) { drawRoute(map, coords, mode, darkRef.current); return; }
+    if (prefersReducedMotion() || coords.length < 3) { drawRoute(map, coords, mode); return; }
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / 1200);
       const n = Math.max(2, Math.ceil(coords.length * (1 - (1 - t) ** 3)));
-      drawRoute(map, coords.slice(0, n), mode, darkRef.current);
+      drawRoute(map, coords.slice(0, n), mode);
       if (t < 1) animRef.current = requestAnimationFrame(step);
     };
     animRef.current = requestAnimationFrame(step);

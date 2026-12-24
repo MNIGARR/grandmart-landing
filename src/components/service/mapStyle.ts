@@ -4,32 +4,17 @@ type PaintArgs = Parameters<MapLibreMap['setPaintProperty']>;
 
 /*
  * Filial xəritəsinin görünüşü. Altlıq: OpenFreeMap (açıq mənbə, OpenStreetMap məlumatı, API açarı tələb etmir).
- * Açıq rejimdə "positron", tünd rejimdə "dark" üslubu yüklənir və saytın isti palitrasına boyanır,
+ * Xəritə saytın temasından asılı olmayaraq həmişə açıq "positron" üslubundadır və saytın isti palitrasına boyanır,
  * yaxınlaşanda binalar 3D qalxır, yer adları azərbaycanca yazılır.
  */
 
-const STYLES = { light: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark' };
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 
-/** Saytın tokenlərinə (tokens.css) uyğun rənglər: xəritə səhifənin bir hissəsi kimi görünür */
+/** Saytın açıq tokenlərinə (tokens.css) uyğun rənglər: xəritə səhifənin bir hissəsi kimi görünür */
 const PALETTE = {
-  light: {
-    background: '#f8f1ec', water: '#cfe1e7', park: '#e3ead2', residential: '#f3e8e1', wood: '#dfe8cf', building: '#ecdfd6',
-    extrude: '#efe3da', label: '#6d5e5b', halo: '#fffaf5'
-  },
-  dark: {
-    background: '#161110', water: '#0f191d', park: '#182019', residential: '#1b1513', wood: '#19211a', building: '#251c1a',
-    extrude: '#382a27', label: '#b6a5a2', halo: '#140f0e'
-  }
+  background: '#f8f1ec', water: '#cfe1e7', park: '#e3ead2', residential: '#f3e8e1', wood: '#dfe8cf', building: '#ecdfd6',
+  extrude: '#efe3da', label: '#6d5e5b', halo: '#fffaf5'
 } as const;
-
-/** Sayt temasını oxuyur: əvvəl istifadəçinin seçimi (data-theme), yoxdursa sistem ayarı */
-export function isDarkTheme(): boolean {
-  const forced = document.documentElement.dataset.theme;
-  if (forced === 'dark' || forced === 'light') return forced === 'dark';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
-
-export const styleUrl = (dark: boolean) => (dark ? STYLES.dark : STYLES.light);
 
 /** Kafel serveri: səhifə açılan kimi əlaqə əvvəlcədən qurulur */
 export const TILE_ORIGIN = 'https://tiles.openfreemap.org';
@@ -38,8 +23,8 @@ export const TILE_ORIGIN = 'https://tiles.openfreemap.org';
  * Üslubu və onun kafel təsvirini (TileJSON) əvvəlcədən yükləyib birləşdirir: kitabxana gələnədək hazır olur,
  * MapLibre-nin özünün ardıcıl göndərdiyi iki sorğu aradan qalxır. Alınmasa ünvan qaytarılır – kitabxana özü yükləyər.
  */
-export async function loadStyle(dark: boolean): Promise<StyleSpecification | string> {
-  const url = styleUrl(dark);
+export async function loadStyle(): Promise<StyleSpecification | string> {
+  const url = STYLE_URL;
   try {
     const style = (await (await fetch(url)).json()) as StyleSpecification;
     await Promise.all(Object.entries(style.sources).map(async ([id, src]) => {
@@ -61,8 +46,8 @@ const paint = (map: MapLibreMap, layer: string, prop: PaintArgs[1], value: Paint
 };
 
 /** Yüklənən üsluba brend rənglərini, azərbaycanca adları və 3D binaları əlavə edir. Hər üslub dəyişəndə yenidən çağırılır. */
-export function applyBrandStyle(map: MapLibreMap, dark: boolean) {
-  const c = dark ? PALETTE.dark : PALETTE.light;
+export function applyBrandStyle(map: MapLibreMap) {
+  const c = PALETTE;
   paint(map, 'background', 'background-color', c.background);
   paint(map, 'water', 'fill-color', c.water);
   paint(map, 'park', 'fill-color', c.park);
@@ -139,9 +124,9 @@ const ROUTE_LAYERS = ['smap-route-casing', 'smap-route-line'];
 
 /**
  * Marşrutu xəritəyə çəkir (və ya yeniləyir). Maşın yolu bütöv qırmızı xətt, piyada yolu nöqtəli xəttdir;
- * altdakı enli "halo" xətti hər iki temada fondan ayırır. Üslub dəyişəndə yenidən çağırılır.
+ * altdakı enli ağ "halo" xətti onu fondan ayırır. Üslub yenidən yüklənəndə yenidən çağırılır.
  */
-export function drawRoute(map: MapLibreMap, coords: [number, number][], mode: RouteMode, dark: boolean) {
+export function drawRoute(map: MapLibreMap, coords: [number, number][], mode: RouteMode) {
   const data = { type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: coords } };
   const source = map.getSource<GeoJSONSource>(ROUTE_SRC);
   if (source) source.setData(data);
@@ -158,7 +143,7 @@ export function drawRoute(map: MapLibreMap, coords: [number, number][], mode: Ro
       paint: { 'line-color': '#d71920', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 4, 16, 8] }
     });
   }
-  map.setPaintProperty(ROUTE_LAYERS[0], 'line-color', dark ? '#140f0e' : '#ffffff');
+  map.setPaintProperty(ROUTE_LAYERS[0], 'line-color', '#ffffff');
   map.setPaintProperty(ROUTE_LAYERS[1], 'line-dasharray', mode === 'foot' ? [0, 1.8] : [1, 0]);
 }
 
