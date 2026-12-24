@@ -33,7 +33,10 @@ export const TEXT = {
   },
   mega: {
     button: 'Məhsullar',
-    label: 'Məhsul kateqoriyaları'
+    label: 'Məhsul kateqoriyaları',
+    back: 'Geri',
+    all: 'Hamısına bax',
+    count: (n: number) => `${n} məhsul`
   },
   hero: {
     label: 'Kampaniya bannerləri',

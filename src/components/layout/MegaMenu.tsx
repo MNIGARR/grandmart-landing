@@ -26,11 +26,32 @@ export function MegaMenu({ open, onClose, buttonRef }: Props) {
   const category = CATEGORY_BY_ID[cat];
 
   // menyu bağlananda alt seçimlər sıfırlanır
+  /** Telefon görünüşü: addım-addım açılan yol – [kateqoriya, alt slug, ...]; boş – kateqoriyalar siyahısı */
+  const [mPath, setMPath] = useState<string[]>([]);
+  const [mDir, setMDir] = useState<'fwd' | 'back'>('fwd');
+
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
-    if (!open) setTrail([]);
+    if (!open) { setTrail([]); setMPath([]); }
   }
+
+  // telefon görünüşünün cari səviyyəsi
+  const mCat = mPath[0] as CategoryId | undefined;
+  const mChain: SubCategory[] = [];
+  let mNodes: SubCategory[] = mCat ? subsOf(mCat) : [];
+  for (const slug of mPath.slice(1)) {
+    const n = mNodes.find((x) => x.slug === slug);
+    if (!n) break;
+    mChain.push(n);
+    mNodes = n.children;
+  }
+  const mCurrent = mChain[mChain.length - 1];
+  const mTitle = mCurrent?.name ?? (mCat ? CATEGORY_BY_ID[mCat].name : TEXT.mega.button);
+  const mParent = mChain.length > 1 ? mChain[mChain.length - 2].name : mChain.length === 1 && mCat ? CATEGORY_BY_ID[mCat].name : TEXT.mega.button;
+  const mForward = (step: string) => { setMDir('fwd'); setMPath([...mPath, step]); panelRef.current?.scrollTo({ top: 0 }); };
+  const mBack = () => { setMDir('back'); setMPath(mPath.slice(0, -1)); panelRef.current?.scrollTo({ top: 0 }); };
+  const catCount = (id: CategoryId) => subsOf(id).reduce((s, n) => s + n.count, 0);
 
   const columns: { nodes: SubCategory[]; active?: SubCategory }[] = [];
   for (let nodes = subsOf(cat), depth = 0; nodes.length; depth += 1) {
@@ -83,6 +104,47 @@ export function MegaMenu({ open, onClose, buttonRef }: Props) {
 
   return (
     <div className="mega" id="megaMenu" role="region" aria-label={TEXT.mega.label} hidden={!open} data-open={open} ref={panelRef} onKeyDown={onKeyDown}>
+      {/* Telefon: bir səviyyə bir ekranda, geri düyməsi ilə */}
+      <div className="mnav">
+        <div className="mnav__head">
+          {mPath.length > 0 && (
+            <button type="button" className="mnav__back" onClick={mBack}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              <span>{mParent}</span>
+            </button>
+          )}
+          <h2 className="mnav__title">{mTitle}</h2>
+        </div>
+        <div className="mnav__body" key={mPath.join('/')} data-dir={mDir}>
+          {mCat && (
+            <button type="button" className="mnav__all" onClick={() => go(mCat, mCurrent?.slug)}>
+              <span>{TEXT.mega.all}</span>
+              <small>{TEXT.mega.count(mCurrent?.count ?? catCount(mCat))}</small>
+            </button>
+          )}
+          <ul className="mnav__list">
+            {mCat
+              ? mNodes.map((n) => (
+                <li key={n.slug}>
+                  <button type="button" className="mnav__item" onClick={() => (n.children.length ? mForward(n.slug) : go(mCat, n.slug))}>
+                    <span className="mnav__name">{n.name}</span>
+                    {n.count > 0 && <span className="mnav__count">{n.count}</span>}
+                    {n.children.length > 0 && <svg className="mnav__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>}
+                  </button>
+                </li>
+              ))
+              : CATEGORIES.map((c) => (
+                <li key={c.id}>
+                  <button type="button" className="mnav__item" onClick={() => mForward(c.id)}>
+                    <span className="mnav__name">{c.name}</span>
+                    <svg className="mnav__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </div>
+      </div>
+
       <div className="container mega__grid">
         <div className="mega__col mega__col--cats">
           <ul className="mega__list">
