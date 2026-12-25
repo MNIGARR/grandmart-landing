@@ -1,13 +1,18 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { FLYER_SETTINGS, HIDDEN_DROP } from '@/data/flyer';
+import {
+  DEFAULT_SETTINGS, FLYER_BRANCHES,
+  type FlyerBranch, type FlyerCampaign, type FlyerSettings, type HiddenDrop
+} from '@/data/flyer';
 import { createPersistedStore } from '@/lib/persisted-store';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { seeded, uid } from './format';
+import { currentWeek, demoName, refCode, seedCampaigns, seedClaims, seedDrop, seedFeedback, seedHistory, seedReferrals } from './seed';
 
 /*
- * Rəqəmsal jurnalın brauzerdə saxlanan vəziyyəti: səbətlər, xal QR-ları (referal), gizli məhsul hədiyyələri, rəylər.
+ * Rəqəmsal jurnalın brauzerdə saxlanan vəziyyəti: kampaniyalar, filiallar, səbətlər, xal QR-ları (referal),
+ * gizli məhsul, rəylər, ayarlar. Müştəri səhifələri və admin paneli (/jurnal/admin) eyni anbardan oxuyur.
  * DİQQƏT: server yoxdur – Ozio yoxlaması, SMS kodu və xal köçürmə demo kimi simulyasiya olunur (orijinal demo kimi).
  * Real inteqrasiyada yalnız bu fayldakı async funksiyaların içi dəyişir.
  */
@@ -35,6 +40,14 @@ export interface Conversion { phone: string; points: number; azn: number; t: num
 export interface OzioAccount { phone: string; name: string; maskedName: string }
 
 export interface FlyerState {
+  /** yaddaşın versiyası: köhnə yaddaşa nümunə məlumat bir dəfə əlavə olunur */
+  version: number;
+  /** nümunə məlumatın həftəsi; null – kampaniyalara toxunulmayıb, tarixlər hər həftə özü yenilənir */
+  week: string | null;
+  campaigns: FlyerCampaign[] | null;
+  branches: readonly FlyerBranch[];
+  drops: HiddenDrop[];
+  settings: FlyerSettings;
   carts: Record<string, CartLine[]>;
   /** statistika üçün son hadisələr (admin paneli üçün saxlanılır, sayı məhduddur) */
   events: FlyerEvent[];
@@ -51,8 +64,19 @@ export interface FlyerState {
   conversions: Conversion[];
 }
 
-const EMPTY: FlyerState = { carts: {}, events: [], referrals: [], myRefs: {}, refSeen: [], refStats: {}, claims: [], feedback: [], conversions: [] };
-const MAX_EVENTS = 300;
+const VERSION = 2;
+/** localStorage dolmasın: yalnız son hadisələr saxlanılır */
+const MAX_EVENTS = 4000;
+
+function fresh(): FlyerState {
+  const week = currentWeek();
+  return {
+    version: VERSION, week: null, campaigns: null, branches: FLYER_BRANCHES, drops: [seedDrop(week)], settings: DEFAULT_SETTINGS,
+    carts: {}, events: [], referrals: seedReferrals(week), myRefs: {}, refSeen: [], refStats: {},
+    claims: seedClaims(week), feedback: seedFeedback(week), conversions: []
+  };
+}
+const EMPTY = fresh();
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -60,7 +84,13 @@ function sanitize(raw: unknown): FlyerState {
   if (!isObj(raw)) return EMPTY;
   const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
   const rec = <T,>(v: unknown) => (isObj(v) ? (v as Record<string, T>) : {});
-  return {
+  const s = {
+    version: VERSION,
+    week: typeof raw.week === 'string' ? raw.week : null,
+    campaigns: Array.isArray(raw.campaigns) ? (raw.campaigns as FlyerCampaign[]) : null,
+    branches: Array.isArray(raw.branches) ? (raw.branches as FlyerBranch[]) : EMPTY.branches,
+    drops: Array.isArray(raw.drops) ? (raw.drops as HiddenDrop[]) : EMPTY.drops,
+    settings: { ...DEFAULT_SETTINGS, ...rec(raw.settings) } as FlyerSettings,
     carts: rec<CartLine[]>(raw.carts),
     events: arr<FlyerEvent>(raw.events),
     referrals: arr<Referral>(raw.referrals),
@@ -71,6 +101,8 @@ function sanitize(raw: unknown): FlyerState {
     feedback: arr<Feedback>(raw.feedback),
     conversions: arr<Conversion>(raw.conversions)
   };
+  if (raw.version === VERSION) return s;
+  return { ...s, referrals: [...s.referrals, ...EMPTY.referrals], claims: [...EMPTY.claims, ...s.claims], feedback: [...s.feedback, ...EMPTY.feedback] };
 }
 
 const store = createPersistedStore<FlyerState>('jurnal', EMPTY, sanitize);
@@ -101,6 +133,65 @@ export function logEvent(e: Omit<FlyerEvent, 't' | 'deviceId'>) {
   update((s) => ({ events: withEvents(s, ev) }));
 }
 
+/* ---------- Kampaniyalar ---------- */
+
+const weekOf = (s: FlyerState) => s.week ?? currentWeek();
+
+export const campaignsOf = (s: FlyerState): FlyerCampaign[] => s.campaigns ?? seedCampaigns(weekOf(s));
+
+/** Filialda hazırda yayımda olan kampaniya */
+export const activeCampaign = (branchId: string, s: FlyerState) =>
+  campaignsOf(s).find((c) => c.status === 'published' && c.branchIds.includes(branchId));
+
+const updateCampaigns = (fn: (list: FlyerCampaign[]) => FlyerCampaign[]) => update((s) => ({ week: weekOf(s), campaigns: fn(campaignsOf(s)) }));
+
+export const saveCampaign = (c: FlyerCampaign) =>
+  updateCampaigns((list) => (list.some((x) => x.id === c.id) ? list.map((x) => (x.id === c.id ? c : x)) : [c, ...list]));
+
+/** Asinxron yükləmələr üçün: yalnız verilən sahələri ən son vəziyyətin üstünə yazır */
+export const patchCampaign = (id: string, fn: (c: FlyerCampaign) => Partial<FlyerCampaign>) =>
+  updateCampaigns((list) => list.map((c) => (c.id === id ? { ...c, ...fn(c) } : c)));
+
+/** Yayımlayır (PDF məcburidir). Hər filialda bir aktiv kampaniya olur: digərləri həmin filiallardan çıxarılır */
+export const publishCampaign = (id: string) =>
+  updateCampaigns((list) => {
+    const target = list.find((c) => c.id === id);
+    if (!target?.flyerKey) return list;
+    return list.map((c) => {
+      if (c.id === id) return { ...c, status: 'published', publishedAt: Date.now() };
+      if (c.status !== 'published') return c;
+      const left = c.branchIds.filter((b) => !target.branchIds.includes(b));
+      if (left.length === c.branchIds.length) return c;
+      return left.length ? { ...c, branchIds: left } : { ...c, status: 'archived' };
+    });
+  });
+
+export const unpublishCampaign = (id: string) => patchCampaign(id, () => ({ status: 'archived' }));
+export const deleteCampaign = (id: string) => updateCampaigns((list) => list.filter((c) => c.id !== id));
+
+/** Yayımlananda əvəz olunacaq kampaniyalar */
+export const conflictsOf = (c: FlyerCampaign, s: FlyerState) =>
+  campaignsOf(s).filter((x) => x.id !== c.id && x.status === 'published' && x.branchIds.some((b) => c.branchIds.includes(b)));
+
+/* ---------- Filiallar, ayarlar, statistika ---------- */
+
+export const saveBranch = (b: FlyerBranch) =>
+  update((s) => ({ branches: s.branches.some((x) => x.id === b.id) ? s.branches.map((x) => (x.id === b.id ? b : x)) : [...s.branches, b] }));
+
+export function deleteBranch(id: string) {
+  updateCampaigns((list) => list.map((c) => ({ ...c, branchIds: c.branchIds.filter((b) => b !== id) })));
+  update((s) => ({
+    branches: s.branches.filter((b) => b.id !== id),
+    drops: s.drops.map((d) => ({ ...d, branchIds: d.branchIds.filter((b) => b !== id) }))
+  }));
+}
+
+export const saveSettings = (p: Partial<FlyerSettings>) => update((s) => ({ settings: { ...s.settings, ...p } }));
+export const resetDemo = () => update(fresh);
+
+/** Nümunə tarixçə + bu brauzerdəki real hadisələr */
+export const allEvents = (s: FlyerState): FlyerEvent[] => [...seedHistory(weekOf(s)), ...s.events];
+
 /* ---------- Səbət ---------- */
 
 export function addToCart(branchId: string, productId: string, delta: number, campaignId?: string) {
@@ -125,16 +216,6 @@ export const clearCart = (branchId: string) => update((s) => ({ carts: { ...s.ca
 /* ---------- Ozio (simulyasiya) ---------- */
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const FIRST = ['Babək'];
-const LAST = ['Əliyev', 'Məmmədov', 'Quliyev', 'Rzayev', 'Hüseynov', 'İsmayılov', 'Kərimov', 'Həsənov', 'Nəsirov', 'Abbasov'];
-
-/** Nömrədən sabit demo ad */
-function demoName(phone: string): string {
-  let h = 0;
-  for (const c of phone) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `${FIRST[h % FIRST.length]} ${LAST[(h >>> 5) % LAST.length]}`;
-}
-
 /** Ozio hesabını nömrəyə görə tapır. Demo: 0000 ilə bitən nömrələrin hesabı "yoxdur" */
 export async function lookupOzio(phone: string): Promise<OzioAccount | null> {
   await wait(900);
@@ -157,13 +238,6 @@ export async function sendOtp(phone: string): Promise<string> {
 export async function verifyOtp(phone: string, code: string): Promise<boolean> {
   await wait(800);
   return !!pendingOtp && pendingOtp.phone === phone && pendingOtp.code === code && Date.now() - pendingOtp.at < 5 * 60_000;
-}
-
-function refCode(rand: () => number): string {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let c = 'OZ';
-  for (let i = 0; i < 6; i++) c += abc[Math.floor(rand() * abc.length)];
-  return c;
 }
 
 /** Təsdiqlənmiş Ozio hesabı üçün filialın xal QR kodunu yaradır (varsa – köhnəsini qaytarır) */
@@ -192,13 +266,16 @@ export function registerReferral(account: OzioAccount, branchId: string, campaig
 
 export type ScanResult = 'ok' | 'self' | 'duplicate';
 
-/** Dostun xal linki (?ref=KOD) ilə açılış: unikal cihazdan ilk skan sayılır, öz kodun və təkrar skan sayılmır */
-export function scanReferral(code: string, branchId: string, campaignId: string, device?: string): ScanResult {
+/**
+ * Dostun xal linki (?ref=KOD) ilə açılış: unikal cihazdan ilk skan sayılır, öz kodun və təkrar skan sayılmır.
+ * `known` – admin simulyasiyası: cihazın artıq sayıldığı məlumdur.
+ */
+export function scanReferral(code: string, branchId: string, campaignId: string, device?: string, known = false): ScanResult {
   const dev = device ?? deviceId();
   const s0 = getState();
   const owner = s0.referrals.find((r) => r.code === code);
   const key = `${dev}|${code}`;
-  const result: ScanResult = owner && owner.deviceId === dev ? 'self' : s0.refSeen.includes(key) ? 'duplicate' : 'ok';
+  const result: ScanResult = owner && owner.deviceId === dev ? 'self' : known || s0.refSeen.includes(key) ? 'duplicate' : 'ok';
   const base = { t: Date.now(), deviceId: dev, branchId, campaignId, ref: code };
   update((s) => {
     const st = s.refStats[code] ?? { ok: 0, rejected: 0 };
@@ -218,24 +295,24 @@ export function scanReferral(code: string, branchId: string, campaignId: string,
 
 export function referralStats(code: string, s: FlyerState) {
   const st = s.refStats[code] ?? { ok: 0, rejected: 0 };
-  return { ...st, points: st.ok * FLYER_SETTINGS.pointsPerScan };
+  return { ...st, points: st.ok * s.settings.pointsPerScan };
 }
 
 /** Nömrənin bütün filiallardakı xal QR-ları üzrə balansı */
 export function pointsFor(phone: string, s: FlyerState) {
   const codes = s.referrals.filter((r) => r.phone === phone).map((r) => r.code);
   const scans = codes.reduce((n, c) => n + (s.refStats[c]?.ok ?? 0), 0);
-  const earned = scans * FLYER_SETTINGS.pointsPerScan;
+  const earned = scans * s.settings.pointsPerScan;
   const converted = s.conversions.filter((c) => c.phone === phone).reduce((n, c) => n + c.points, 0);
   const balance = earned - converted;
-  return { scans, earned, converted, balance, aznValue: balance / FLYER_SETTINGS.pointsPerAzn };
+  return { scans, earned, converted, balance, aznValue: balance / s.settings.pointsPerAzn };
 }
 
 /** Tam manatlara çevrilə bilən xalları Ozio balansına köçürür */
 export async function convertPoints(phone: string): Promise<Conversion | null> {
   await wait(900);
   const { balance } = pointsFor(phone, getState());
-  const per = FLYER_SETTINGS.pointsPerAzn;
+  const per = getState().settings.pointsPerAzn;
   const azn = Math.floor(balance / per);
   if (azn < 1) return null;
   const c: Conversion = { phone, points: azn * per, azn, t: Date.now() };
@@ -245,44 +322,44 @@ export async function convertPoints(phone: string): Promise<Conversion | null> {
 
 /* ---------- Gizli məhsul ---------- */
 
-/** Digər müştərilərin artıq tapdığı hədiyyələr (demo: filiala görə sabit say) */
-const FOUND_BY_OTHERS: Record<string, number> = (() => {
-  const rand = seeded(2026);
-  const out: Record<string, number> = {};
-  for (const id of HIDDEN_DROP.branchIds) {
-    const n = Math.floor(rand() * 5);
-    for (let i = 0; i < n; i++) { rand(); rand(); rand(); if (rand() < 0.7) rand(); }
-    out[id] = n;
-  }
-  return out;
-})();
+export const activeDrop = (branchId: string, s: FlyerState) => s.drops.find((d) => d.active && d.branchIds.includes(branchId));
 
-export const activeDrop = (branchId: string) => (HIDDEN_DROP.branchIds.includes(branchId) ? HIDDEN_DROP : undefined);
-
-export function dropStats(branchId: string, s: FlyerState) {
-  const claimed = (FOUND_BY_OTHERS[branchId] ?? 0) + s.claims.filter((c) => c.dropId === HIDDEN_DROP.id && c.branchId === branchId).length;
-  return { claimed, limit: HIDDEN_DROP.limit, left: Math.max(0, HIDDEN_DROP.limit - claimed) };
+export function dropStats(drop: HiddenDrop, branchId: string, s: FlyerState) {
+  const claimed = s.claims.filter((c) => c.dropId === drop.id && c.branchId === branchId).length;
+  return { claimed, limit: drop.limit, left: Math.max(0, drop.limit - claimed) };
 }
 
-export function myClaim(branchId: string, s: FlyerState): Claim | undefined {
+export function myClaim(drop: HiddenDrop, branchId: string, s: FlyerState): Claim | undefined {
   const dev = deviceId();
-  return s.claims.find((c) => c.dropId === HIDDEN_DROP.id && c.branchId === branchId && c.deviceId === dev);
+  return s.claims.find((c) => c.dropId === drop.id && c.branchId === branchId && c.deviceId === dev);
 }
 
 export type ClaimResult = { status: 'ok' | 'mine'; claim: Claim } | { status: 'soldout' | 'inactive' };
 
 export function claimDrop(branchId: string): ClaimResult {
-  if (!activeDrop(branchId)) return { status: 'inactive' };
   const s = getState();
-  const mine = myClaim(branchId, s);
+  const drop = activeDrop(branchId, s);
+  if (!drop) return { status: 'inactive' };
+  const mine = myClaim(drop, branchId, s);
   if (mine) return { status: 'mine', claim: mine };
-  if (dropStats(branchId, s).left <= 0) return { status: 'soldout' };
-  const claim: Claim = { code: `G-${Math.floor(1000 + Math.random() * 8999)}`, dropId: HIDDEN_DROP.id, branchId, deviceId: deviceId(), t: Date.now() };
+  if (dropStats(drop, branchId, s).left <= 0) return { status: 'soldout' };
+  const claim: Claim = { code: `G-${Math.floor(1000 + Math.random() * 8999)}`, dropId: drop.id, branchId, deviceId: deviceId(), t: Date.now() };
   update((st) => ({ claims: [...st.claims, claim] }));
   return { status: 'ok', claim };
 }
 
+export const saveDrop = (d: HiddenDrop) =>
+  update((s) => ({ drops: s.drops.some((x) => x.id === d.id) ? s.drops.map((x) => (x.id === d.id ? d : x)) : [d, ...s.drops] }));
+
+export const deleteDrop = (id: string) => update((s) => ({ drops: s.drops.filter((d) => d.id !== id), claims: s.claims.filter((c) => c.dropId !== id) }));
+
+/** Kassa hədiyyəni təhvil verdi – kod bir dəfə işləyir */
+export const redeemClaim = (code: string) =>
+  update((s) => ({ claims: s.claims.map((c) => (c.code === code && !c.redeemedAt ? { ...c, redeemedAt: Date.now() } : c)) }));
+
 /* ---------- Rəy ---------- */
+
+export const markFeedback = (id: string, seen: boolean) => update((s) => ({ feedback: s.feedback.map((f) => (f.id === id ? { ...f, seen } : f)) }));
 
 export async function submitFeedback(data: Pick<Feedback, 'branchId' | 'rating' | 'note' | 'attachments'>): Promise<Feedback> {
   await wait(600);

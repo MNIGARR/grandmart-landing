@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { branchUrlPath, heroDir, type FlyerBranch, type FlyerBrand, type FlyerCampaign } from '@/data/flyer';
+import { loadFile } from '@/lib/flyer/files';
 import { renderFlyerPages } from '@/lib/flyer/canvas';
 import { dateRange, discount, money, prettyName } from '@/lib/flyer/format';
 import { canvasesToPdf, flyerFileName } from '@/lib/flyer/pdf';
@@ -33,7 +34,7 @@ interface Props { onClose: () => void; brand: FlyerBrand; branch: FlyerBranch; c
 
 /** "Flayerə bax": çap flayerinin ekran variantı + A4 PDF (yüklə / paylaş) */
 export function FlyerViewer({ onClose, brand, branch, campaign }: Props) {
-  const key = `${branch.id}|${campaign.id}|${campaign.products.map((p) => p.id + p.newPrice).join(',')}`;
+  const key = `${branch.id}|${campaign.id}|${campaign.products.map((p) => p.id + p.newPrice + (p.imageKey ?? '')).join(',')}|${campaign.flyerKey ?? ''}`;
   const [pdf, setPdf] = useState<Blob | null>(() => (cached?.key === key ? cached.blob : null));
   const [sending, setSending] = useState(false);
   const fileName = flyerFileName(brand.name, branch.name, campaign.startDate);
@@ -46,6 +47,12 @@ export function FlyerViewer({ onClose, brand, branch, campaign }: Props) {
     if (pdf) return;
     let on = true;
     (async () => {
+      // marketinqin yüklədiyi hazır PDF varsa – o, yoxdursa – məhsullardan avtomatik yaradılan
+      const uploaded = campaign.flyerKey ? await loadFile(campaign.flyerKey).catch(() => undefined) : undefined;
+      if (uploaded) {
+        if (on) setPdf(uploaded);
+        return;
+      }
       const pages = await renderFlyerPages(brand, branch, campaign, `${location.origin}${branchUrlPath(branch.id)}`);
       const blob = await canvasesToPdf(pages, `${brand.name} ${branch.name} — ${campaign.title}`);
       cached = { key, blob };

@@ -4,10 +4,10 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Select } from '@/components/ui/Select';
-import { activeCampaign, brandOf, findBranch, FLYER_SETTINGS, type FlyerBranch, type FlyerBrand, type FlyerProduct } from '@/data/flyer';
+import { brandOf, type FlyerBranch, type FlyerBrand, type FlyerProduct } from '@/data/flyer';
 import { useClientValue } from '@/hooks/useClientValue';
 import { CATEGORIES, categoryOf, dateRange, discount, money, prettyName } from '@/lib/flyer/format';
-import { activeDrop, addToCart, logEvent, pointsFor, scanReferral, useFlyerState } from '@/lib/flyer/store';
+import { activeCampaign, activeDrop, addToCart, logEvent, pointsFor, scanReferral, useFlyerState } from '@/lib/flyer/store';
 import { CashbackSheet } from './Cashback';
 import { CartSheet, KassaSheet } from './CartSheets';
 import { FeedbackSheet } from './Feedback';
@@ -35,11 +35,24 @@ const SORT_SHORT: Record<Sort, string> = { discount: 'Endirim', priceAsc: 'Ucuz'
  */
 export function FlyerPage({ branchId }: { branchId: string }) {
   const mounted = useClientValue(() => true, false);
-  const branch = findBranch(branchId);
+  // filiallar admin panelində əlavə oluna bilər – ona görə siyahı anbardan götürülür
+  const branch = useFlyerState().branches.find((b) => b.id === branchId);
   const brand = brandOf(branch?.brandId);
-  if (!branch) return null;
-  if (!mounted) return <div className="rf rf-boot" style={themeVars(brand)} />;
+  if (!mounted) return <div className={`rf${branch ? ' rf-boot' : ''}`} style={branch && themeVars(brand)} />;
+  if (!branch) return <BranchMissing />;
   return <FlyerApp branch={branch} brand={brand} />;
+}
+
+/** Köhnə və ya səhv QR kod */
+function BranchMissing() {
+  return (
+    <main className="rf rf-missing" id="main">
+      <Ic name="store" size={40} />
+      <h1>Filial tapılmadı</h1>
+      <p>QR kod köhnə və ya səhv ola bilər.</p>
+      <Link href="/jurnal">Bütün filiallar</Link>
+    </main>
+  );
 }
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
@@ -85,7 +98,7 @@ function ProductCard({ p, qty, onAdd }: { p: FlyerProduct; qty: number; onAdd: (
 
 function FlyerApp({ branch, brand }: { branch: FlyerBranch; brand: FlyerBrand }) {
   const s = useFlyerState();
-  const [campaign] = useState(() => activeCampaign(branch.id));
+  const campaign = activeCampaign(branch.id, s);
   const { show: toast, node: toastNode } = useFlyerToast();
   const [cat, setCat] = useState('all');
   const [sort, setSort] = useState<Sort>('discount');
@@ -122,7 +135,7 @@ function FlyerApp({ branch, brand }: { branch: FlyerBranch; brand: FlyerBrand })
     if (ref) {
       const r = scanReferral(ref, branch.id, campaign.id);
       sessionStorage.setItem(key, '1');
-      if (r === 'ok') toast(`Dostunuzun dəvəti qəbul olundu — ona +${FLYER_SETTINGS.pointsPerScan} xal yazıldı`, 'ok');
+      if (r === 'ok') toast(`Dostunuzun dəvəti qəbul olundu — ona +${s.settings.pointsPerScan} xal yazıldı`, 'ok');
       else toast(r === 'self' ? 'Öz QR kodunuzu skan etdiniz — xal yazılmır' : 'Bu cihazdan bu dəvət artıq sayılıb', 'info');
       params.delete('ref');
       const qs = params.toString();
@@ -131,7 +144,7 @@ function FlyerApp({ branch, brand }: { branch: FlyerBranch; brand: FlyerBrand })
       sessionStorage.setItem(key, '1');
       logEvent({ type: 'scan', branchId: branch.id, campaignId: campaign.id, source: 'branch' });
     }
-  }, [campaign, branch.id, toast]);
+  }, [campaign, branch.id, toast, s.settings.pointsPerScan]);
 
   const products = useMemo(() => campaign?.products ?? [], [campaign]);
   const cats = useMemo(() => {
@@ -146,14 +159,15 @@ function FlyerApp({ branch, brand }: { branch: FlyerBranch; brand: FlyerBrand })
     [products, cat, sort]
   );
 
-  const lines = s.carts[branch.id] ?? [];
+  // köhnə kampaniyadan səbətdə qalan məhsullar sayılmır
+  const lines = (s.carts[branch.id] ?? []).filter((l) => products.some((p) => p.id === l.productId));
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const total = lines.reduce((n, l) => n + (products.find((p) => p.id === l.productId)?.newPrice ?? 0) * l.qty, 0);
   const top = products.reduce((m, p) => Math.max(m, discount(p)), 0);
   const myCode = s.myRefs[branch.id];
   const phone = myCode ? s.referrals.find((r) => r.code === myCode)?.phone : undefined;
   const pts = phone ? pointsFor(phone, s) : null;
-  const drop = activeDrop(branch.id);
+  const drop = activeDrop(branch.id, s);
   const qtyOf = (p: FlyerProduct) => lines.find((l) => l.productId === p.id)?.qty ?? 0;
   const [first, ...rest] = (campaign?.title ?? '').split(' ');
 
@@ -204,7 +218,7 @@ function FlyerApp({ branch, brand }: { branch: FlyerBranch; brand: FlyerBrand })
                     logEvent({ type: 'flyer_view', branchId: branch.id, campaignId: campaign.id });
                   }}
                 >
-                  <Ic name="file-text" size={17} /> Flayerə bax
+                  <Ic name="file-text" size={17} /> {campaign.flyerKey ? 'PDF flayerə bax' : 'Flayerə bax'}
                 </button>
               </div>
             </section>
@@ -217,7 +231,7 @@ function FlyerApp({ branch, brand }: { branch: FlyerBranch; brand: FlyerBrand })
                   <span className="rf-promo__sub">
                     {pts
                       ? <><b>{pts.balance} xal</b> · ≈ {money(pts.aznValue)}</>
-                      : <>Hər yeni skana <b>+{FLYER_SETTINGS.pointsPerScan} xal</b></>}
+                      : <>Hər yeni skana <b>+{s.settings.pointsPerScan} xal</b></>}
                   </span>
                 </span>
                 <span className="rf-promo__go">{pts ? 'QR-ım' : 'Başla'} <Ic name="chevron-right" size={15} /></span>
@@ -296,7 +310,7 @@ function FlyerApp({ branch, brand }: { branch: FlyerBranch; brand: FlyerBrand })
           {view === 'ozio' && (
             <OzioOpen
               count={count}
-              override={FLYER_SETTINGS.ozioLink || undefined}
+              override={s.settings.ozioLink || undefined}
               onOpened={() => logEvent({ type: 'ozio_open', branchId: branch.id, campaignId: campaign.id })}
               onCancel={close}
             />

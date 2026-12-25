@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { heroDir, type FlyerBrand, type FlyerProduct } from '@/data/flyer';
+import { fileUrl } from '@/lib/flyer/files';
 import { qrDataUrl } from '@/lib/flyer/canvas';
 import { brandWord, categoryOf } from '@/lib/flyer/format';
 import { Ic, type IconName } from './icons';
@@ -27,9 +28,22 @@ export function OzioMark({ light = false, className = '' }: { light?: boolean; c
 
 export const Spinner = ({ size = 18 }: { size?: number }) => <Ic name="loader-circle" size={size} className="rf-spin" />;
 
+/** IndexedDB-dəki faylın blob: ünvanı (yüklənənə qədər null) */
+export function useFile(key: string | undefined): string | null {
+  const [state, setState] = useState<{ key: string; url: string | null } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let on = true;
+    fileUrl(key).then((url) => { if (on) setState({ key, url }); }, () => {});
+    return () => { on = false; };
+  }, [key]);
+  return key && state?.key === key ? state.url : null;
+}
+
 /** Məhsul şəkli; şəkli yoxdursa – kateqoriya ikonu və marka adı */
 export function ProductImage({ product, compact = false, className = '' }: { product: FlyerProduct; compact?: boolean; className?: string }) {
-  if (product.image) return <img src={product.image} alt="" className={`rf-pimg ${className}`.trim()} loading="lazy" />;
+  const src = useFile(product.imageKey) ?? product.image;
+  if (src) return <img src={src} alt="" className={`rf-pimg ${className}`.trim()} loading="lazy" />;
   const cat = categoryOf(product.name);
   const word = brandWord(product.name);
   return (

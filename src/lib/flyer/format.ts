@@ -100,6 +100,16 @@ export function dateRange(start: string, end: string): string {
     : `${a.getDate()} ${MONTHS[a.getMonth()]} – ${b.getDate()} ${MONTHS[b.getMonth()]}`;
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+/** "25 Dek" */
+export const shortDay = (t: number) => { const d = new Date(t); return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`; };
+/** "25 Dek, 14:05" */
+export const dateTime = (t: number) => { const d = new Date(t); return `${shortDay(t)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+/** 23011 → "23 011" */
+export const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
+/** n-in ümumidə payı, bir onluqla */
+export const share = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 1000) / 10 : 0);
+
 /** Təsadüfi görünən, amma toxumdan asılı ardıcıllıq (eyni toxum – eyni nəticə) */
 export function seeded(seed: number): () => number {
   let s = seed >>> 0;

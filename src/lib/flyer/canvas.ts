@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { heroDir, type FlyerBranch, type FlyerBrand, type FlyerCampaign } from '@/data/flyer';
+import { fileUrl } from './files';
 import { dateRange, discount, money, prettyName } from './format';
 
 /* Kanvasda çəkilən şəkillər: QR kartları (yüklə), endirim flayerinin A4 səhifələri (PDF üçün) */
@@ -145,7 +146,10 @@ export async function renderFlyerPages(brand: FlyerBrand, branch: FlyerBranch, c
     loadImage(`${heroDir(brand)}full.webp`),
     qrDataUrl(qrText, '#101828', 600).then(loadImage)
   ]);
-  const photos = await Promise.all(items.map((p) => (p.image ? loadImage(p.image) : null)));
+  const photos = await Promise.all(items.map(async (p) => {
+    const src = (p.imageKey ? await fileUrl(p.imageKey).catch(() => null) : null) ?? p.image;
+    return src ? loadImage(src) : null;
+  }));
   const pages = Math.max(1, Math.ceil(items.length / PER_PAGE));
   const out: HTMLCanvasElement[] = [];
 

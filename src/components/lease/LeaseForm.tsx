@@ -131,7 +131,7 @@ export function LeaseForm() {
       </label>
       {fileErr && <p className="field__error" role="alert">{fileErr}</p>}
 
-      <button className="btn btn--primary lease-form__submit" type="submit"><Icon name="send" />{L.submit}</button>
+      <button className="btn btn--primary lease-form__submit" type="submit">{L.submit}</button>
     </form>
   );
 }

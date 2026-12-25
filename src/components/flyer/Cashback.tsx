@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { OZIO } from '@/data/brand';
-import { branchUrlPath, FLYER_SETTINGS, type FlyerBranch, type FlyerBrand, type FlyerCampaign } from '@/data/flyer';
+import { branchUrlPath, type FlyerBranch, type FlyerBrand, type FlyerCampaign } from '@/data/flyer';
 import { downloadUrl, qrCard } from '@/lib/flyer/canvas';
 import { money } from '@/lib/flyer/format';
 import {
@@ -53,7 +53,8 @@ interface Props {
 
 /** "Ozio ilə xal qazan": Ozio nömrəsi → SMS kodu → şəxsi xal QR-ı */
 export function CashbackSheet({ onClose, branch, brand, campaign, toast }: Props) {
-  const myCode = useFlyerState().myRefs[branch.id];
+  const { myRefs, settings } = useFlyerState();
+  const myCode = myRefs[branch.id];
   const [step, setStep] = useState<Step>(() => (myCode ? 'done' : 'intro'));
   const [digits, setDigits] = useState('');
   const [busy, setBusy] = useState(false);
@@ -142,8 +143,8 @@ export function CashbackSheet({ onClose, branch, brand, campaign, toast }: Props
             <div className="rf-ozio-hero">
               <i />
               <div className="rf-ozio-hero__k">Hər yeni skan üçün</div>
-              <div className="rf-ozio-hero__v rf-tab">+{FLYER_SETTINGS.pointsPerScan} xal</div>
-              <div className="rf-ozio-hero__s">{FLYER_SETTINGS.pointsPerAzn} xal = 1 ₼ Ozio balansı</div>
+              <div className="rf-ozio-hero__v rf-tab">+{settings.pointsPerScan} xal</div>
+              <div className="rf-ozio-hero__s">{settings.pointsPerAzn} xal = 1 ₼ Ozio balansı</div>
             </div>
             <ol className="rf-how-list">
               <HowStep n={1} icon="phone" title="Ozio nömrənizi yazın" text="Ozio tətbiqində istifadə etdiyiniz nömrə." />
@@ -329,12 +330,13 @@ function Action({ onClick, icon, label }: { onClick: () => void; icon: IconName;
 /** Şəxsi xal QR-ı: skan sayı, balans, Ozio-ya köçürmə, paylaşma */
 function MyQr({ code, branch, brand, campaign, toast }: { code: string; branch: FlyerBranch; brand: FlyerBrand; campaign: FlyerCampaign; toast: ShowToast }) {
   const s = useFlyerState();
+  const { settings } = s;
   const link = referralLink(branch.id, code);
   const qr = useQr(link, '#b0103f', 640);
   const stats = referralStats(code, s);
   const ref = s.referrals.find((r) => r.code === code);
-  const pts = ref ? pointsFor(ref.phone, s) : { converted: 0, balance: stats.points, aznValue: stats.points / FLYER_SETTINGS.pointsPerAzn };
-  const per = FLYER_SETTINGS.pointsPerAzn;
+  const pts = ref ? pointsFor(ref.phone, s) : { converted: 0, balance: stats.points, aznValue: stats.points / settings.pointsPerAzn };
+  const per = settings.pointsPerAzn;
   const canConvert = pts.balance >= per;
   const [copied, setCopied] = useState(false);
   const [converting, setConverting] = useState(false);
@@ -378,7 +380,7 @@ function MyQr({ code, branch, brand, campaign, toast }: { code: string; branch: 
   const simulate = (n: number) => {
     let ok = 0;
     for (let i = 0; i < n; i++) if (scanReferral(code, branch.id, campaign.id, `sim-${randomId()}`) === 'ok') ok++;
-    if (ok) toast(`${ok} dost skanı qəbul olundu: +${ok * FLYER_SETTINGS.pointsPerScan} xal`);
+    if (ok) toast(`${ok} dost skanı qəbul olundu: +${ok * settings.pointsPerScan} xal`);
   };
 
   return (
@@ -425,7 +427,7 @@ function MyQr({ code, branch, brand, campaign, toast }: { code: string; branch: 
 
       <div className="rf-rules">
         <div className="rf-rules__title"><Ic name="shield-check" size={15} /> Qaydalar</div>
-        Hər <b>unikal cihazdan</b> edilən ilk skan üçün <b>+{FLYER_SETTINGS.pointsPerScan} xal</b> yazılır. Eyni cihazdan təkrar skanlar və öz QR-ınızı skan etmək sayılmır. {per} xal = 1 ₼ — xalları istədiyiniz vaxt Ozio balansına köçürürsünüz.
+        Hər <b>unikal cihazdan</b> edilən ilk skan üçün <b>+{settings.pointsPerScan} xal</b> yazılır. Eyni cihazdan təkrar skanlar və öz QR-ınızı skan etmək sayılmır. {per} xal = 1 ₼ — xalları istədiyiniz vaxt Ozio balansına köçürürsünüz.
       </div>
 
       <div className="rf-demo">

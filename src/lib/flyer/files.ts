@@ -36,6 +36,28 @@ export async function loadFile(key: string): Promise<Blob | undefined> {
   return done<Blob | undefined>(tx.objectStore(STORE).get(key));
 }
 
+/** Açar → blob: ünvanı (hər fayl üçün bir dəfə yaradılır) */
+const urls = new Map<string, string>();
+
+export async function fileUrl(key: string): Promise<string | null> {
+  const ready = urls.get(key);
+  if (ready) return ready;
+  const blob = await loadFile(key);
+  if (!blob) return null;
+  const url = urls.get(key) ?? URL.createObjectURL(blob);
+  urls.set(key, url);
+  return url;
+}
+
+export async function deleteFile(key: string): Promise<void> {
+  const tx = (await db()).transaction(STORE, 'readwrite');
+  tx.objectStore(STORE).delete(key);
+  await done(tx);
+  const url = urls.get(key);
+  if (url) URL.revokeObjectURL(url);
+  urls.delete(key);
+}
+
 /** Böyük şəkli ən çox `max` piksellik JPEG-ə kiçildir (ağ fonda) */
 export async function shrinkImage(file: Blob, max = 1600): Promise<Blob> {
   const bmp = await createImageBitmap(file);

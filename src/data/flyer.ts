@@ -1,7 +1,7 @@
 /**
  * Rəqəmsal endirim jurnalı (flayer): brendlər, filiallar, endirimli məhsullar, kampaniya və "gizli məhsul" oyunu.
  * Hər filialın sabit ünvanı var: /jurnal/<filial-id>. Mağazadakı QR kod həmin ünvanı açır.
- * Kampaniyanın tarixləri hər həftə özü yenilənir (cümə – bazar), məhsullar və qiymətlər bu fayldadır.
+ * Bunlar başlanğıc məlumatdır: admin panelində (/jurnal/admin) edilən dəyişikliklər lib/flyer/store.ts-də saxlanılır.
  */
 
 export type FlyerBrandId = 'grandmart' | 'bolmart' | 'megastore';
@@ -52,6 +52,8 @@ export interface FlyerProduct {
   newPrice: number;
   oldPrice: number;
   image?: string;
+  /** admin panelindən yüklənən şəkil (IndexedDB açarı) */
+  imageKey?: string;
 }
 
 export interface FlyerCampaign {
@@ -62,7 +64,15 @@ export interface FlyerCampaign {
   endDate: string;
   branchIds: readonly string[];
   products: readonly FlyerProduct[];
+  status: CampaignStatus;
+  createdAt: number;
+  publishedAt?: number;
+  /** yüklənmiş PDF flayer (IndexedDB açarı) */
+  flyerKey?: string;
+  flyerName?: string;
 }
+
+export type CampaignStatus = 'draft' | 'published' | 'archived';
 
 /** Gizli məhsul: müştəri rəflərdə barkodunu tapıb skan edir, kassadan pulsuz götürür */
 export interface HiddenDrop {
@@ -72,6 +82,17 @@ export interface HiddenDrop {
   /** hər filialda neçə hədiyyə var */
   limit: number;
   branchIds: readonly string[];
+  active: boolean;
+  createdAt: number;
+}
+
+export interface FlyerSettings {
+  /** dostun hər yeni (unikal cihazdan) skanı üçün xal */
+  pointsPerScan: number;
+  /** neçə xal = 1 ₼ Ozio balansı */
+  pointsPerAzn: number;
+  /** boş qalsa, Ozio tətbiqi cihaza görə (Android intent / App Store) açılır */
+  ozioLink: string;
 }
 
 const DIR = '/jurnal';
@@ -170,44 +191,8 @@ export const FLYER_PRODUCTS: readonly FlyerProduct[] = [
   product('4760031100426', '006146', 'LIMONAD QIZIL QUYU 1.5L TERXUN PL', 1.59, 2.1)
 ];
 
-/** Oyun və xal qaydaları */
-export const FLYER_SETTINGS = {
-  /** dostun hər yeni (unikal cihazdan) skanı üçün xal */
-  pointsPerScan: 1,
-  /** neçə xal = 1 ₼ Ozio balansı */
-  pointsPerAzn: 100,
-  /** boş qalsa, Ozio tətbiqi cihaza görə (Android intent / App Store) açılır */
-  ozioLink: ''
-} as const;
-
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-/** Bu həftənin cümə–bazar günləri (bazar ertəsindən cüməyə qədər – qarşıdakı həftə sonu) */
-function weekendOf(now: Date): [string, string] {
-  const fri = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = fri.getDay(); // 0 – bazar
-  fri.setDate(fri.getDate() + (day === 0 ? -2 : day === 6 ? -1 : 5 - day));
-  const sun = new Date(fri);
-  sun.setDate(fri.getDate() + 2);
-  return [iso(fri), iso(sun)];
-}
-
-const ALL_BRANCHES = FLYER_BRANCHES.map((b) => b.id);
-
-/** Filialda hazırda gedən kampaniya (bütün filiallarda eyni həftə sonu endirimləri) */
-export function activeCampaign(branchId: string, now: Date = new Date()): FlyerCampaign | undefined {
-  if (!ALL_BRANCHES.includes(branchId)) return undefined;
-  const [startDate, endDate] = weekendOf(now);
-  return { id: `c-${startDate}`, title: 'Həftəsonu endirimləri', startDate, endDate, branchIds: ALL_BRANCHES, products: FLYER_PRODUCTS };
-}
-
-export const HIDDEN_DROP: HiddenDrop = {
-  id: 'drop-1',
-  product: FLYER_PRODUCTS.find((p) => p.barcode === '4690388111250') ?? FLYER_PRODUCTS[0],
-  clue: 'Bu məhsulu hər gün almasaq da, ayda ən azı bir dəfə alırıq. Onun rəfinə yaxşı bax 👀',
-  limit: 10,
-  branchIds: ALL_BRANCHES
-};
+/** Xal qaydaları (admin panelində dəyişir) */
+export const DEFAULT_SETTINGS: FlyerSettings = { pointsPerScan: 1, pointsPerAzn: 100, ozioLink: '' };
 
 export const findBranch = (id: string) => FLYER_BRANCHES.find((b) => b.id === id);
 export const brandOf = (id: FlyerBrandId | undefined) => FLYER_BRANDS.find((b) => b.id === id) ?? FLYER_BRANDS[0];

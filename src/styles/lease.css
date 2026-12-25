@@ -61,7 +61,6 @@
 .lease-drop__list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lease-drop__list button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--c-surface-2); color: var(--c-muted); cursor: pointer; }
 .lease-form__submit { width: 100%; min-height: 54px; border-radius: 16px; gap: 8px; }
-.lease-form__submit .ico svg { width: 20px; height: 20px; }
 
 @media (max-width: 999px) {
   .lease-hero, .lease-concept__grid, .lease-req { grid-template-columns: minmax(0, 1fr); }

@@ -14,8 +14,8 @@ type Notice = { kind: 'miss'; id: number; text: string } | { kind: 'soldout'; id
 /** "Gizli məhsul": ipucuna görə rəfdə məhsulu tapıb barkodunu skan et – kassadan pulsuz götür */
 export function HiddenDrop({ drop, branch, brand, campaign }: { drop: Drop; branch: FlyerBranch; brand: FlyerBrand; campaign: FlyerCampaign }) {
   const s = useFlyerState();
-  const stats = dropStats(branch.id, s);
-  const mine = myClaim(branch.id, s);
+  const stats = dropStats(drop, branch.id, s);
+  const mine = myClaim(drop, branch.id, s);
   const [scanning, setScanning] = useState(false);
   const [gift, setGift] = useState<Claim | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);

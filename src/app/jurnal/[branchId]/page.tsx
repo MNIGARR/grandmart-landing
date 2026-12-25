@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { notFound } from 'next/navigation';
 import { FlyerPage } from '@/components/flyer/FlyerPage';
 import { brandOf, findBranch, FLYER_BRANCHES } from '@/data/flyer';
 
@@ -9,7 +8,8 @@ export const generateStaticParams = () => FLYER_BRANCHES.map(({ id }) => ({ bran
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const branch = findBranch((await params).branchId);
-  if (!branch) return {};
+  // admin panelində əlavə olunan filiallar server üçün naməlumdur (brauzerdə saxlanılır)
+  if (!branch) return { title: { absolute: 'Rəqəmsal endirim jurnalı' }, robots: { index: false } };
   const brand = brandOf(branch.brandId);
   const title = `${brand.name} ${branch.name} — rəqəmsal endirim jurnalı`;
   const description = `${brand.name} ${branch.name} filialının həftəlik endirimləri: səbətə at, kassada QR ilə oxut, Ozio ilə xal qazan.`;
@@ -18,12 +18,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export async function generateViewport({ params }: { params: Params }): Promise<Viewport> {
   const branch = findBranch((await params).branchId);
-  return { themeColor: brandOf(branch?.brandId).theme.primary };
+  return branch ? { themeColor: brandOf(branch.brandId).theme.primary } : {};
 }
 
 /** Filialın rəqəmsal endirim jurnalı – mağazadakı QR kod bu ünvanı açır (/jurnal/ms-nerimanov) */
 export default async function JournalPage({ params }: { params: Params }) {
-  const branch = findBranch((await params).branchId);
-  if (!branch) notFound();
-  return <FlyerPage branchId={branch.id} />;
+  return <FlyerPage branchId={(await params).branchId} />;
 }
