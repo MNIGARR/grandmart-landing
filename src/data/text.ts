@@ -177,14 +177,17 @@ export const TEXT = {
   home: {
     leaseEyebrow: 'İcarə',
     more: 'Ətraflı bax',
-    allPartner: 'Bütün əməkdaşlıq imkanları'
+    allPartner: 'Bütün tərəfdaşlıq imkanları'
   },
   partner: {
     button: 'Tərəfdaşlıq',
-    crumb: 'Korporativ əməkdaşlıq',
-    title: 'Korporativ əməkdaşlıq',
-    lead: 'Korporativ əməkdaşlıq üçün müraciət edin',
+    /* "Korporativ" sözü işlədilmir: "Korporativ müştərilər" (topdan satış, B2B) bölməsi ilə qarışmasın */
+    crumb: 'Tərəfdaşlıq imkanları',
+    title: 'Tərəfdaşlıq imkanları',
+    lead: 'Reklam, tədarük, icarə və digər istiqamətlər üzrə bizə müraciət edin',
     apply: 'Müraciət et',
+    prev: 'Əvvəlki əməkdaşlıq istiqamətləri',
+    next: 'Növbəti əməkdaşlıq istiqamətləri',
     formLead: 'Formu doldurun – əməkdaşımız 1 iş günü ərzində sizinlə əlaqə saxlayacaq.',
     name: 'Ad, soyad və ya şirkət', phone: 'Telefon', email: 'E-poçt', message: 'Mesaj', optional: '(istəyə bağlı)',
     errName: 'Adı yazın (ən azı 2 simvol).',

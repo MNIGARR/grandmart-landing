@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useUI } from '@/components/providers/UIProvider';
 import { Arrow } from '@/components/ui/Arrow';
 import { ProductImage } from '@/components/ui/ProductImage';
 import { Section } from '@/components/ui/Section';
 import { PROMO_PRODUCTS } from '@/data/products';
 import { TEXT } from '@/data/text';
+import { useCarousel } from '@/hooks/useCarousel';
 import { useCartActions } from '@/hooks/useCartActions';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 import { consumeDragClick } from '@/lib/dragState';
@@ -62,25 +63,6 @@ function Slot({ p, index, open, onToggle, onClose }: SlotProps) {
       )}
     </li>
   );
-}
-
-/** Bir sıralı karusel: ox düymələri ekrana sığan qədər məhsul irəli/geri sürüşdürür */
-function useCarousel() {
-  const ref = useRef<HTMLUListElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: false });
-  const update = useCallback(() => {
-    const el = ref.current;
-    if (el) setEdge({ start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
-  }, []);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(update); // ilk ölçmə də buradan gəlir
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [update]);
-  const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  return { ref, edge, go, update };
 }
 
 /** Endirimli məhsullar rəf divarında (karusel). Məhsula basanda yanında yer açılır və məlumat orada görünür; siçanla tutub arabaya da sürüşdürmək olar (bax: DragToCart) */

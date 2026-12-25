@@ -11,10 +11,12 @@ interface SectionProps {
   /** false: bölmə görünəndə yumşaq peyda olma animasiyası olmasın (məs., sticky 3D mağaza) */
   reveal?: boolean;
   className?: string;
+  /** başlığın sağında (məzmunun sağ yuxarısında) göstərilən keçid, məs. "Bütün ... imkanları" */
+  action?: ReactNode;
 }
 
 /** Ana səhifə bölməsi: eyebrow + başlıq + izah və məzmun */
-export function Section({ id, titleId, eyebrow, title, lead, children, reveal = true, className = '' }: SectionProps) {
+export function Section({ id, titleId, eyebrow, title, lead, children, reveal = true, className = '', action }: SectionProps) {
   const inner = (
     <div className="container">
       <div className="section__head">
@@ -23,6 +25,7 @@ export function Section({ id, titleId, eyebrow, title, lead, children, reveal = 
           <h2 id={titleId}>{title}</h2>
           {lead && <p>{lead}</p>}
         </div>
+        {action}
       </div>
       {children}
     </div>

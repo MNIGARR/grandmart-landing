@@ -1,8 +1,9 @@
-/* Partnyorluq (korporativ əməkdaşlıq) səhifəsi */
+/* Tərəfdaşlıq imkanları (/partnyor) səhifəsi */
 .partner { padding-block: 22px 8px; background: radial-gradient(60% 420px at 100% 0%, color-mix(in srgb, var(--c-primary) 20%, transparent), transparent 70%); }
-.partner__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; padding-block: clamp(24px, 5vw, 56px); }
+/* başlıq və onun altında alt mətn (izah) */
+.partner__head { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-block: clamp(24px, 5vw, 56px); }
 .partner__head h1 { font-size: clamp(32px, 6vw, 68px); }
-.partner__head p { max-width: 24ch; font-size: 19px; font-weight: 500; text-align: right; }
+.partner__head p { max-width: 60ch; color: var(--c-muted); font-size: 19px; font-weight: 500; }
 .partner-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .partner-card {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 330px; overflow: hidden;
@@ -30,7 +31,8 @@
 
 @media (max-width: 999px) { .partner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
-  .partner__head p { text-align: left; }
+  .partner__head { gap: 8px; }
+  .partner__head p { font-size: 16px; }
   .partner-grid { grid-template-columns: minmax(0, 1fr); }
   .partner-card { min-height: 290px; padding: 24px; }
   .partner-card p { max-width: 30ch; }
@@ -38,5 +40,20 @@
   .partner-modal__body { padding: 22px 18px; }
 }
 
-/* ana səhifədəki Tərəfdaşlıq bölməsinin altındakı "bütün imkanlar" keçidi */
-.home-more { display: flex; justify-content: center; margin: 24px 0 0; }
+/* ana səhifədəki karusel: kartlar bir sırada, barmaqla / trackpad-la və ya oxlarla sürüşdürülür.
+   Masaüstündə 3, planşetdə 2 kart sığır; telefonda növbəti kartın kənarı görünür ki, sürüşdürmək olduğu bilinsin */
+.partner-carousel { position: relative; }
+.partner-carousel .carousel__arrow { top: 50%; translate: 0 -50%; }
+.partner-grid--carousel {
+  display: flex; gap: 20px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+  /* hover-da kart 3px yuxarı qalxır – kəsilməsin deyə üstdə/altda yer, yerləşmə dəyişməsin deyə mənfi margin */
+  padding-block: 6px 10px; margin-block: -6px -10px;
+}
+.partner-grid--carousel::-webkit-scrollbar { display: none; }
+.partner-grid--carousel > .partner-card { flex: 0 0 calc((100% - 40px) / 3); scroll-snap-align: start; }
+@media (max-width: 999px) { .partner-grid--carousel > .partner-card { flex-basis: calc((100% - 20px) / 2); } }
+@media (max-width: 640px) {
+  .partner-grid--carousel { gap: 14px; }
+  .partner-grid--carousel > .partner-card { flex-basis: 86%; }
+}

@@ -51,6 +51,9 @@ button { cursor: pointer; }
 .section__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 24px; margin-bottom: clamp(24px, 4vw, 40px); }
 .section__head h2 { font-size: clamp(28px, 3.4vw, 40px); }
 .section__head p { color: var(--c-muted); max-width: 60ch; margin-top: 10px; font-size: 17px; }
+/* başlığın sağındakı sadə keçid ("Bütün ... →"): məzmunun sağ yuxarısında, dar ekranda izahın altına düşür */
+.section__link { display: inline-flex; align-items: center; gap: 4px; padding-block: 6px; color: var(--c-red); font-size: 15.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.section__link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .eyebrow { display: inline-block; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--c-primary); margin-bottom: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 38px; padding: 4px 14px; border-radius: var(--r-sm); border: 1.5px solid var(--c-border); background: var(--c-surface); font-weight: 600; transition: background-color .2s, border-color .2s, color .2s; font-size: 14px; border-width: 1px; }
