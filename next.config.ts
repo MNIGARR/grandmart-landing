@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['10.*.*.*', '192.168.*.*'],
   // animasiya və şəkillər brauzerdə saxlanılır: təkrar açılış sürətli olur
   async headers() {
-    return ['brand', 'banners', 'products', 'news'].map((folder) => ({
+    return ['brand', 'banners', 'products', 'news', 'jurnal/brands', 'jurnal/hero', 'jurnal/products'].map((folder) => ({
       source: `/${folder}/:path*`,
       headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }]
     }));

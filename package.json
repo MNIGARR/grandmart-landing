@@ -15,6 +15,8 @@
     "game:sync": "node scripts/sync-game.mjs"
   },
   "dependencies": {
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "maplibre-gl": "^6.23.1",
     "next": "^16.5.0",
     "qrcode": "^1.5.4",

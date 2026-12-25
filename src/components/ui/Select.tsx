@@ -10,6 +10,8 @@ interface Props {
   onChange: (value: string) => void;
   /** value boş olanda göstərilən yazı */
   placeholder?: string;
+  /** düymədə seçilmiş variantın adı əvəzinə göstərilən qısa yazı (siyahıda tam ad qalır) */
+  buttonLabel?: string;
   ref?: Ref<HTMLButtonElement>;
   id?: string;
   className?: string;
@@ -25,7 +27,7 @@ interface Props {
  * Saytın vahid açılan siyahısı. Brauzerin öz <select> siyahısı hər brauzerdə fərqli göründüyü üçün
  * düymə + listbox kimi qurulub; klaviatura: oxlar, Home/End, Enter/boşluq, Esc.
  */
-export function Select({ value, options, onChange, placeholder, className = '', onBlur, ...rest }: Props) {
+export function Select({ value, options, onChange, placeholder, buttonLabel, className = '', onBlur, ...rest }: Props) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -77,7 +79,7 @@ export function Select({ value, options, onChange, placeholder, className = '', 
         onKeyDown={onKeyDown}
         onBlur={() => { setOpen(false); onBlur?.(); }}
       >
-        <span className={selected < 0 ? 'sel__placeholder' : undefined}>{selected < 0 ? placeholder : options[selected].label}</span>
+        <span className={selected < 0 ? 'sel__placeholder' : undefined}>{selected < 0 ? placeholder : (buttonLabel ?? options[selected].label)}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {/* fokus düymədə qalır, ona görə siyahıya basanda blur olmur */}

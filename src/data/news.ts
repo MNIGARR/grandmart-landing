@@ -69,7 +69,7 @@ export const NEWS: readonly NewsItem[] = [
       'Endirimli məhsullara indi telefonunuzdan baxa bilərsiniz: rəqəmsal endirim jurnalı çap flayerini əvəz edir.',
       'Jurnalı yuxarı menyudakı “Rəqəmsal jurnal” bölməsindən və ya aşağıdakı düymə ilə aça bilərsiniz.'
     ],
-    link: { label: 'Rəqəmsal jurnalı aç', href: FLYER_URL, external: true }
+    link: { label: 'Rəqəmsal jurnalı aç', href: FLYER_URL }
   },
   {
     id: 'charity', tag: 'Sosial layihə', iso: '2026-11-05', image: '/news/sebet.jpeg', alt: 'Könüllülər ərzaq qutularını daşıyır',
