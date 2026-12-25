@@ -9,11 +9,11 @@ import { RouteMenu } from '@/components/service/RouteMenu';
 import { MAP_LOCALE, TILE_ORIGIN, applyBrandStyle, clearRoute, drawRoute, loadStyle, type RouteMode } from '@/components/service/mapStyle';
 import { MARK_FRAME, MARK_LEGS, MARK_TICK, MARK_VIEWBOX } from '@/data/logo-mark';
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
-import { SERVICE } from '@/data/service';
+import { SERVICE, STORE_BRANDS } from '@/data/service';
 
 const C = SERVICE.contact;
 const T = C.map;
-const STORES = C.stores;
+const STORES = C.network;
 
 /** İki nöqtə arasındakı məsafə (km): ən yaxın filial və ümumi görünüş üçün */
 function distanceKm([lng1, lat1]: readonly [number, number], [lng2, lat2]: readonly [number, number]) {
@@ -22,10 +22,8 @@ function distanceKm([lng1, lat1]: readonly [number, number], [lng2, lat2]: reado
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
-/** Bakı mərkəzi: ümumi görünüşə yalnız Abşerondakı filiallar düşür, uzaqdakılar (Quba) seçiləndə göstərilir */
-const BAKU: [number, number] = [49.867, 40.409];
-/** "Bütün marketlər" görünüşü: Abşeron filiallarını əhatə edən sahə – uzaq filial pinləri bir nöqtəyə yığmasın */
-const BOUNDS = STORES.filter((s) => distanceKm(BAKU, s.at) < 60).reduce<[[number, number], [number, number]]>(
+/** "Bütün marketlər" görünüşü: bütün filialları (Quba, Gəncə daxil) əhatə edən sahə; sıx yerlərdə pinlər nöqtəyə çevrilir (TINY_ZOOM) */
+const BOUNDS = STORES.reduce<[[number, number], [number, number]]>(
   ([[w, s], [e, n]], { at: [lng, lat] }) => [[Math.min(w, lng), Math.min(s, lat)], [Math.max(e, lng), Math.max(n, lat)]],
   [[180, 90], [-180, -90]]
 ) as LngLatBoundsLike;
@@ -33,6 +31,8 @@ const BOUNDS = STORES.filter((s) => distanceKm(BAKU, s.at) < 60).reduce<[[number
 const PADDING = { top: 120, bottom: 36, left: 40, right: 64 };
 /** Xəritə üslubu bu müddətdə gəlməsə Google xəritəsi göstərilir (WebGL yoxdursa dərhal) */
 const LOAD_TIMEOUT = 15000;
+/** Bu zumdan uzaqda pinlər kiçik rəngli nöqtəyə çevrilir: Bakıda yanaşı duran filiallar bir-birini örtmür, hər brend görünür */
+const TINY_ZOOM = 10;
 
 /** Marşrut: OSRM (açıq mənbə), openstreetmap.org-un da istifadə etdiyi FOSSGIS serveri – açar tələb etmir */
 const OSRM: Record<RouteMode, string> = {
@@ -70,16 +70,25 @@ function storeCamera(index: number) {
 const PIN_SVG = `<svg viewBox="0 0 44 56" aria-hidden="true"><path class="smap__pin-body" d="M22 54.5C22 54.5 4 35.2 4 22a18 18 0 0 1 36 0c0 13.2-18 32.5-18 32.5Z"/><svg x="10" y="9.5" width="24" height="26" viewBox="${MARK_VIEWBOX}"><rect class="smap__pin-frame" x="${MARK_FRAME.x}" y="${MARK_FRAME.y}" width="${MARK_FRAME.width}" height="${MARK_FRAME.height}" rx="${MARK_FRAME.rx}"/><path class="smap__pin-legs" d="${MARK_LEGS}"/><path class="smap__pin-tick" d="${MARK_TICK}"/></svg></svg>`;
 
 
+/** Qrupun digər marketləri: brendin rəngində pin, ortada loqonun nişanı (rəngli nişan ağ dairədə) */
+const markPin = ({ src, plate }: { src: string; plate: boolean }) => `<svg viewBox="0 0 44 56" aria-hidden="true"><path class="smap__pin-body" d="M22 54.5C22 54.5 4 35.2 4 22a18 18 0 0 1 36 0c0 13.2-18 32.5-18 32.5Z"/>${plate
+  ? `<circle class="smap__pin-plate" cx="22" cy="22" r="14.5"/><image class="smap__pin-logo" href="${src}" x="11.5" y="11.5" width="21" height="21"/>`
+  : `<image class="smap__pin-logo" href="${src}" x="10" y="10" width="24" height="24"/>`}</svg>`;
+
 function makePin(store: (typeof STORES)[number]) {
+  const brand = STORE_BRANDS[store.brand];
   const el = document.createElement('button');
   el.type = 'button';
   el.className = 'smap__pin';
-  el.setAttribute('aria-label', `Megastore ${store.name}`);
+  el.dataset.brand = store.brand;
+  // Megastore saytın öz rəngindədir (CSS), qalanları brend rəngini dəyişənlə alır
+  if (store.brand !== 'megastore') el.style.setProperty('--pin', brand.color);
+  el.setAttribute('aria-label', `${brand.name} ${store.name}`);
   el.setAttribute('aria-pressed', 'false');
   // böyüdülən hissə ayrıca qatdadır: düymənin öz transform-u MapLibre-nin mövqe hesabına məxsusdur
   const body = document.createElement('span');
   body.className = 'smap__pin-in';
-  body.innerHTML = PIN_SVG;
+  body.innerHTML = store.brand === 'megastore' ? PIN_SVG : markPin(brand.mark);
   if (store.open24) {
     const badge = document.createElement('span');
     badge.className = 'smap__pin-24';
@@ -164,7 +173,8 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
           cooperativeGestures: true,
           locale: MAP_LOCALE,
           maxPitch: 70,
-          minZoom: 7
+          // dar ekranda bütün ölkə (Gəncə – Quba – Bakı) sığsın
+          minZoom: 5
         });
       } catch {
         setFailed(true);
@@ -184,8 +194,12 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
       });
       // üslub gələn kimi xəritə göstərilir: bütün kafellərin yüklənməsini gözləmədən yerində açılır
       map.once('style.load', () => { window.clearTimeout(timer); setReady(true); });
-      // uzaq zumda pinlər kiçilir: Bakının mərkəzində sıx yerləşən filiallar bir-birini örtməsin
-      const syncFar = () => map!.getContainer().classList.toggle('is-far', map!.getZoom() < 12);
+      // uzaq zumda pinlər kiçilir, daha uzaqda nöqtəyə çevrilir: sıx yerləşən filiallar bir-birini örtməsin
+      const syncFar = () => {
+        const zoom = map!.getZoom();
+        map!.getContainer().classList.toggle('is-far', zoom < 12);
+        map!.getContainer().classList.toggle('is-tiny', zoom < TINY_ZOOM);
+      };
       map.on('zoom', syncFar);
       syncFar();
       map.once('load', () => {
@@ -346,13 +360,14 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
 
   const store = selected === null ? null : STORES[selected];
   /** Waze / Google Maps axtarışı: ad, ünvan və şəhər */
-  const place = store ? `Megastore ${store.name}${store.address ? `, ${store.address}` : ''}, ${store.city ?? 'Bakı'}` : '';
+  const brandName = store ? STORE_BRANDS[store.brand].name : '';
+  const place = store ? `${brandName} ${store.name}${store.address ? `, ${store.address}` : ''}, ${store.city ?? 'Bakı'}` : '';
 
   // seçilmiş filial (və ya "bütün filiallar") paneli: xəritənin üstündə üzür, ehtiyat xəritədə isə onun üstündə durur
   const panel = (
     <div className={`svc__pick${failed ? '' : ' smap__panel'}${trip ? ' has-trip' : ''}`}>
       <div className="svc__pick-text">
-        <strong>{store ? `Megastore | ${store.name}` : C.allLabel}</strong>
+        <strong>{store ? `${brandName} | ${store.name}` : C.allLabel}</strong>
         <small>{store ? store.address : C.allText(STORES.length)}</small>
       </div>
       {store ? (
@@ -394,7 +409,7 @@ export function StoreMap({ selected, onSelect, fallbackSrc, title }: Props) {
               </button>
             ))}
           </div>
-          <p className="smap__trip-sum"><strong>≈ {summary.time}</strong><span>{summary.dist} · Megastore {STORES[shown.index].name}</span></p>
+          <p className="smap__trip-sum"><strong>≈ {summary.time}</strong><span>{summary.dist} · {STORE_BRANDS[STORES[shown.index].brand].name} {STORES[shown.index].name}</span></p>
           <button type="button" className="smap__trip-x" aria-label={T.closeRoute} onClick={closeRoute}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>

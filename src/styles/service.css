@@ -15,6 +15,24 @@
 .svc__stores-title span { padding: 2px 10px; border-radius: 999px; background: var(--c-surface); color: var(--c-muted); font-size: 13px; font-weight: 700; }
 /* filial seçimi: dropdown + seçilənin ünvanı + xəritə */
 .svc__locator { align-self: stretch; flex: 1; display: flex; flex-direction: column; margin-top: 14px; }
+/* filial seçimi: marketlər, basanda altında filialları (components/service/StorePicker); düymə .sel-dən gəlir */
+.stp__value { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.stp__value > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stp__icon { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff center / 70% no-repeat; box-shadow: 0 0 0 1px var(--c-border); }
+.stp__icon.is-on-color { background-color: var(--b); box-shadow: none; }
+.stp__list { position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: min(380px, 60dvh); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); box-shadow: var(--shadow-2); }
+.stp__list ul { margin: 2px 0 6px 24px; padding: 0 0 0 10px; list-style: none; border-left: 2px solid color-mix(in srgb, var(--b) 40%, transparent); }
+.stp__row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--r-sm); font-weight: 500; cursor: pointer; }
+.stp__row small { margin-left: auto; min-width: 24px; padding: 1px 7px; border-radius: 999px; background: var(--c-surface-2); color: var(--c-muted); font-size: 12px; font-weight: 700; text-align: center; }
+/* açıq marketin başlığı sürüşdürəndə yuxarıda qalır */
+.stp__row--brand { position: sticky; top: -6px; z-index: 1; background: var(--c-surface); font-weight: 700; }
+.stp__row--brand > svg { flex: none; width: 16px; height: 16px; transition: rotate .2s var(--ease-out); }
+.stp__brand[aria-expanded="true"] > .stp__row--brand > svg { rotate: 180deg; }
+.stp__row--store { padding-block: 8px; }
+.stp__row em { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: var(--c-yellow); color: var(--c-on-yellow); font: 800 11px/1.5 var(--font); font-style: normal; }
+.stp__row[aria-selected="true"] { color: var(--c-primary); font-weight: 700; }
+.stp__row.is-active { background: var(--c-primary); color: var(--c-primary-ink); }
+.stp__row.is-active small { background: rgb(255 255 255 / .2); color: inherit; }
 /* seçilən filialın məlumat kartı */
 .svc__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 10px; padding: 12px 14px; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
 .svc__pick::before { content: ""; flex: none; width: 13px; height: 13px; margin: 0 6px 0 4px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--c-brand); box-shadow: inset 0 0 0 3.5px var(--c-surface), 0 0 0 1px var(--c-brand); }
@@ -70,17 +88,20 @@ button.svc__route { border: 0; cursor: pointer; font-family: inherit; }
 .smap .maplibregl-ctrl-bottom-right { right: 6px; bottom: 6px; }
 .smap .smap__canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; font-family: var(--font); }
 .smap.is-loaded .smap__canvas { opacity: 1; }
-.smap__pin { position: relative; display: block; width: 36px; height: 46px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* --pin: brendin rəngi (Megastore – saytın öz qırmızısı); seçiləndə tündləşir */
+.smap__pin { --pin: var(--c-brand); --pin-dark: color-mix(in srgb, var(--pin) 78%, #000); position: relative; display: block; width: 36px; height: 46px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .smap__pin:focus-visible { outline: none; }
 .smap__pin:focus-visible .smap__pin-body { stroke: var(--c-focus); stroke-width: 3.5; }
 /* yerə düşən kölgə */
 .smap__pin::before { content: ""; position: absolute; left: 50%; bottom: -3px; width: 18px; height: 6px; translate: -50% 0; border-radius: 50%; background: rgb(74 9 13 / .3); filter: blur(1.5px); }
 .smap__pin-in { position: absolute; inset: 0; transform-origin: 50% 100%; transition: scale .35s var(--ease-out); }
 .smap__pin-in svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 6px rgb(74 9 13 / .28)); }
-.smap__pin-body { fill: var(--c-brand); stroke: #fff; stroke-width: 2.5; transition: fill .2s; }
+.smap__pin[data-brand="megastore"] { --pin-dark: var(--c-brand-dark); }
+.smap__pin-body { fill: var(--pin); stroke: #fff; stroke-width: 2.5; transition: fill .2s; }
 .smap__pin-frame { fill: none; stroke: #fff; stroke-width: 26; }
 .smap__pin-legs { fill: #fff; }
 .smap__pin-tick { fill: var(--c-yellow); }
+.smap__pin-plate { fill: #fff; }
 .smap__pin-24 { position: absolute; top: -4px; right: -7px; min-width: 18px; height: 18px; padding: 0 3px; border: 2px solid #fff; border-radius: 999px; background: var(--c-yellow); color: var(--c-on-yellow); font: 800 9px/14px var(--font); text-align: center; }
 .smap__pin-name { position: absolute; left: 50%; bottom: calc(100% + 6px); translate: -50% 4px; padding: 5px 11px; border-radius: 999px; background: var(--c-surface); color: var(--c-text); box-shadow: var(--shadow-1), 0 0 0 1px var(--c-border); font: 700 13px/1.2 var(--font); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s, translate .3s var(--ease-out), bottom .35s var(--ease-out); }
 .smap__pin:hover .smap__pin-in, .smap__pin:focus-visible .smap__pin-in { scale: 1.12; }
@@ -88,10 +109,17 @@ button.svc__route { border: 0; cursor: pointer; font-family: inherit; }
 .smap__pin.is-active .smap__pin-in { scale: 1.3; }
 /* uzaq zumda (bütün şəhər görünəndə) pinlər kiçik: seçilən və üzərinə gəlinən adi ölçüdə */
 .smap__canvas.is-far .smap__pin:not(.is-active, :hover, :focus-visible) .smap__pin-in { scale: .72; }
-.smap__pin.is-active .smap__pin-body { fill: var(--c-brand-dark); }
-.smap__pin.is-active .smap__pin-name { bottom: calc(130% + 8px); background: var(--c-brand); color: #fff; box-shadow: 0 6px 18px rgb(74 9 13 / .35); }
+/* lap uzaqda (bütün ölkə): pin kiçik nöqtəyə çevrilir – rəngi brendi göstərir, üzərinə gələndə adı və böyük pini çıxır */
+.smap__canvas.is-tiny .smap__pin:not(.is-active, :hover, :focus-visible) { width: 14px; height: 18px; }
+.smap__canvas.is-tiny .smap__pin:not(.is-active, :hover, :focus-visible) .smap__pin-in { scale: 1; }
+.smap__canvas.is-tiny .smap__pin:not(.is-active, :hover, :focus-visible) :is(.smap__pin-24, .smap__pin-plate, .smap__pin-logo, .smap__pin-frame, .smap__pin-legs, .smap__pin-tick) { display: none; }
+.smap__canvas.is-tiny .smap__pin:not(.is-active, :hover, :focus-visible) .smap__pin-body { stroke-width: 4; }
+.smap__canvas.is-tiny .smap__pin:not(.is-active, :hover, :focus-visible)::before { display: none; }
+.smap .smap__pin:hover, .smap .smap__pin:focus-visible { z-index: 3; }
+.smap__pin.is-active .smap__pin-body { fill: var(--pin-dark); }
+.smap__pin.is-active .smap__pin-name { bottom: calc(130% + 8px); background: var(--pin); color: #fff; box-shadow: 0 6px 18px rgb(74 9 13 / .35); }
 /* seçilən filialın ətrafında yerdə dalğa */
-.smap__pin.is-active::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 46px; height: 18px; translate: -50% 0; border: 2px solid var(--c-brand); border-radius: 50%; animation: smap-ring 1.8s var(--ease-out) infinite; pointer-events: none; }
+.smap__pin.is-active::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 46px; height: 18px; translate: -50% 0; border: 2px solid var(--pin); border-radius: 50%; animation: smap-ring 1.8s var(--ease-out) infinite; pointer-events: none; }
 @keyframes smap-ring { from { scale: .3; opacity: 1; } to { scale: 1.6; opacity: 0; } }
 /* istifadəçinin yeri */
 .smap__you { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #1a73e8; box-shadow: 0 0 0 0 rgb(26 115 232 / .45), 0 2px 6px rgb(0 0 0 / .3); animation: smap-you 2s ease-out infinite; }

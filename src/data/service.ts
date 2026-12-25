@@ -1,4 +1,5 @@
 import { compareAz } from '@/lib/az-sort';
+import { PORTAL_BRANDS } from '@/data/brands';
 
 /**
  * Filial: ünvan məlum deyilsə yalnız ad göstərilir. Yeni filialı bura əlavə edin – siyahı özü əlifba ilə düzülür.
@@ -7,6 +8,23 @@ import { compareAz } from '@/lib/az-sort';
  * `city` – Bakıdan kənardakı filiallar üçün: Waze / Google Maps axtarışı ona görə qurulur (standart: Bakı).
  */
 type Store = { name: string; address?: string; city?: string; open24?: boolean; at: [lng: number, lat: number]; approx?: boolean };
+
+/** Xəritədəki şəbəkə: Megastore + qrupun digər marketləri. Rəng qarşılama səhifəsindəki brend rəngidir (brands.ts) */
+export type StoreBrandId = 'megastore' | 'grandmart' | 'bolmart' | 'novashome';
+/** Siyahıda və xəritədə brendlərin sırası: Megastore həmişə birinci */
+export const STORE_BRAND_ORDER: readonly StoreBrandId[] = ['megastore', 'grandmart', 'bolmart', 'novashome'];
+const brandColor = (id: string) => PORTAL_BRANDS.find((b) => b.id === id)!.color;
+/**
+ * mark: pində və filial siyahısında nişan – loqodan kəsilmiş simvol (public/brand/pin). plate: rəngli nişan ağ dairədə, ağ nişan birbaşa brend rəngində.
+ * Xəritədə Megastore-un pini öz vektor "M" nişanı ilə çəkilir (StoreMap); şəkli siyahı üçündür.
+ */
+export const STORE_BRANDS: Record<StoreBrandId, { name: string; color: string; mark: { src: string; plate: boolean } }> = {
+  megastore: { name: 'Megastore', color: brandColor('megastore'), mark: { src: '/brand/pin/megastore.png', plate: true } },
+  grandmart: { name: 'Grandmart', color: brandColor('grandmart'), mark: { src: '/brand/pin/grandmart.png', plate: true } },
+  bolmart: { name: 'Bolmart', color: brandColor('bolmart'), mark: { src: '/brand/pin/bolmart.png', plate: true } },
+  novashome: { name: 'Novas Home', color: brandColor('novashome'), mark: { src: '/brand/pin/novashome.png', plate: false } }
+};
+export type NetworkStore = Store & { brand: StoreBrandId };
 
 const STORES = ([
   { name: '28 May', address: 'Nizami küçəsi 129A', at: [49.85490, 40.37743] },
@@ -30,15 +48,67 @@ const STORES = ([
   { name: 'Xırdalan', address: 'Həzi Aslanov küçəsi, Xırdalan', city: 'Xırdalan', at: [49.74491, 40.45453] }
 ] satisfies Store[]).sort((a, b) => compareAz(a.name, b.name)) as Store[];
 
+/**
+ * Grandmart, Bolmart və Novas Home filialları – OpenStreetMap-dəki market nöqtələri (2026-12).
+ * Megastore-a çevrilmiş köhnə Grandmart nöqtələri (Altes Plaza, AF Mall) buraya daxil edilməyib.
+ * Novas Home-un Ayna Sultanova və Xalqlar Dostluğu mağazaları kataloq ünvanına görədir: Megastore ilə eyni binada,
+ * pinlər üst-üstə düşməsin deyə bir az yana çəkilib. Siyahını yayımdan əvvəl brendlərlə dəqiqləşdirin.
+ */
+const GROUP: Record<Exclude<StoreBrandId, 'megastore'>, Store[]> = {
+  grandmart: [
+    { name: 'Bakıxanov', address: 'Əli Kərim küçəsi, Bakıxanov qəsəbəsi', at: [49.95733, 40.42165] },
+    { name: 'Dərnəgül', address: 'Cəfər Xəndan küçəsi 26/1, Binəqədi rayonu', at: [49.83386, 40.41623] },
+    { name: 'Həsən Məcidov', address: 'Həsən Məcidov küçəsi, Yasamal rayonu', at: [49.81007, 40.38362] },
+    { name: 'Mərdəkan 1', address: 'Almas İldırım küçəsi, Mərdəkan', at: [50.13222, 40.48665] },
+    { name: 'Mərdəkan 2', address: 'Nüsrət Məmmədov küçəsi, Mərdəkan', at: [50.12974, 40.48640] },
+    { name: 'Nərimanov', address: 'Aşıq Alı küçəsi 2, Nərimanov rayonu', at: [49.86020, 40.39860] },
+    { name: 'Novxanı', address: 'Heydər Əliyev küçəsi, Novxanı', city: 'Abşeron', at: [49.78346, 40.54089] },
+    { name: 'Suraxanı', address: 'Əli İsazadə küçəsi, Suraxanı rayonu', at: [50.10754, 40.41776] },
+    { name: 'Şıxəli Qurbanov', address: 'Şıxəli Qurbanov küçəsi, Yasamal rayonu', at: [49.83123, 40.37804] },
+    { name: 'Xırdalan', address: 'Heydər Əliyev prospekti, Xırdalan', city: 'Xırdalan', at: [49.73906, 40.45412] },
+    { name: 'Zabrat', address: 'Zabrat şossesi, Zabrat qəsəbəsi', at: [49.95436, 40.49153] }
+  ],
+  bolmart: [
+    { name: 'Aşıq Molla Cümə', address: 'Aşıq Molla Cümə küçəsi 46C, Nərimanov rayonu', at: [49.85756, 40.41067] },
+    { name: 'Binəqədi', address: 'Mir Cəlal küçəsi 314, Binəqədi qəsəbəsi', at: [49.81521, 40.42129] },
+    { name: 'Əhmədli', address: 'Nəsrəddin Tusi küçəsi, Əhmədli', at: [49.96080, 40.37546] },
+    { name: 'Gəncə 1', address: 'Şah İsmayıl Xətai prospekti', city: 'Gəncə', at: [46.38614, 40.68857] },
+    { name: 'Gəncə 2', address: '3-cü mikrorayon, Sadıllı', city: 'Gəncə', at: [46.37374, 40.69766] },
+    { name: 'Haqverdiyev', address: 'Əbdürrəhim bəy Haqverdiyev küçəsi, Yasamal rayonu', at: [49.81021, 40.38010] },
+    { name: 'Kamil Balakişiyev', address: 'Kamil Balakişiyev küçəsi, Nizami rayonu', at: [49.94019, 40.40956] },
+    { name: 'Mehdiabad', address: 'Səməd Vurğun küçəsi, Mehdiabad', city: 'Abşeron', at: [49.85598, 40.50164] },
+    { name: 'Mirzə Qədim İrəvani', address: 'Mirzə Qədim İrəvani küçəsi 53, Nərimanov rayonu', at: [49.86230, 40.39389] },
+    { name: 'Qaraçuxur', address: 'Cəlal Qurbanov küçəsi, Qaraçuxur', at: [49.97634, 40.39968] },
+    { name: 'Sabunçu', address: 'Sabunçu–Zabrat şossesi, Sabunçu rayonu', at: [49.93498, 40.44679] },
+    { name: 'Salamzadə', address: 'Əbdülvahab Salamzadə küçəsi, Nəsimi rayonu', at: [49.81620, 40.39855] },
+    { name: 'Səməd Vurğun', address: 'Səməd Vurğun küçəsi 109, Nəsimi rayonu', at: [49.83803, 40.38307] },
+    { name: 'Təbriz', address: 'Təbriz küçəsi, Nərimanov rayonu', at: [49.85064, 40.38531] },
+    { name: 'Xırdalan', address: 'Heydər Əliyev prospekti, Xırdalan', city: 'Xırdalan', at: [49.73062, 40.45948] },
+    { name: 'Yeni Yasamal', address: 'Əsəd Əhmədov küçəsi 19, Yasamal rayonu', at: [49.79450, 40.39423] }
+  ],
+  novashome: [
+    { name: 'Ayna Sultanova', address: 'Səttar Bəhlulzadə küçəsi 10A', at: [49.84320, 40.41440] },
+    { name: 'Novxanı', address: 'Vəli Məmmədov küçəsi, Novxanı', city: 'Abşeron', at: [49.78281, 40.53677] },
+    { name: 'Xalqlar Dostluğu', address: 'Bəhruz Nuriyev küçəsi 79', at: [49.95053, 40.39907] }
+  ]
+};
+
+/** Xəritə və siyahı üçün bütün şəbəkə: brendlər STORE_BRAND_ORDER sırası ilə, hər brendin filialları əlifba ilə */
+const NETWORK: NetworkStore[] = STORE_BRAND_ORDER.flatMap((brand) =>
+  (brand === 'megastore' ? STORES : [...GROUP[brand]].sort((a, b) => compareAz(a.name, b.name))).map((s) => ({ ...s, brand })));
+
 /* "Müştəri xidmətləri" səhifəsinin mətnləri. FAQ və şərtlər nümunəvidir – yayımdan əvvəl dəqiqləşdirilməlidir. */
 export const SERVICE = {
   title: 'Müştəri xidmətləri',
   lead: 'Sizin rəyiniz bizim üçün vacibdir',
   contact: {
     title: 'Əlaqə', addressLabel: 'Baş ofis', address: 'Bəşir Bünyadov küçəsi 134, Bakı (Bakıxanov qəsəbəsi)', callLabel: 'Qaynar xətt', call: '*0000',
-    storesTitle: 'Megastore filialları', storesLabel: 'Filial seçin', route: 'Yol tarifi', open24: '24 saat',
-    allLabel: 'Bütün Megastore marketləri', allText: (n: number) => `Azərbaycan üzrə ${n} filial · xəritədə hamısı göstərilir`,
+    storesTitle: 'Filiallarımız', storesLabel: 'Filial seçin', route: 'Yol tarifi', open24: '24 saat',
+    allLabel: 'Bütün marketlər', allText: (n: number) => `Megastore, Grandmart, Bolmart, Novas Home · ${n} filial`,
+    /** Megastore filialları (sifarişi götürmə yeri də bunlardır) */
     stores: STORES,
+    /** Xəritədəki bütün filiallar, brendi ilə */
+    network: NETWORK,
     map: {
       loading: 'Xəritə yüklənir…', nearest: 'Ən yaxın filial', locating: 'Yeriniz axtarılır…',
       noLocation: 'Yerinizi müəyyən etmək olmadı', you: 'Siz buradasınız', showAll: 'Hamısını göstər',

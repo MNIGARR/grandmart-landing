@@ -24,7 +24,7 @@ export type PortalBrand = {
 
 /** Qarşılama səhifəsi Grandmart MMC-nin giriş səhifəsidir */
 export const PORTAL_BRANDS: PortalBrand[] = [
-  { id: 'megastore', name: 'Megastore', href: HOME, site: 'megastore.az', kind: 'Onlayn supermarket', color: '#d71920', ink: '#ffffff', plate: 'white', logo: { src: '/brand/megastore-logo.png', w: 269, h: 326 } },
+  { id: 'megastore', name: 'Megastore', href: HOME, site: 'megastore.az', kind: 'Onlayn supermarket', color: '#d71920', ink: '#ffffff', plate: 'white', logo: { src: '/brand/megastore-wordmark.png', w: 922, h: 275 } },
   { id: 'bolmart', name: 'Bolmart', href: 'https://bolmart.az', site: 'bolmart.az', kind: 'Supermarket', color: '#2f9a47', ink: '#ffffff', plate: 'white', logo: { src: '/brand/bolmart-logo.png', w: 840, h: 182 } },
   { id: 'grandmart', name: 'Grandmart', href: 'https://grandmartsupermarket.com', site: 'grandmartsupermarket.com', kind: 'Supermarket', color: '#0091d2', ink: '#ffffff', plate: 'white', logo: { src: '/brand/grandmart-logo.png', w: 650, h: 294 } },
   { id: 'novashome', name: 'Novas Home', href: 'https://novashome.az', site: 'novashome.az', kind: 'Ev üçün məhsullar', color: '#255a9e', ink: '#ffffff', plate: 'glass', logo: { src: '/brand/novashome-logo.png', w: 977, h: 262 } },

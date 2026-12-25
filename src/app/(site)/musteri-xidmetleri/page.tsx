@@ -34,7 +34,7 @@ export default function ServicePage() {
                 <dt>{contact.callLabel}</dt>
                 <dd><a href={`tel:${contact.call}`}>{contact.call}</a></dd>
               </dl>
-              <h3 className="svc__stores-title">{contact.storesTitle} <span>{contact.stores.length}</span></h3>
+              <h3 className="svc__stores-title">{contact.storesTitle} <span>{contact.network.length}</span></h3>
             </div>
             <StoreLocator />
           </section>
